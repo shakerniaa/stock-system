@@ -32,7 +32,9 @@ define( 'STOCKSYSTEM_TRACKING_META', '_stocksystem_tracking_code' );
  */
 function stocksystem_sms_events() {
 	// Melipayamak's rules: the sentence ends with a verb, then the site
-	// address (mandatory), and no text ends with a variable.
+	// address (mandatory), and no text ends with a variable. Every variable
+	// needs a word naming what it holds ("مشتری با نام {1}", not "از {1}"),
+	// or the reviewers send it back as «علت ارسال متغیر مشخص گردد».
 	$site = wp_parse_url( home_url(), PHP_URL_HOST );
 
 	$events = array(
@@ -96,21 +98,21 @@ function stocksystem_sms_events() {
 			'to'       => 'admin',
 			'body'     => 604472,
 			'label'    => __( 'مدیر: سفارش جدید', 'stocksystem' ),
-			'template' => __( '🛒 سفارش جدید {0} به مبلغ {1} از {2} در استوک سیستم ثبت شد. %s', 'stocksystem' ),
+			'template' => __( '🛒 سفارش جدید {0} به مبلغ {1} توسط مشتری با نام {2} در استوک سیستم ثبت شد. %s', 'stocksystem' ),
 			'sample'   => array( '1234', '12,500,000 تومان', 'علی رضایی' ),
 		),
 		'admin_receipt'     => array(
 			'to'       => 'admin',
 			'body'     => 604473,
 			'label'    => __( 'مدیر: فیش واریزی رسید', 'stocksystem' ),
-			'template' => __( '🧾 فیش واریزی سفارش {0} از {1} آپلود شد و منتظر بررسی است. %s', 'stocksystem' ),
+			'template' => __( '🧾 فیش واریزی سفارش {0} توسط مشتری با نام {1} آپلود شد و منتظر بررسی است. %s', 'stocksystem' ),
 			'sample'   => array( '1234', 'علی رضایی' ),
 		),
 		'admin_cancelled'   => array(
 			'to'       => 'admin',
 			'body'     => 604474,
 			'label'    => __( 'مدیر: سفارش لغو شد', 'stocksystem' ),
-			'template' => __( '❌ سفارش {0} از {1} در استوک سیستم لغو شد. %s', 'stocksystem' ),
+			'template' => __( '❌ سفارش {0} مربوط به مشتری با نام {1} در استوک سیستم لغو شد. %s', 'stocksystem' ),
 			'sample'   => array( '1234', 'علی رضایی' ),
 		),
 	);
