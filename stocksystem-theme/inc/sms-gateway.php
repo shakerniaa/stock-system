@@ -64,7 +64,7 @@ function stocksystem_sms_admin_page( $pages ) {
 				'title'  => __( 'الگوی پیامک کد تأیید', 'stocksystem' ),
 				'help'   => sprintf(
 					/* translators: %s: suggested template text */
-					__( 'در پنل ملی‌پیامک به بخش «وب‌سرویس خدماتی / پیامک الگو» برو و یک الگوی تازه با این متن بساز ({0} جای کد است و باید دقیقاً همین شکل بماند): «%s». بعد از اینکه ملی‌پیامک الگو را تأیید کرد، کد الگو (bodyId) را اینجا وارد کن.', 'stocksystem' ),
+					__( 'در پنل ملی‌پیامک (login.melipayamak.com) به «ابزار ویژه ← وب‌سرویس خدماتی» برو، «درج متن جدید» را بزن، شرایط را تأیید کن و یک عنوان (مثلاً «کد تأیید») و این متن را بگذار — {0} جای کد است و باید دقیقاً همین شکل بماند: «%s». وقتی وضعیتش «تأیید شده» شد، عدد ستون «کد متن» را اینجا وارد کن.', 'stocksystem' ),
 					stocksystem_sms_suggested_template()
 				),
 				'fields' => array(
@@ -86,7 +86,13 @@ add_filter( 'stocksystem_admin_pages', 'stocksystem_sms_admin_page' );
 
 /** The template text we suggest the owner registers in the panel. */
 function stocksystem_sms_suggested_template() {
-	return __( 'استوک سیستم — کد تأیید شما: {0} — این کد را به کسی ندهید.', 'stocksystem' );
+	// Melipayamak's rules: the text must not end with a variable, and ends
+	// with the site address.
+	return sprintf(
+		/* translators: %s: site domain */
+		__( 'استوک سیستم — کد تأیید شما: {0} — این کد را به کسی ندهید. %s', 'stocksystem' ),
+		wp_parse_url( home_url(), PHP_URL_HOST )
+	);
 }
 
 /* -------------------------------------------------------------------------
