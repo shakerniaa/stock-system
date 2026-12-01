@@ -215,13 +215,61 @@ add_filter( 'woocommerce_shipping_fields', 'stocksystem_strip_country_company', 
 
 function stocksystem_strip_country_company( $fields ) {
 	foreach ( array_keys( $fields ) as $key ) {
-		if ( preg_match( '/_(country|company)$/', $key ) ) {
+		if ( preg_match( '/_company$/', $key ) ) {
 			unset( $fields[ $key ] );
+		} elseif ( preg_match( '/_country$/', $key ) ) {
+			// Hidden rather than removed: WooCommerce's address save reads
+			// it, and Persian WooCommerce's city picker on «ویرایش نشانی»
+			// keys off #billing_country being IR.
+			$fields[ $key ]['type']     = 'hidden';
+			$fields[ $key ]['default']  = 'IR';
+			$fields[ $key ]['required'] = false;
+			$fields[ $key ]['class']    = array( 'ss-hidden-row' );
 		}
 	}
 
 	return $fields;
 }
+
+/** The account address form's hidden country is always IR too. */
+function stocksystem_account_country_value( $value, $key ) {
+	return 'billing_country' === $key || 'shipping_country' === $key ? 'IR' : $value;
+}
+add_filter( 'woocommerce_my_account_edit_address_field_value', 'stocksystem_account_country_value', 10, 2 );
+
+/**
+ * Persian WooCommerce (live site) has its own «شهرهای ایران» feature:
+ * a footer script that swaps #billing_city for its own dropdown whenever
+ * the province or country changes. On checkout that would throw away the
+ * theme's province → city list and its «شهر من در فهرست نیست» option,
+ * so the plugin's script is unhooked there. Its province names use the
+ * same codes as WooCommerce's (THR, RKH, …), so the data stays
+ * compatible; the account address form keeps the plugin's picker.
+ */
+function stocksystem_disable_pw_cities_on_checkout() {
+	if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-received' ) ) {
+		return;
+	}
+
+	if ( ! function_exists( 'PW' ) || ! class_exists( 'Persian_Woocommerce_Address' ) ) {
+		return;
+	}
+
+	$pw = PW();
+
+	// Typed property: isset() is the only safe read if it was never set.
+	if ( ! isset( $pw->address ) || ! $pw->address instanceof Persian_Woocommerce_Address ) {
+		return;
+	}
+
+	$address = $pw->address;
+
+	remove_action( 'wp_enqueue_scripts', array( $address, 'external_js' ) );
+	remove_action( 'wp_footer', array( $address, 'inline_js' ), 0 );
+	remove_action( 'wp_footer', array( $address, 'force_inline_js' ), 999999 );
+	remove_filter( 'woocommerce_checkout_fields', array( $address, 'checkout_fields' ) );
+}
+add_action( 'wp', 'stocksystem_disable_pw_cities_on_checkout' );
 
 /** The hidden country input always says IR, whatever the session holds. */
 function stocksystem_checkout_country_value( $value, $input ) {
