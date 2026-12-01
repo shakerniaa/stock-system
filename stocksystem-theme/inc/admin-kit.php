@@ -204,6 +204,16 @@ function stocksystem_kit_sanitize( $slug, $input ) {
 			continue; // Not on the form: leave the default in force.
 		}
 
+		if ( 'secret' === $field['type'] ) {
+			$raw = trim( (string) $raw );
+			if ( '' === $raw ) {
+				$saved = stocksystem_get_option( 'stocksystem_' . $slug );
+				$raw   = ( is_array( $saved ) && isset( $saved[ $name ] ) ) ? (string) $saved[ $name ] : '';
+			}
+			$out[ $name ] = sanitize_text_field( $raw );
+			continue;
+		}
+
 		$out[ $name ] = stocksystem_kit_clean_value( $field, $raw );
 	}
 
@@ -342,6 +352,15 @@ function stocksystem_kit_input( $name, $field, $value ) {
 			printf( '<input type="text" name="%1$s" value="%2$s" placeholder="%3$s" dir="ltr" class="ss-url">', esc_attr( $name ), esc_attr( (string) $value ), esc_attr( $ph ) );
 			break;
 
+		case 'secret':
+			// Never echoed back into the page: an empty box keeps the saved value.
+			printf(
+				'<input type="password" name="%1$s" value="" placeholder="%2$s" autocomplete="new-password" dir="ltr">',
+				esc_attr( $name ),
+				esc_attr( '' !== (string) $value ? __( '•••••• ذخیره شده — برای تغییر، مقدار تازه را بنویس', 'stocksystem' ) : $ph )
+			);
+			break;
+
 		default:
 			printf( '<input type="text" name="%1$s" value="%2$s" placeholder="%3$s">', esc_attr( $name ), esc_attr( (string) $value ), esc_attr( $ph ) );
 	}
@@ -402,6 +421,11 @@ function stocksystem_kit_render_page( $slug ) {
 			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'به متن‌های پیش‌فرض برگشت.', 'stocksystem' ); ?></p></div>
 		<?php endif; ?>
 		<?php settings_errors(); ?>
+
+		<?php
+		/** Lets a page add its own panel (status, test buttons) above the settings form. */
+		do_action( 'stocksystem_kit_before_form', $slug );
+		?>
 
 		<form method="post" action="options.php">
 			<?php settings_fields( 'stocksystem_' . $slug . '_group' ); ?>

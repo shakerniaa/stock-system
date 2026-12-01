@@ -61,6 +61,7 @@ require STOCKSYSTEM_DIR . '/inc/wallet.php';
 require STOCKSYSTEM_DIR . '/inc/iran-cities.php';
 require STOCKSYSTEM_DIR . '/inc/checkout-fields.php';
 require STOCKSYSTEM_DIR . '/inc/otp-auth.php';
+require STOCKSYSTEM_DIR . '/inc/sms-gateway.php';
 require STOCKSYSTEM_DIR . '/inc/checkout-otp.php';
 require STOCKSYSTEM_DIR . '/inc/payment-settings.php';
 require STOCKSYSTEM_DIR . '/inc/gateway-bank-transfer.php';

@@ -6,11 +6,10 @@
  * core is password-based, so this is a from-scratch mu-plugin-style
  * layer, exactly as the decisions doc anticipated needing.
  *
- * No SMS gateway has been chosen yet (open item in README) — sending is
- * abstracted behind stocksystem_send_otp_sms() so swapping in a real
- * provider later is a one-function change. Until then it emails the
- * store admin (same fallback pattern as inc/product-notify.php) and, in
- * WP_DEBUG only, returns the code directly to the browser for testing.
+ * Sending is abstracted behind stocksystem_send_otp_sms(): SMS through
+ * Melipayamak (inc/sms-gateway.php) once configured, otherwise
+ * an e-mail to the store admin. In WP_DEBUG only, the code is also
+ * returned to the browser for testing.
  *
  * Users are identified by phone number (stored as user_login, sanitized
  * to digits). A placeholder email is generated if the customer doesn't
@@ -43,17 +42,22 @@ function stocksystem_is_valid_phone( $phone ) {
 }
 
 /**
- * Sends the OTP. Swap this for a real SMS provider integration when one
- * is chosen — everything else in this file is provider-agnostic.
+ * Sends the OTP: by SMS through Melipayamak once «سرویس پیامک» is set up
+ * (inc/sms-gateway.php), else e-mailed to the store.
+ *
+ * @return true|WP_Error WP_Error only when an SMS was attempted and failed.
  */
 function stocksystem_send_otp_sms( $phone, $code ) {
-	// Text is edited in «استوک سیستم ← ایمیل و پیامک»; until a real SMS gateway is wired in
-	// (hook `stocksystem_otp_send`), it is e-mailed to the store.
+	if ( function_exists( 'stocksystem_sms_is_configured' ) && stocksystem_sms_is_configured() ) {
+		return stocksystem_sms_send_otp( $phone, $code );
+	}
+
+	// Text is edited in «استوک سیستم ← ایمیل و پیامک».
 	$message = stocksystem_otp_message( $phone, $code );
 
 	if ( has_action( 'stocksystem_otp_send' ) ) {
 		do_action( 'stocksystem_otp_send', $phone, $message, $code );
-		return;
+		return true;
 	}
 
 	wp_mail(
@@ -66,6 +70,8 @@ function stocksystem_send_otp_sms( $phone, $code ) {
 			$message
 		)
 	);
+
+	return true;
 }
 
 function stocksystem_ajax_request_otp() {
@@ -106,7 +112,20 @@ function stocksystem_ajax_request_otp() {
 	set_transient( 'stocksystem_otp_throttle_' . $phone, time() + STOCKSYSTEM_OTP_RESEND_SECONDS, STOCKSYSTEM_OTP_RESEND_SECONDS );
 	delete_transient( 'stocksystem_otp_attempts_' . $phone );
 
-	stocksystem_send_otp_sms( $phone, $code );
+	$sent = stocksystem_send_otp_sms( $phone, $code );
+
+	if ( is_wp_error( $sent ) ) {
+		// Nothing reached the phone: forget this code and the resend wait so
+		// the customer can simply try again.
+		delete_transient( 'stocksystem_otp_' . $phone );
+		delete_transient( 'stocksystem_otp_throttle_' . $phone );
+		wp_send_json_error(
+			array(
+				'code'    => 'sms_failed',
+				'message' => __( 'ارسال پیامک با مشکل روبه‌رو شد. چند لحظهٔ دیگر دوباره «ارسال کد» را بزنید؛ اگر باز هم نرسید با فروشگاه تماس بگیرید.', 'stocksystem' ),
+			)
+		);
+	}
 
 	$response = array(
 		'message'    => __( 'کد ورود پیامک شد.', 'stocksystem' ),
