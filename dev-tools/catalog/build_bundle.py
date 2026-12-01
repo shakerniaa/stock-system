@@ -5,24 +5,24 @@ images.
 
     python3 dev-tools/catalog/build_bundle.py <out-dir>
 
-Images are original illustrations rendered with headless Chrome (a
-drawn laptop + a spec card) — not manufacturer photos.
+Images are the manufacturers' own product photos (official HP, Dell,
+Lenovo, Apple and Microsoft sites), squared to the store's white
+1000×1000 format with square-photo.php into out/photos/. A model with no
+photo there is imported as a draft.
 """
 
 import html
 import json
 import os
-import subprocess
+import shutil
 import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from models import (MODELS, PRICE_UPDATES, MAC, RAM16, SSD512, SSD1T,  # noqa: E402
+from models import (MODELS, PRICE_UPDATES, RAM16, SSD512, SSD1T,  # noqa: E402
                     UP_1T, UP_512, UP_RAM16)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONTS = os.path.abspath(os.path.join(HERE, '..', '..', 'stocksystem-theme', 'assets', 'fonts'))
-CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 FA = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
 MILLION = 1_000_000
 
@@ -202,160 +202,34 @@ def price_deltas(m):
     return deltas
 
 
-# ---------------------------------------------------------------- images
-
-def font_face():
-    faces = []
-    for weight, file in ((400, 'Peyda-Regular'), (600, 'Peyda-SemiBold'), (700, 'Peyda-Bold'), (800, 'Peyda-ExtraBold')):
-        faces.append(f"@font-face{{font-family:Peyda;font-weight:{weight};src:url('file://{FONTS}/{file}.woff2') format('woff2')}}")
-    return ''.join(faces)
-
-
-def laptop_svg(m, width):
-    """Front-three-quarter open laptop, drawn — scaled to `width` px."""
-    rw, rh = m['screen_ratio']
-    body = m['body_color']
-    dark = int(body[1:3], 16) < 0x80
-    edge = '#1b1d20' if dark else '#9a9da3'
-    key = '#15171a' if not dark else '#0d0e10'
-    deck_top = '#3a3d42' if dark else '#dfe1e4'
-    W = 600
-    lid_w = 470
-    lid_h = round(lid_w * rh / rw)
-    lid_x = (W - lid_w) / 2
-    lid_y = 30
-    bez = 14
-    scr_x, scr_y, scr_w, scr_h = lid_x + bez, lid_y + bez, lid_w - 2 * bez, lid_h - 2 * bez - 6
-    base_y = lid_y + lid_h
-    H = base_y + 120
-    if m['wallpaper'] == MAC:
-        wall = ('<linearGradient id="w" x1="0" y1="0" x2="1" y2="1">'
-                '<stop offset="0" stop-color="#1d2b64"/><stop offset=".45" stop-color="#6a3093"/>'
-                '<stop offset=".8" stop-color="#e0605e"/><stop offset="1" stop-color="#f8b26a"/></linearGradient>')
-        bloom = ''
-    else:
-        wall = ('<radialGradient id="w" cx=".55" cy=".55" r=".75">'
-                '<stop offset="0" stop-color="#3aa0ff"/><stop offset=".35" stop-color="#1450c8"/>'
-                '<stop offset=".75" stop-color="#0a1f5c"/><stop offset="1" stop-color="#06112e"/></radialGradient>')
-        cx, cy = scr_x + scr_w * .55, scr_y + scr_h * .55
-        r = scr_h * .36
-        bloom = ''.join(
-            f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{r * 1.25:.0f}" ry="{r * .5:.0f}" '
-            f'transform="rotate({a} {cx:.0f} {cy:.0f})" fill="#7cc4ff" opacity=".16"/>'
-            for a in (0, 45, 90, 135))
-    keys = []
-    rows, cols = 5, 14
-    kb_w, kb_h = lid_w * .80, 58
-    kb_x = (W - kb_w) / 2
-    kb_y = base_y + 16
-    for r in range(rows):
-        shrink = r * 2.2
-        row_w = kb_w - shrink * 2
-        kw = row_w / cols
-        for c in range(cols):
-            x = kb_x + shrink + c * kw
-            y = kb_y + r * (kb_h / rows)
-            keys.append(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{kw - 2.4:.1f}" height="{kb_h / rows - 2.4:.1f}" rx="1.6" fill="{key}" opacity=".85"/>')
-    deck = (f'<path d="M{lid_x - 6},{base_y} L{lid_x + lid_w + 6},{base_y} '
-            f'L{lid_x + lid_w + 58},{base_y + 98} L{lid_x - 58},{base_y + 98} Z" fill="{deck_top}"/>'
-            f'<path d="M{lid_x - 58},{base_y + 98} L{lid_x + lid_w + 58},{base_y + 98} '
-            f'L{lid_x + lid_w + 54},{base_y + 108} L{lid_x - 54},{base_y + 108} Z" fill="{edge}"/>')
-    pad_w = 120
-    pad = (f'<path d="M{W / 2 - pad_w / 2},{base_y + 80} L{W / 2 + pad_w / 2},{base_y + 80} '
-           f'L{W / 2 + pad_w / 2 + 4},{base_y + 95} L{W / 2 - pad_w / 2 - 4},{base_y + 95} Z" '
-           f'fill="{edge}" opacity=".35"/>')
-    scale = width / W
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{H * scale:.0f}" viewBox="0 0 {W} {H}">
-<defs>{wall}<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
-<ellipse cx="{W / 2}" cy="{base_y + 112}" rx="{lid_w * .72}" ry="14" fill="url(#sh)"/>
-<rect x="{lid_x}" y="{lid_y}" width="{lid_w}" height="{lid_h}" rx="14" fill="{edge}"/>
-<rect x="{lid_x + 2}" y="{lid_y + 2}" width="{lid_w - 4}" height="{lid_h - 4}" rx="12" fill="#0b0c0e"/>
-<rect x="{scr_x}" y="{scr_y}" width="{scr_w}" height="{scr_h}" rx="2" fill="url(#w)"/>{bloom}
-<rect x="{scr_x}" y="{scr_y}" width="{scr_w}" height="{scr_h}" rx="2" fill="url(#g)"/>
-<circle cx="{W / 2}" cy="{lid_y + 7}" r="2.2" fill="#2a2c30"/>
-{deck}{''.join(keys)}{pad}
-</svg>'''
-
-
-def page(body, w=1000, h=1000):
-    return f'''<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><style>
-{font_face()}
-*{{box-sizing:border-box;margin:0;padding:0}}
-html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#fff;font-family:Peyda,sans-serif;color:#04211F}}
-</style></head><body>{body}</body></html>'''
-
-
-def hero_html(m):
-    return page(f'''
-<div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 38%,#ffffff 0%,#f3f6f6 70%,#e9efee 100%)"></div>
-<div style="position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center">{laptop_svg(m, 860)}</div>
-<div style="position:absolute;left:0;right:0;bottom:92px;text-align:center;direction:ltr">
-  <div style="font-weight:800;font-size:46px;letter-spacing:-.5px">{esc(m['name_en'])}</div>
-</div>
-<div style="position:absolute;left:0;right:0;bottom:44px;text-align:center;font-weight:600;font-size:26px;color:#0b6f69">لپ‌تاپ استوک · گرید A · تست‌شده</div>
-<div style="position:absolute;top:40px;right:48px;font-weight:700;font-size:22px;color:#0EBAAF">استوک سیستم</div>
-''')
-
-
-def spec_html(m):
-    chips = ''.join(
-        f'''<div style="display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 30px;border-bottom:1px solid #dbe5e4">
-<span style="font-weight:600;font-size:27px;color:#3d5856">{esc(k)}</span>
-<span style="font-weight:700;font-size:29px;direction:rtl;unicode-bidi:isolate;text-align:left">{esc(v)}</span></div>'''
-        for k, v in spec_rows(m)[:7])
-    return page(f'''
-<div style="position:absolute;inset:0;background:#f3f6f6"></div>
-<div style="position:absolute;top:56px;left:0;right:0;text-align:center">
-  <div style="font-weight:800;font-size:40px;direction:ltr">{esc(m['name_en'])}</div>
-  <div style="font-weight:600;font-size:24px;color:#0b6f69;margin-top:8px">مشخصات دستگاه موجود</div>
-</div>
-<div style="position:absolute;top:190px;left:70px;right:70px;background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(4,33,31,.08);overflow:hidden">{chips}</div>
-<div style="position:absolute;bottom:40px;left:0;right:0;text-align:center;font-weight:700;font-size:22px;color:#0EBAAF">استوک سیستم · نیشابور</div>
-''')
-
-
-def render(html_text, out_png, workdir):
-    src = os.path.join(workdir, os.path.basename(out_png) + '.html')
-    with open(src, 'w', encoding='utf-8') as f:
-        f.write(html_text)
-    subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
-                    '--allow-file-access-from-files', '--virtual-time-budget=3000', '--window-size=1000,1000',
-                    f'--screenshot={out_png}', 'file://' + src],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-
-def to_webp(png, webp):
-    subprocess.run(['cwebp', '-quiet', '-q', '86', png, '-o', webp], check=True)
-
-
 # ---------------------------------------------------------------- bundle
 
-def build(out_dir, data_only=False):
-    os.makedirs(os.path.join(out_dir, 'images'), exist_ok=True)
-    work = os.path.join(out_dir, 'work')
-    os.makedirs(work, exist_ok=True)
+def build(out_dir):
+    if os.path.isdir(os.path.join(out_dir, 'images')):
+        shutil.rmtree(os.path.join(out_dir, 'images'))
+    os.makedirs(os.path.join(out_dir, 'images'))
 
+    photos_dir = os.path.join(HERE, 'out', 'photos')
     products = []
     for m in MODELS:
+        # Manufacturer photos, already squared to the store's format by
+        # square-photo.php, named <photo-key>-1.webp, -2.webp, …
+        prefix = m.get('photo', m['key'])
+        files = sorted(f for f in os.listdir(photos_dir) if f.startswith(prefix + '-') and f[len(prefix) + 1:-5].isdigit())
         images = []
-        for suffix, maker, alt in (
-            ('1', hero_html, f'لپ تاپ استوک {m["name_en"]}'),
-            ('2', spec_html, f'مشخصات لپ تاپ استوک {m["name_en"]}'),
-        ):
-            png = os.path.join(work, f'{m["key"]}-{suffix}.png')
-            webp = os.path.join(out_dir, 'images', f'{m["key"]}-{suffix}.webp')
-            if not (data_only and os.path.exists(webp)):
-                render(maker(m), png, work)
-                to_webp(png, webp)
-            images.append({'file': f'images/{m["key"]}-{suffix}.webp', 'alt': alt})
+        for i, name in enumerate(files):
+            shutil.copy(os.path.join(photos_dir, name), os.path.join(out_dir, 'images', name))
+            alt = f'لپ تاپ استوک {m["name_en"]}' + ('' if i == 0 else f' — نمای {fa(i + 1)}')
+            images.append({'file': f'images/{name}', 'alt': alt})
 
         defaults = {'ram': m['ram'], 'ذخیرهسازی': m['ssd']}
         products.append({
             'mode': 'upsert',
             'sku': 'SS-' + m['key'].upper(),
             'name': m['title'],
-            'status': 'publish',
+            **({'slug': m['slug']} if m.get('slug') else {}),
+            # No real photo yet → kept off the shop until one exists.
+            'status': 'publish' if images else 'draft',
             'category': 'لپ‌تاپ',
             'brand': m['brand'],
             'tags': [m['brand'], m['family']],
@@ -387,4 +261,4 @@ def build(out_dir, data_only=False):
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
-    print(build(args[0] if args else os.path.join(HERE, 'out'), data_only='--data-only' in sys.argv))
+    print(build(args[0] if args else os.path.join(HERE, 'out', 'bundle')))

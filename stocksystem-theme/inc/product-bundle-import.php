@@ -306,9 +306,11 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 		stocksystem_bundle_save_seo( $product_id, $item['seo'] );
 	}
 
-	if ( ! empty( $item['images'] ) ) {
+	if ( array_key_exists( 'images', $item ) && is_array( $item['images'] ) ) {
+		$product   = wc_get_product( $product_id );
+		$previous  = array_filter( array_merge( array( (int) $product->get_image_id( 'edit' ) ), array_map( 'intval', $product->get_gallery_image_ids( 'edit' ) ) ) );
 		$image_ids = array();
-		foreach ( (array) $item['images'] as $image ) {
+		foreach ( $item['images'] as $image ) {
 			$attachment_id = stocksystem_bundle_import_image( $zip, (array) $image, $product_id );
 			if ( $attachment_id ) {
 				$image_ids[] = $attachment_id;
@@ -316,11 +318,11 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 				$row['notes'][] = sprintf( /* translators: %s: file */ __( 'عکس %s بارگذاری نشد', 'stocksystem' ), $image['file'] ?? '' );
 			}
 		}
-		if ( $image_ids ) {
-			$product = wc_get_product( $product_id );
-			$product->set_image_id( array_shift( $image_ids ) );
-			$product->set_gallery_image_ids( $image_ids );
+		if ( $image_ids || empty( $item['images'] ) ) {
+			$product->set_image_id( $image_ids ? $image_ids[0] : 0 );
+			$product->set_gallery_image_ids( array_slice( $image_ids, 1 ) );
 			$product->save();
+			stocksystem_bundle_delete_replaced_images( array_diff( $previous, $image_ids ) );
 		}
 	}
 
@@ -560,6 +562,33 @@ function stocksystem_bundle_set_default_attributes( $product_id, array $item, ar
 
 	$product->set_default_attributes( $defaults );
 	$product->save();
+}
+
+/**
+ * Deletes images this importer itself added earlier (they carry the
+ * content-hash meta) once a product no longer uses them and no other
+ * product does either. Photos added by hand are never touched.
+ */
+function stocksystem_bundle_delete_replaced_images( array $attachment_ids ) {
+	global $wpdb;
+
+	foreach ( array_unique( array_map( 'intval', $attachment_ids ) ) as $attachment_id ) {
+		if ( ! $attachment_id || ! get_post_meta( $attachment_id, STOCKSYSTEM_BUNDLE_IMAGE_HASH_META, true ) ) {
+			continue;
+		}
+
+		$in_use = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE ( meta_key = '_thumbnail_id' AND meta_value = %d ) OR ( meta_key = '_product_image_gallery' AND CONCAT( ',', meta_value, ',' ) LIKE %s )",
+				$attachment_id,
+				'%,' . $attachment_id . ',%'
+			)
+		);
+
+		if ( 0 === $in_use ) {
+			wp_delete_attachment( $attachment_id, true );
+		}
+	}
 }
 
 /**
