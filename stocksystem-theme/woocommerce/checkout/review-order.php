@@ -64,7 +64,7 @@ $order_button_text = apply_filters( 'woocommerce_order_button_text', __( 'ثبت
 		<?php endforeach; ?>
 
 		<?php if ( $cart->needs_shipping() && $cart->show_shipping() ) : ?>
-			<span class="shipping"><span><?php esc_html_e( 'هزینهٔ ارسال', 'stocksystem' ); ?></span><span><?php echo $shipping_total > 0 ? wp_kses_post( wc_price( $shipping_total ) ) : esc_html__( 'رایگان', 'stocksystem' ); ?></span></span>
+			<span class="shipping"><span><?php esc_html_e( 'هزینهٔ ارسال', 'stocksystem' ); ?></span><span><?php echo $shipping_total > 0 ? wp_kses_post( wc_price( $shipping_total ) ) : esc_html( stocksystem_shipping_cost_summary() ); ?></span></span>
 		<?php endif; ?>
 
 		<?php foreach ( $cart->get_fees() as $fee ) : ?>

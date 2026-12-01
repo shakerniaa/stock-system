@@ -76,7 +76,7 @@ $shop_url     = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permali
 					<?php foreach ( WC()->cart->get_coupons() as $code => $coupon ) : ?>
 						<span class="checkout-summary__discount"><span><?php echo esc_html( wc_cart_totals_coupon_label( $coupon ) ); ?></span><span><?php echo wp_kses_post( stocksystem_coupon_discount_html( $coupon ) ); ?></span></span>
 					<?php endforeach; ?>
-					<span><span><?php esc_html_e( 'هزینهٔ ارسال', 'stocksystem' ); ?></span><span class="checkout-summary__muted"><?php esc_html_e( 'در تسویه‌حساب محاسبه می‌شود', 'stocksystem' ); ?></span></span>
+					<span><span><?php esc_html_e( 'هزینهٔ ارسال', 'stocksystem' ); ?></span><span class="checkout-summary__muted"><?php esc_html_e( 'پس‌کرایه (هنگام تحویل)', 'stocksystem' ); ?></span></span>
 				</div>
 
 				<div class="checkout-summary__total">

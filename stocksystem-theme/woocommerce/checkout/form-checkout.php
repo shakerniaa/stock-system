@@ -77,7 +77,7 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 				class="btn btn--primary mobile-summary-bar__cta"
 				data-checkout-bar-cta
 				data-label-continue="<?php esc_attr_e( 'ادامه به پرداخت', 'stocksystem' ); ?>"
-				data-label-pay="<?php esc_attr_e( 'ثبت و پرداخت', 'stocksystem' ); ?>"
+				data-label-pay="<?php esc_attr_e( 'ثبت سفارش', 'stocksystem' ); ?>"
 			><?php esc_html_e( 'ادامه به پرداخت', 'stocksystem' ); ?></button>
 		</div>
 	</div>

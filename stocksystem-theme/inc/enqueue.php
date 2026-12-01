@@ -157,8 +157,9 @@ function stocksystem_enqueue_assets() {
 		stocksystem_enqueue_script( 'stocksystem-cart', 'cart.js', array() );
 	}
 
-	if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+	if ( function_exists( 'is_checkout' ) && ( is_checkout() || is_wc_endpoint_url( 'view-order' ) ) ) {
 		stocksystem_enqueue_script( 'stocksystem-checkout', 'checkout.js', array( 'jquery' ) );
+		wp_localize_script( 'stocksystem-checkout', 'stocksystemCheckout', stocksystem_checkout_js_config() );
 	}
 
 	if ( is_page_template( 'page-templates/about-contact.php' ) ) {

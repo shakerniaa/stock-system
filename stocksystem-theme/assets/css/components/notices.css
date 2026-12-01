@@ -192,3 +192,14 @@
 	height: 18px;
 	background: var(--icon-select-chevron) no-repeat center / 18px;
 }
+
+/* Phone and email inputs are written left-to-right, which flips
+   padding-inline-end onto the right while the icon stays on the left —
+   the check landed on top of the first digit. Pin both to the left. */
+.form-row.woocommerce-invalid input.input-text[type="tel"],
+.form-row.woocommerce-invalid input.input-text[type="email"],
+.form-row.validate-required.woocommerce-validated input.input-text[type="tel"],
+.form-row.validate-required.woocommerce-validated input.input-text[type="email"] {
+	padding-left: 44px;
+	padding-right: 14px;
+}

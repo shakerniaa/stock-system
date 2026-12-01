@@ -36,6 +36,8 @@ $packages = WC()->shipping()->get_packages();
 					if ( WC()->cart->display_prices_including_tax() ) {
 						$cost += (float) $method->get_shipping_tax();
 					}
+					$price_text  = $cost > 0 ? '' : stocksystem_rate_price_text( $method );
+					$description = stocksystem_rate_description( $method );
 					?>
 					<li class="checkout-shipping__option">
 						<?php if ( $multi ) : ?>
@@ -44,9 +46,20 @@ $packages = WC()->shipping()->get_packages();
 							<input type="hidden" name="shipping_method[<?php echo esc_attr( $index ); ?>]" data-index="<?php echo esc_attr( $index ); ?>" id="<?php echo esc_attr( $input_id ); ?>" value="<?php echo esc_attr( $method->id ); ?>" class="shipping_method">
 						<?php endif; ?>
 						<label for="<?php echo esc_attr( $input_id ); ?>">
-							<span class="checkout-shipping__name"><?php echo esc_html( $method->get_label() ); ?></span>
-							<span class="checkout-shipping__price<?php echo $cost > 0 ? '' : ' is-free'; ?>">
-								<?php echo $cost > 0 ? wp_kses_post( wc_price( $cost ) ) : esc_html__( 'رایگان', 'stocksystem' ); ?>
+							<span class="checkout-shipping__text">
+								<span class="checkout-shipping__name"><?php echo esc_html( $method->get_label() ); ?></span>
+								<?php if ( $description ) : ?>
+									<span class="checkout-shipping__desc"><?php echo esc_html( $description ); ?></span>
+								<?php endif; ?>
+							</span>
+							<span class="checkout-shipping__price<?php echo $cost > 0 ? '' : ( STOCKSYSTEM_FREIGHT_RATE_ID === $method->get_id() ? ' is-collect' : ' is-free' ); ?>">
+								<?php
+								if ( $cost > 0 ) {
+									echo wp_kses_post( wc_price( $cost ) );
+								} else {
+									echo esc_html( $price_text ? $price_text : __( 'رایگان', 'stocksystem' ) );
+								}
+								?>
 							</span>
 						</label>
 						<?php do_action( 'woocommerce_after_shipping_rate', $method, $index ); ?>

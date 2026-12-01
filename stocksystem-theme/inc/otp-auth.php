@@ -123,39 +123,26 @@ function stocksystem_ajax_request_otp() {
 add_action( 'wp_ajax_stocksystem_request_otp', 'stocksystem_ajax_request_otp' );
 add_action( 'wp_ajax_nopriv_stocksystem_request_otp', 'stocksystem_ajax_request_otp' );
 
-function stocksystem_ajax_verify_otp() {
-	check_ajax_referer( 'stocksystem_otp', 'nonce' );
-
-	$phone = stocksystem_normalize_phone( $_POST['phone'] ?? '' );
-	$code  = preg_replace( '/\D/', '', stocksystem_to_latin_digits( sanitize_text_field( wp_unslash( $_POST['code'] ?? '' ) ) ) );
-
+/**
+ * Checks a code against the stored hash for a phone, counting failed
+ * attempts. Consumes the code on success. Shared by the login form and
+ * the checkout's phone verification.
+ *
+ * @return true|WP_Error error data carries 'code' for the browser.
+ */
+function stocksystem_otp_check_code( $phone, $code ) {
 	if ( ! stocksystem_is_valid_phone( $phone ) ) {
-		wp_send_json_error(
-			array(
-				'code'    => 'invalid_phone',
-				'message' => __( 'شمارهٔ موبایل معتبر نیست. به مرحلهٔ قبل برگردید و شماره را اصلاح کنید.', 'stocksystem' ),
-			)
-		);
+		return new WP_Error( 'invalid_phone', __( 'شمارهٔ موبایل معتبر نیست. به مرحلهٔ قبل برگردید و شماره را اصلاح کنید.', 'stocksystem' ) );
 	}
 
 	if ( 4 !== strlen( $code ) ) {
-		wp_send_json_error(
-			array(
-				'code'    => 'invalid_format',
-				'message' => __( 'کد ۴ رقمی را کامل وارد کنید.', 'stocksystem' ),
-			)
-		);
+		return new WP_Error( 'invalid_format', __( 'کد ۴ رقمی را کامل وارد کنید.', 'stocksystem' ) );
 	}
 
 	$stored_hash = get_transient( 'stocksystem_otp_' . $phone );
 
 	if ( ! $stored_hash ) {
-		wp_send_json_error(
-			array(
-				'code'    => 'expired',
-				'message' => __( 'این کد منقضی شده است. یک کد جدید دریافت کنید.', 'stocksystem' ),
-			)
-		);
+		return new WP_Error( 'expired', __( 'این کد منقضی شده است. یک کد جدید دریافت کنید.', 'stocksystem' ) );
 	}
 
 	if ( ! wp_check_password( $code, $stored_hash ) ) {
@@ -164,32 +151,55 @@ function stocksystem_ajax_verify_otp() {
 		if ( $attempts >= STOCKSYSTEM_OTP_MAX_ATTEMPTS ) {
 			delete_transient( 'stocksystem_otp_' . $phone );
 			delete_transient( 'stocksystem_otp_attempts_' . $phone );
-			wp_send_json_error(
-				array(
-					'code'    => 'too_many',
-					'message' => __( 'چند بار کد اشتباه وارد شد و این کد باطل شد. یک کد جدید دریافت کنید.', 'stocksystem' ),
-				)
-			);
+			return new WP_Error( 'too_many', __( 'چند بار کد اشتباه وارد شد و این کد باطل شد. یک کد جدید دریافت کنید.', 'stocksystem' ) );
 		}
 
 		set_transient( 'stocksystem_otp_attempts_' . $phone, $attempts, STOCKSYSTEM_OTP_TTL );
 		$remaining = STOCKSYSTEM_OTP_MAX_ATTEMPTS - $attempts;
 
-		wp_send_json_error(
-			array(
-				'code'      => 'wrong_code',
-				'remaining' => $remaining,
-				'message'   => sprintf(
-					/* translators: %s: remaining attempts, Persian digits */
-					__( 'کد واردشده درست نیست. %s فرصت دیگر دارید؛ کد را دوباره از پیامک بخوانید.', 'stocksystem' ),
-					stocksystem_to_persian_digits( $remaining )
-				),
-			)
+		return new WP_Error(
+			'wrong_code',
+			sprintf(
+				/* translators: %s: remaining attempts, Persian digits */
+				__( 'کد واردشده درست نیست. %s فرصت دیگر دارید؛ کد را دوباره از پیامک بخوانید.', 'stocksystem' ),
+				stocksystem_to_persian_digits( $remaining )
+			),
+			array( 'remaining' => $remaining )
 		);
 	}
 
 	delete_transient( 'stocksystem_otp_' . $phone );
 	delete_transient( 'stocksystem_otp_attempts_' . $phone );
+
+	return true;
+}
+
+/** Sends a stocksystem_otp_check_code() error to the browser. */
+function stocksystem_otp_send_error( WP_Error $error ) {
+	$data = array(
+		'code'    => $error->get_error_code(),
+		'message' => $error->get_error_message(),
+	);
+
+	$extra = $error->get_error_data();
+	if ( is_array( $extra ) ) {
+		$data = array_merge( $extra, $data );
+	}
+
+	wp_send_json_error( $data );
+}
+
+function stocksystem_ajax_verify_otp() {
+	check_ajax_referer( 'stocksystem_otp', 'nonce' );
+
+	$phone = stocksystem_normalize_phone( $_POST['phone'] ?? '' );
+	$code  = preg_replace( '/\D/', '', stocksystem_to_latin_digits( sanitize_text_field( wp_unslash( $_POST['code'] ?? '' ) ) ) );
+
+	$checked = stocksystem_otp_check_code( $phone, $code );
+
+	if ( is_wp_error( $checked ) ) {
+		stocksystem_otp_send_error( $checked );
+	}
 
 	// Deliberately no name here: asking for it at the moment of login/signup is
 	// friction. It is collected later (dashboard prompt / checkout).

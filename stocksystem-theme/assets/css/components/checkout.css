@@ -573,49 +573,6 @@
 	gap: var(--sp-24);
 }
 
-/* WooCommerce's radio field type renders one plain <label> for the
-   field's own title (pointing at the first option) *before* the actual
-   per-option "radio" labels — only the latter (class="radio") should
-   look like a pill. */
-.invoice-type-field {
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-10);
-}
-
-.invoice-type-field > label:not(.radio) {
-	font-size: var(--fs-13);
-	font-weight: 500;
-	color: var(--c-text-2);
-}
-
-.invoice-type-field input.input-radio {
-	position: absolute;
-	opacity: 0;
-	width: 1px;
-	height: 1px;
-}
-
-.invoice-type-field label.radio {
-	display: inline-flex;
-	align-items: center;
-	height: 40px;
-	padding-inline: var(--sp-16);
-	border-radius: var(--radius-pill);
-	border: var(--border-default) solid var(--c-line);
-	font-size: var(--fs-14);
-	font-weight: 500;
-	color: var(--c-text-2);
-	cursor: pointer;
-}
-
-.invoice-type-field input.input-radio:checked + label.radio {
-	border: var(--border-selected) solid var(--c-teal-500);
-	background: var(--c-teal-025);
-	color: var(--c-teal-700);
-	font-weight: 600;
-}
-
 /* ---- Order review tables (account order details reuse WooCommerce's
    shop_table markup; the checkout review itself is the summary card below) ---- */
 table.shop_table {
@@ -1055,12 +1012,6 @@ table.shop_table tfoot td {
 	border: none;
 	padding: 0;
 	border-radius: 0;
-}
-
-/* WooCommerce appends its required-asterisk to every option label of a
-   required radio field; on the invoice-type pills that reads as a stray ×. */
-.invoice-type-field label.radio .required {
-	display: none;
 }
 
 /* ---- Payment step: shipping + payment cards (main) and summary + CTA (aside) ----
@@ -1539,4 +1490,645 @@ table.shop_table tfoot td {
 	opacity: .55;
 	pointer-events: none;
 	transition: opacity var(--transition-hover);
+}
+
+/* =========================================================================
+   Checkout overhaul: inline errors, province → city, phone verification,
+   پس‌کرایه, bank transfer + receipt.
+   ========================================================================= */
+
+/* Field messages written by checkout.js (and by WooCommerce's own server
+   round-trip, which uses the same class). When a specific message is
+   present, the generic CSS-only one from notices.css steps aside. */
+.form-row .checkout-inline-error-message {
+	margin: var(--sp-6) 0 0;
+	padding-inline-start: 22px;
+	background: var(--icon-field-error) no-repeat right 2px / 16px;
+	font-size: var(--fs-12-5);
+	line-height: 1.7;
+	color: var(--c-error-text);
+}
+
+.form-row.woocommerce-invalid:has(.checkout-inline-error-message)::after {
+	content: none;
+	display: none;
+}
+
+/* The hidden country input still gets WooCommerce's <p class="form-row">
+   wrapper, which would otherwise take a grid cell and shove every field
+   after it one slot along. */
+.form-row[hidden],
+.form-row.ss-hidden-row {
+	display: none !important;
+}
+
+/* «نام شهر» is required whenever it's shown, but only JS knows when that
+   is, so the server marks it optional; correct the label to match. */
+.ss-city-other .optional {
+	display: none;
+}
+
+.ss-city-other label::after {
+	content: '*';
+	margin-inline-start: 3px;
+	color: var(--c-red-600);
+}
+
+.form-row select {
+	appearance: none;
+	-webkit-appearance: none;
+	padding-inline-end: 38px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234C6664' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: left 12px center;
+	background-size: 18px;
+	cursor: pointer;
+}
+
+.form-row select:disabled {
+	background-color: var(--c-paper-alt);
+	color: var(--c-text-3);
+	cursor: not-allowed;
+}
+
+.form-row input.input-text[readonly] {
+	background-color: var(--c-paper-alt);
+}
+
+/* ---- Phone verification ---- */
+.phone-verify {
+	display: block;
+	margin-top: var(--sp-10);
+}
+
+.phone-verify__idle,
+.phone-verify__sent,
+.phone-verify__done {
+	display: none;
+}
+
+.phone-verify[data-state="idle"] .phone-verify__idle,
+.phone-verify[data-state="sent"] .phone-verify__sent,
+.phone-verify[data-state="verified"] .phone-verify__done {
+	display: flex;
+}
+
+.phone-verify__idle {
+	align-items: center;
+	gap: var(--sp-12);
+	flex-wrap: wrap;
+}
+
+.phone-verify__send {
+	height: 42px;
+	padding-inline: var(--sp-18);
+	font-size: var(--fs-14);
+	flex: 0 0 auto;
+}
+
+.phone-verify__why {
+	flex: 1 1 220px;
+	font-size: var(--fs-12-5);
+	line-height: 1.8;
+	color: var(--c-text-3);
+}
+
+.phone-verify__sent {
+	flex-direction: column;
+	gap: var(--sp-8);
+	padding: var(--sp-14);
+	border: var(--border-default) solid var(--c-teal-500);
+	border-radius: var(--radius-card);
+	background: var(--c-teal-025);
+}
+
+.phone-verify__sent-label {
+	font-size: var(--fs-13);
+	color: var(--c-text-2);
+}
+
+.phone-verify__code-row {
+	display: flex;
+	gap: var(--sp-8);
+}
+
+.phone-verify__code {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 46px;
+	padding: 0 14px;
+	border: var(--border-interactive) solid var(--c-line);
+	border-radius: var(--radius-input);
+	background: var(--c-paper);
+	font-size: var(--fs-20);
+	font-weight: 700;
+	letter-spacing: .5em;
+	text-align: center;
+	color: var(--c-text);
+}
+
+.phone-verify__code:placeholder-shown {
+	font-size: var(--fs-14);
+	font-weight: 400;
+	letter-spacing: normal;
+}
+
+.phone-verify__code:focus {
+	border-color: var(--c-teal-500);
+	outline: 3px solid rgba(14, 186, 175, .2);
+}
+
+.phone-verify__check {
+	height: 46px;
+	padding-inline: var(--sp-22);
+	flex: 0 0 auto;
+}
+
+.phone-verify__links {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--sp-12);
+}
+
+.phone-verify__link {
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: var(--fs-13);
+	font-weight: 500;
+	color: var(--c-teal-600);
+	cursor: pointer;
+}
+
+.phone-verify__link:disabled {
+	color: var(--c-text-3);
+	cursor: default;
+}
+
+.phone-verify__done {
+	align-items: center;
+	gap: var(--sp-8);
+	font-size: var(--fs-13-5);
+	font-weight: 600;
+	color: var(--c-status-success);
+}
+
+.phone-verify__done .phone-verify__link {
+	margin-inline-start: auto;
+}
+
+.phone-verify__msg {
+	display: block;
+	font-size: var(--fs-12-5);
+	line-height: 1.7;
+	color: var(--c-text-2);
+}
+
+.phone-verify__msg:empty {
+	display: none;
+}
+
+.phone-verify__msg.is-error {
+	color: var(--c-error-text);
+}
+
+.phone-verify.is-nudged .phone-verify__send {
+	animation: ss-nudge .45s ease;
+	box-shadow: 0 0 0 3px rgba(14, 186, 175, .28);
+}
+
+@keyframes ss-nudge {
+	0%, 100% { transform: translateX(0); }
+	25% { transform: translateX(-5px); }
+	75% { transform: translateX(5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.phone-verify.is-nudged .phone-verify__send {
+		animation: none;
+	}
+}
+
+/* ---- Shipping card: description + «پرداخت هنگام تحویل» ---- */
+.checkout-shipping__text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	min-width: 0;
+	flex: 1 1 220px;
+}
+
+.checkout-shipping__desc {
+	font-size: var(--fs-13);
+	font-weight: 400;
+	line-height: 1.8;
+	color: var(--c-text-2);
+}
+
+.checkout-shipping__price.is-collect {
+	padding: var(--sp-4) var(--sp-10);
+	border-radius: var(--radius-pill);
+	background: var(--c-orange-050);
+	font-size: var(--fs-12-5);
+	color: var(--c-orange-800);
+	white-space: nowrap;
+}
+
+/* ---- Bank transfer ---- */
+.bank-transfer__intro {
+	margin: 0 0 var(--sp-12);
+}
+
+.bank-transfer {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-10);
+}
+
+.bank-transfer__amount {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--sp-12);
+	padding: var(--sp-12) var(--sp-16);
+	border-radius: var(--radius-card);
+	background: var(--c-ink-800);
+	color: var(--c-on-dark-2);
+	font-size: var(--fs-13);
+}
+
+.bank-transfer__amount strong {
+	font-size: var(--fs-18);
+	color: var(--c-paper);
+}
+
+.bank-transfer__card {
+	border: var(--border-default) solid var(--c-line);
+	border-radius: var(--radius-card);
+	background: var(--c-paper);
+	overflow: hidden;
+}
+
+.bank-transfer__head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--sp-4) var(--sp-12);
+	padding: var(--sp-10) var(--sp-14);
+	border-bottom: var(--border-default) solid var(--c-line-soft);
+	background: var(--c-paper-alt);
+}
+
+.bank-transfer__bank {
+	font-size: var(--fs-14);
+	font-weight: 700;
+	color: var(--c-text);
+}
+
+.bank-transfer__owner {
+	font-size: var(--fs-12-5);
+	color: var(--c-text-2);
+}
+
+.bank-transfer__owner strong {
+	color: var(--c-text);
+}
+
+.bank-transfer__rows {
+	margin: 0;
+}
+
+.bank-transfer__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-10);
+	padding: var(--sp-10) var(--sp-14);
+}
+
+.bank-transfer__row + .bank-transfer__row {
+	border-top: var(--border-default) solid var(--c-line-soft);
+}
+
+.bank-transfer__row dt {
+	flex: 0 0 auto;
+	font-size: var(--fs-12-5);
+	color: var(--c-text-3);
+}
+
+.bank-transfer__row dd {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+	margin: 0;
+	min-width: 0;
+}
+
+.bank-transfer__value {
+	font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+	font-size: var(--fs-14-5);
+	font-weight: 600;
+	color: var(--c-text);
+	letter-spacing: .02em;
+	overflow-wrap: anywhere;
+	text-align: left;
+}
+
+.bank-transfer__row--iban .bank-transfer__value {
+	font-size: var(--fs-13);
+}
+
+.bank-transfer__copy {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--sp-4);
+	flex: 0 0 auto;
+	height: 30px;
+	padding-inline: var(--sp-10);
+	border: var(--border-default) solid var(--c-line);
+	border-radius: var(--radius-pill);
+	background: var(--c-paper);
+	font: inherit;
+	font-size: var(--fs-12);
+	font-weight: 600;
+	color: var(--c-teal-600);
+	cursor: pointer;
+	transition: background-color var(--transition-hover), border-color var(--transition-hover);
+}
+
+.bank-transfer__copy:hover {
+	border-color: var(--c-teal-500);
+	background: var(--c-teal-025);
+}
+
+.bank-transfer__copy.is-copied {
+	border-color: var(--c-status-success);
+	background: var(--c-status-success-050);
+	color: var(--c-status-success);
+}
+
+.bank-transfer__empty {
+	color: var(--c-error-text);
+}
+
+/* A card number split over two lines is easy to mistype into a bank
+   app, so keep the 4-digit groups together. */
+.bank-transfer__row--card .bank-transfer__value {
+	white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+	/* On a phone the radio gutter (54px) is too much to give away; let
+	   the bank details run under the radio, card-edge to card-edge. */
+	.wc_payment_method .payment_box {
+		margin-inline-start: -34px;
+	}
+
+	.bank-transfer__value {
+		font-size: var(--fs-14);
+	}
+
+	.bank-transfer__row--iban .bank-transfer__value {
+		font-size: var(--fs-12-5);
+	}
+}
+
+@media (max-width: 420px) {
+	.bank-transfer__row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--sp-4);
+	}
+
+	.bank-transfer__row dd {
+		justify-content: space-between;
+	}
+}
+
+/* ---- Receipt upload ---- */
+.receipt-upload {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-10);
+	margin-top: var(--sp-16);
+}
+
+.receipt-upload__title {
+	font-size: var(--fs-14-5);
+	font-weight: 700;
+	color: var(--c-text);
+}
+
+.receipt-upload__note,
+.receipt-upload__later {
+	margin: 0;
+	font-size: var(--fs-13);
+	line-height: 1.85;
+	color: var(--c-text-2);
+}
+
+.receipt-upload__later {
+	color: var(--c-text-3);
+	font-size: var(--fs-12-5);
+}
+
+.receipt-upload__drop {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--sp-12);
+	padding: var(--sp-16);
+	border: 2px dashed var(--c-line);
+	border-radius: var(--radius-card);
+	background: var(--c-paper);
+	cursor: pointer;
+	transition: border-color var(--transition-hover), background-color var(--transition-hover);
+}
+
+.receipt-upload__drop:hover,
+.receipt-upload__drop:focus-within {
+	border-color: var(--c-teal-500);
+	background: var(--c-teal-025);
+}
+
+.receipt-upload__input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.receipt-upload__icon {
+	display: grid;
+	place-items: center;
+	flex: 0 0 44px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--c-teal-050);
+	color: var(--c-teal-600);
+}
+
+.receipt-upload__icon--done {
+	display: none;
+	background: var(--c-status-success-050);
+	color: var(--c-status-success);
+}
+
+.receipt-upload__text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-2, 2px);
+	min-width: 0;
+}
+
+.receipt-upload__label {
+	font-size: var(--fs-14);
+	font-weight: 600;
+	color: var(--c-text);
+	overflow-wrap: anywhere;
+}
+
+.receipt-upload__hint {
+	font-size: var(--fs-12);
+	color: var(--c-text-3);
+	overflow-wrap: anywhere;
+}
+
+.receipt-upload__remove {
+	display: none;
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	font-size: var(--fs-13);
+	color: var(--c-teal-600);
+	cursor: pointer;
+}
+
+.receipt-upload.is-uploaded .receipt-upload__drop,
+.receipt-upload.has-file .receipt-upload__drop {
+	border-style: solid;
+	border-color: var(--c-status-success);
+	background: var(--c-status-success-050);
+}
+
+.receipt-upload.is-uploaded [data-receipt-icon-idle] {
+	display: none;
+}
+
+.receipt-upload.is-uploaded .receipt-upload__icon--done {
+	display: grid;
+}
+
+.receipt-upload.is-uploaded .receipt-upload__remove {
+	display: block;
+}
+
+.receipt-upload.is-uploaded .receipt-upload__later {
+	display: none;
+}
+
+.receipt-upload.is-busy .receipt-upload__drop {
+	opacity: .65;
+	pointer-events: none;
+}
+
+/* ---- Order page: «پرداخت سفارش» ---- */
+.order-payment {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-14);
+	margin-bottom: var(--sp-24);
+	padding: var(--sp-22);
+	border: var(--border-selected) solid var(--c-teal-500);
+	border-radius: var(--radius-panel);
+	background: var(--c-paper);
+}
+
+.order-payment.has-receipt {
+	border-color: var(--c-line);
+	border-width: var(--border-default);
+}
+
+.order-payment__head {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-6);
+}
+
+.order-payment__title {
+	font-size: var(--fs-18);
+	font-weight: 700;
+	color: var(--c-text);
+}
+
+.order-payment__deadline {
+	font-size: var(--fs-13-5);
+	line-height: 1.85;
+	color: var(--c-text-2);
+}
+
+.order-payment__result {
+	margin: 0;
+	padding: var(--sp-12) var(--sp-14);
+	border-radius: var(--radius-card);
+	font-size: var(--fs-13-5);
+	line-height: 1.8;
+}
+
+.order-payment__result.is-success {
+	background: var(--c-status-success-050);
+	color: var(--c-status-success);
+}
+
+.order-payment__result.is-error {
+	background: var(--c-red-050);
+	color: var(--c-red-700);
+}
+
+.order-payment__status {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--sp-12);
+}
+
+.order-payment__status > span:last-child {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-4);
+	font-size: var(--fs-13-5);
+	line-height: 1.85;
+	color: var(--c-text-2);
+}
+
+.order-payment__status strong {
+	font-size: var(--fs-15);
+	color: var(--c-text);
+}
+
+.order-payment__status-icon {
+	display: grid;
+	place-items: center;
+	flex: 0 0 40px;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: var(--c-amber-050);
+	color: var(--c-amber-700);
+}
+
+.order-payment__replace summary {
+	font-size: var(--fs-13);
+	color: var(--c-teal-600);
+	cursor: pointer;
+}
+
+.order-payment .receipt-upload--order {
+	margin-top: var(--sp-4);
 }

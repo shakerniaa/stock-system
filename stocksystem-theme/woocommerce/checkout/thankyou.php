@@ -18,8 +18,10 @@ if ( ! $order ) {
 	return;
 }
 
-$is_paid   = $order->is_paid();
-$is_failed = $order->has_status( array( 'failed', 'cancelled' ) );
+$is_paid     = $order->is_paid();
+$is_failed   = $order->has_status( array( 'failed', 'cancelled' ) );
+$awaits      = stocksystem_order_awaits_transfer( $order );
+$has_receipt = $awaits && stocksystem_order_has_receipt( $order );
 $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/shop/' );
 ?>
 
@@ -42,6 +44,10 @@ $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink(
 					<?php
 					if ( $is_failed ) {
 						esc_html_e( 'پرداخت ناموفق بود', 'stocksystem' );
+					} elseif ( $awaits && ! $has_receipt ) {
+						esc_html_e( 'سفارش شما رزرو شد؛ منتظر واریز', 'stocksystem' );
+					} elseif ( $has_receipt ) {
+						esc_html_e( 'سفارش ثبت شد و فیش واریزی دریافت شد', 'stocksystem' );
 					} else {
 						echo $is_paid ? esc_html__( 'پرداخت با موفقیت انجام شد', 'stocksystem' ) : esc_html__( 'سفارش شما ثبت شد', 'stocksystem' );
 					}
@@ -50,6 +56,10 @@ $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink(
 				<span class="order-confirmation-banner__desc">
 					<?php if ( $is_failed ) : ?>
 						<?php esc_html_e( 'مبلغی از حساب شما کسر نشده است. می‌توانید دوباره تلاش کنید یا روش پرداخت دیگری انتخاب کنید.', 'stocksystem' ); ?>
+					<?php elseif ( $awaits && ! $has_receipt ) : ?>
+						<?php esc_html_e( 'برای نهایی شدن سفارش، مبلغ را به حساب زیر واریز کنید و فیش را پایین همین صفحه آپلود کنید.', 'stocksystem' ); ?>
+					<?php elseif ( $has_receipt ) : ?>
+						<?php esc_html_e( 'واریز را بررسی می‌کنیم و پس از تأیید، نتیجه با پیامک اطلاع داده می‌شود.', 'stocksystem' ); ?>
 					<?php else : ?>
 						<?php
 						$phone        = preg_replace( '/\D+/', '', (string) $order->get_billing_phone() );
@@ -87,9 +97,11 @@ $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink(
 
 		<div class="checkout-page__grid">
 			<div class="checkout-page__main">
+				<?php stocksystem_render_order_payment_box( $order ); ?>
+
 				<div class="order-confirmation-stats">
 					<div class="order-confirmation-stats__item">
-						<span><?php esc_html_e( 'مبلغ پرداخت‌شده', 'stocksystem' ); ?></span>
+						<span><?php echo $is_paid ? esc_html__( 'مبلغ پرداخت‌شده', 'stocksystem' ) : esc_html__( 'مبلغ سفارش', 'stocksystem' ); ?></span>
 						<strong><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></strong>
 					</div>
 					<div class="order-confirmation-stats__item">
