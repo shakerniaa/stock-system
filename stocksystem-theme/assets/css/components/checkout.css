@@ -794,6 +794,17 @@ table.shop_table tfoot td {
 	color: var(--c-text-3);
 }
 
+.order-timeline__shipment {
+	margin: 0;
+	padding: var(--sp-10) var(--sp-14);
+	border-radius: var(--radius-panel);
+	background: var(--c-teal-050);
+	font-size: var(--fs-13);
+	font-weight: 700;
+	color: var(--c-text);
+	overflow-wrap: anywhere;
+}
+
 .order-confirmation-items {
 	display: flex;
 	flex-direction: column;

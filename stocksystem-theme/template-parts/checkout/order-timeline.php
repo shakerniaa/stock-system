@@ -48,4 +48,8 @@ $steps = stocksystem_order_timeline_steps( $order );
 			</div>
 		<?php endforeach; ?>
 	</div>
+	<?php $shipment = function_exists( 'stocksystem_order_shipment_line' ) ? stocksystem_order_shipment_line( $order ) : ''; ?>
+	<?php if ( '' !== $shipment ) : ?>
+		<p class="order-timeline__shipment"><?php echo esc_html( $shipment ); ?></p>
+	<?php endif; ?>
 </div>

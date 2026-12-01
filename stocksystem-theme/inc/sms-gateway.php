@@ -99,12 +99,16 @@ function stocksystem_sms_suggested_template() {
  * State
  * ---------------------------------------------------------------------- */
 
-/** True when the gateway is switched on and every field it needs is filled. */
-function stocksystem_sms_is_configured() {
+/** True when sending is switched on and the panel credentials are filled in. */
+function stocksystem_sms_connected() {
 	return stocksystem_opt( 'sms', 'enabled' )
 		&& '' !== trim( (string) stocksystem_opt( 'sms', 'username' ) )
-		&& '' !== trim( (string) stocksystem_opt( 'sms', 'password' ) )
-		&& (int) stocksystem_opt( 'sms', 'otp_body_id' ) > 0;
+		&& '' !== trim( (string) stocksystem_opt( 'sms', 'password' ) );
+}
+
+/** True when verification codes go out by SMS (connected + OTP template set). */
+function stocksystem_sms_is_configured() {
+	return stocksystem_sms_connected() && (int) stocksystem_opt( 'sms', 'otp_body_id' ) > 0;
 }
 
 /** Persian text for Melipayamak's numeric return codes ('' when unknown). */
@@ -346,14 +350,20 @@ function stocksystem_sms_status_panel( $slug ) {
 	}
 
 	$configured = stocksystem_sms_is_configured();
+	$connected  = stocksystem_sms_connected();
 	$last       = get_option( 'stocksystem_sms_last' );
+	$tests      = stocksystem_sms_test_options();
 	?>
 	<section class="ss-card">
 		<div class="ss-card__head"><h2><?php esc_html_e( 'وضعیت', 'stocksystem' ); ?></h2></div>
 
-		<?php if ( $configured ) : ?>
+		<?php if ( $connected ) : ?>
 			<?php $credit = stocksystem_melipayamak_credit(); ?>
-			<p><strong style="color:#008a20">● <?php esc_html_e( 'روشن — کدهای تأیید با پیامک فرستاده می‌شوند.', 'stocksystem' ); ?></strong></p>
+			<?php if ( $configured ) : ?>
+				<p><strong style="color:#008a20">● <?php esc_html_e( 'روشن — کدهای تأیید با پیامک فرستاده می‌شوند.', 'stocksystem' ); ?></strong></p>
+			<?php else : ?>
+				<p><strong style="color:#b32d2e">● <?php esc_html_e( 'پنل وصل است ولی «کد الگوی کد تأیید» خالی است — کد ورود فعلاً به ایمیل مدیر می‌رود.', 'stocksystem' ); ?></strong></p>
+			<?php endif; ?>
 			<p>
 				<?php if ( is_wp_error( $credit ) ) : ?>
 					<span style="color:#b32d2e"><?php echo esc_html( sprintf( /* translators: %s: error */ __( 'اتصال به پنل برقرار نشد: %s', 'stocksystem' ), $credit->get_error_message() ) ); ?></span>
@@ -363,7 +373,7 @@ function stocksystem_sms_status_panel( $slug ) {
 			</p>
 		<?php else : ?>
 			<p><strong style="color:#b32d2e">● <?php esc_html_e( 'خاموش — کد تأیید فعلاً به ایمیل مدیر می‌رود و مشتری آن را دریافت نمی‌کند.', 'stocksystem' ); ?></strong></p>
-			<p class="description"><?php esc_html_e( 'برای روشن شدن: تیک «ارسال پیامک» را بزن، نام کاربری، کلید API و کد الگو را وارد کن و ذخیره کن.', 'stocksystem' ); ?></p>
+			<p class="description"><?php esc_html_e( 'برای روشن شدن: تیک «ارسال پیامک» را بزن، نام کاربری، کلید API و کد الگوها را وارد کن و ذخیره کن.', 'stocksystem' ); ?></p>
 		<?php endif; ?>
 
 		<?php if ( is_array( $last ) && ! empty( $last['time'] ) ) : ?>
@@ -382,11 +392,17 @@ function stocksystem_sms_status_panel( $slug ) {
 			</p>
 		<?php endif; ?>
 
-		<?php if ( $configured ) : ?>
+		<?php if ( $connected && $tests ) : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
 				<input type="hidden" name="action" value="stocksystem_sms_test">
 				<?php wp_nonce_field( 'stocksystem_sms_test' ); ?>
-				<label for="ss-sms-test"><?php esc_html_e( 'ارسال آزمایشی کد به:', 'stocksystem' ); ?></label>
+				<label for="ss-sms-test-kind"><?php esc_html_e( 'ارسال آزمایشی', 'stocksystem' ); ?></label>
+				<select id="ss-sms-test-kind" name="kind">
+					<?php foreach ( $tests as $kind => $label ) : ?>
+						<option value="<?php echo esc_attr( $kind ); ?>"><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select>
+				<label for="ss-sms-test"><?php esc_html_e( 'به:', 'stocksystem' ); ?></label>
 				<input type="tel" id="ss-sms-test" name="phone" dir="ltr" placeholder="09123456789" inputmode="numeric" style="width:160px" required>
 				<button type="submit" class="button"><?php esc_html_e( 'بفرست', 'stocksystem' ); ?></button>
 			</form>
@@ -396,6 +412,17 @@ function stocksystem_sms_status_panel( $slug ) {
 }
 add_action( 'stocksystem_kit_before_form', 'stocksystem_sms_status_panel' );
 
+/** Messages that can be test-sent from the status panel: kind => label. */
+function stocksystem_sms_test_options() {
+	$options = array();
+
+	if ( (int) stocksystem_opt( 'sms', 'otp_body_id' ) > 0 ) {
+		$options['otp'] = __( 'کد تأیید', 'stocksystem' );
+	}
+
+	return apply_filters( 'stocksystem_sms_test_options', $options );
+}
+
 function stocksystem_sms_handle_test() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'دسترسی ندارید.', 'stocksystem' ) );
@@ -403,14 +430,20 @@ function stocksystem_sms_handle_test() {
 	check_admin_referer( 'stocksystem_sms_test' );
 
 	$phone = stocksystem_normalize_phone( isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '' );
+	$kind  = isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'otp';
+	$tests = stocksystem_sms_test_options();
 	$code  = (string) wp_rand( 1000, 9999 );
 
 	if ( ! stocksystem_is_valid_phone( $phone ) ) {
 		$result = new WP_Error( 'invalid_phone', __( 'شمارهٔ موبایل معتبر نیست (۱۱ رقم، با ۰۹ شروع شود).', 'stocksystem' ) );
-	} elseif ( ! stocksystem_sms_is_configured() ) {
-		$result = new WP_Error( 'not_configured', __( 'اول تنظیمات را کامل و ذخیره کن.', 'stocksystem' ) );
-	} else {
+	} elseif ( ! stocksystem_sms_connected() || ! isset( $tests[ $kind ] ) ) {
+		$result = new WP_Error( 'not_configured', __( 'اول تنظیمات و کد الگوی این پیامک را وارد و ذخیره کن.', 'stocksystem' ) );
+	} elseif ( 'otp' === $kind ) {
 		$result = stocksystem_melipayamak_send_pattern( $phone, array( $code ), (int) stocksystem_opt( 'sms', 'otp_body_id' ) );
+		stocksystem_sms_record( $phone, $result );
+	} else {
+		// Order/account messages: sample values in the template's order.
+		$result = apply_filters( 'stocksystem_sms_test_send', new WP_Error( 'unknown', __( 'این پیامک قابل آزمایش نیست.', 'stocksystem' ) ), $kind, $phone );
 		stocksystem_sms_record( $phone, $result );
 	}
 
@@ -420,12 +453,19 @@ function stocksystem_sms_handle_test() {
 			'ok'      => ! is_wp_error( $result ),
 			'message' => is_wp_error( $result )
 				? sprintf( /* translators: %s: error */ __( 'ارسال نشد: %s', 'stocksystem' ), $result->get_error_message() )
-				: sprintf(
-					/* translators: 1: phone, 2: code */
-					__( 'پیامک آزمایشی به %1$s فرستاده شد؛ باید کد %2$s برسد.', 'stocksystem' ),
-					stocksystem_to_persian_digits( $phone ),
-					stocksystem_to_persian_digits( $code )
-				),
+				: ( 'otp' === $kind
+					? sprintf(
+						/* translators: 1: phone, 2: code */
+						__( 'پیامک آزمایشی به %1$s فرستاده شد؛ باید کد %2$s برسد.', 'stocksystem' ),
+						stocksystem_to_persian_digits( $phone ),
+						stocksystem_to_persian_digits( $code )
+					)
+					: sprintf(
+						/* translators: 1: message name, 2: phone */
+						__( 'پیامک آزمایشی «%1$s» با مقادیر نمونه به %2$s فرستاده شد.', 'stocksystem' ),
+						$tests[ $kind ],
+						stocksystem_to_persian_digits( $phone )
+					) ),
 		),
 		5 * MINUTE_IN_SECONDS
 	);

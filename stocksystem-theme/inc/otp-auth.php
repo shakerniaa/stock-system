@@ -311,6 +311,9 @@ function stocksystem_find_or_create_user_by_phone( $phone, $name = '' ) {
 		}
 	}
 
+	/** A brand-new phone account (welcome SMS hooks in here). */
+	do_action( 'stocksystem_customer_created', $user_id, $phone );
+
 	return get_user_by( 'id', $user_id );
 }
 

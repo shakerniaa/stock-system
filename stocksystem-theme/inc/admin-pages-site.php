@@ -208,7 +208,7 @@ function stocksystem_admin_pages_site() {
 				array(
 					'title'  => __( 'ایمیل درخواست‌ها', 'stocksystem' ),
 					'fields' => array(
-						'notify_email' => array( 'type' => 'text', 'label' => __( 'ایمیلی که درخواست‌ها به آن می‌رسد', 'stocksystem' ), 'default' => '', 'allow_empty' => true, 'help' => __( 'درخواست تعمیر، اطلاع‌رسانی موجودی، استعلام قیمت سازمانی و شارژ کیف پول. خالی = ایمیل مدیر سایت.', 'stocksystem' ) ),
+						'notify_email' => array( 'type' => 'text', 'label' => __( 'ایمیلی که درخواست‌ها به آن می‌رسد', 'stocksystem' ), 'default' => '', 'allow_empty' => true, 'help' => __( 'سفارش جدید، سفارش لغوشده یا ناموفق، فیش واریزی، درخواست تعمیر، اطلاع‌رسانی موجودی، استعلام قیمت سازمانی و شارژ کیف پول. خالی = ایمیل مدیر سایت. (اگر در «ووکامرس ← تنظیمات ← ایمیل‌ها» برای ایمیل‌های سفارش گیرندهٔ دیگری نوشته باشی، همان استفاده می‌شود.)', 'stocksystem' ) ),
 						'repair_subject' => array( 'type' => 'text', 'label' => __( 'عنوان ایمیل درخواست تعمیر', 'stocksystem' ), 'default' => __( 'درخواست تعمیر جدید', 'stocksystem' ), 'wide' => true ),
 					),
 				),

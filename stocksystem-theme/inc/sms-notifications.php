@@ -1,0 +1,504 @@
+<?php
+/**
+ * Order and account SMS: welcome, order received, receipt received,
+ * payment confirmed, packing, shipped (with carrier + tracking code),
+ * delivered, cancelled — plus new-order / receipt alerts to the store.
+ *
+ * Every message is a Melipayamak pattern (inc/sms-gateway.php): the owner
+ * registers each suggested text in the panel and pastes its «کد متن» into
+ * «استوک سیستم ← سرویس پیامک». An empty id means that message is off.
+ *
+ * Sending runs in the background through WooCommerce's Action Scheduler,
+ * so a slow SMS panel never delays checkout or an order save; the outcome
+ * is written to the order notes.
+ *
+ * @package StockSystem
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'STOCKSYSTEM_CARRIER_META', '_stocksystem_carrier' );
+define( 'STOCKSYSTEM_TRACKING_META', '_stocksystem_tracking_code' );
+
+/* -------------------------------------------------------------------------
+ * The messages
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Every message: who gets it, its suggested pattern text (the variables
+ * in order) and sample values for a test send.
+ */
+function stocksystem_sms_events() {
+	$site = wp_parse_url( home_url(), PHP_URL_HOST );
+
+	$events = array(
+		'welcome'           => array(
+			'to'       => 'customer',
+			'label'    => __( 'خوش‌آمد بعد از ساخت حساب', 'stocksystem' ),
+			'template' => __( '{0} عزیز، به استوک سیستم خوش آمدید. سفارش‌ها و وضعیت آن‌ها در حساب کاربری شما در دسترس است. %s', 'stocksystem' ),
+			'sample'   => array( 'علی' ),
+		),
+		'order_received'    => array(
+			'to'       => 'customer',
+			'label'    => __( 'سفارش ثبت شد', 'stocksystem' ),
+			'template' => __( '{0} عزیز، سفارش {1} به مبلغ {2} در استوک سیستم ثبت شد. جزئیات سفارش در حساب کاربری شما. %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234', '12,500,000 تومان' ),
+		),
+		'receipt_received'  => array(
+			'to'       => 'customer',
+			'label'    => __( 'فیش واریزی دریافت شد', 'stocksystem' ),
+			'template' => __( '{0} عزیز، فیش واریزی سفارش {1} دریافت شد و پس از بررسی، نتیجه پیامک می‌شود. استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'payment_confirmed' => array(
+			'to'       => 'customer',
+			'label'    => __( 'پرداخت تأیید شد', 'stocksystem' ),
+			'template' => __( '{0} عزیز، پرداخت سفارش {1} تأیید شد و سفارش شما در حال آماده‌سازی است. استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'qc_packing'        => array(
+			'to'       => 'customer',
+			'label'    => __( 'تست فنی و بسته‌بندی', 'stocksystem' ),
+			'template' => __( '{0} عزیز، سفارش {1} در مرحلهٔ تست فنی و بسته‌بندی است. استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'with_courier'      => array(
+			'to'       => 'customer',
+			'label'    => __( 'ارسال شد (با کد رهگیری)', 'stocksystem' ),
+			'template' => __( '{0} عزیز، سفارش {1} با {2} ارسال شد. کد رهگیری: {3} - هزینهٔ ارسال هنگام تحویل پرداخت می‌شود (پس‌کرایه). استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234', 'تیپاکس', '123456789' ),
+		),
+		'completed'         => array(
+			'to'       => 'customer',
+			'label'    => __( 'تحویل شد', 'stocksystem' ),
+			'template' => __( '{0} عزیز، سفارش {1} تحویل شد. از خرید شما سپاسگزاریم. استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'cancelled'         => array(
+			'to'       => 'customer',
+			'label'    => __( 'سفارش لغو شد', 'stocksystem' ),
+			'template' => __( '{0} عزیز، سفارش {1} لغو شد. اگر مبلغی واریز کرده‌اید با ما تماس بگیرید. استوک سیستم %s', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'admin_new_order'   => array(
+			'to'       => 'admin',
+			'label'    => __( 'مدیر: سفارش جدید', 'stocksystem' ),
+			'template' => __( 'سفارش جدید {0} به مبلغ {1} از {2} در سایت ثبت شد. %s', 'stocksystem' ),
+			'sample'   => array( '1234', '12,500,000 تومان', 'علی رضایی' ),
+		),
+		'admin_receipt'     => array(
+			'to'       => 'admin',
+			'label'    => __( 'مدیر: فیش واریزی رسید', 'stocksystem' ),
+			'template' => __( 'فیش واریزی سفارش {0} از {1} آپلود شد و منتظر بررسی است. %s', 'stocksystem' ),
+			'sample'   => array( '1234', 'علی رضایی' ),
+		),
+		'admin_cancelled'   => array(
+			'to'       => 'admin',
+			'label'    => __( 'مدیر: سفارش لغو شد', 'stocksystem' ),
+			'template' => __( 'سفارش {0} از {1} لغو شد. %s', 'stocksystem' ),
+			'sample'   => array( '1234', 'علی رضایی' ),
+		),
+	);
+
+	foreach ( $events as $key => $event ) {
+		$events[ $key ]['template'] = sprintf( $event['template'], $site );
+	}
+
+	return $events;
+}
+
+/** Template id for a message, 0 when it is off. */
+function stocksystem_sms_event_body_id( $event ) {
+	return (int) stocksystem_opt( 'sms', $event . '_body' );
+}
+
+function stocksystem_sms_event_enabled( $event ) {
+	return stocksystem_sms_connected() && stocksystem_sms_event_body_id( $event ) > 0;
+}
+
+/** Store phones for admin messages. */
+function stocksystem_sms_admin_phones() {
+	$raw    = (string) stocksystem_opt( 'sms', 'admin_phones' );
+	$phones = array();
+
+	foreach ( preg_split( '/[\s,،؛;]+/u', $raw ) as $phone ) {
+		$phone = stocksystem_normalize_phone( $phone );
+		if ( stocksystem_is_valid_phone( $phone ) ) {
+			$phones[] = $phone;
+		}
+	}
+
+	return array_values( array_unique( $phones ) );
+}
+
+/** Carriers offered on the order screen. */
+function stocksystem_carriers() {
+	return apply_filters(
+		'stocksystem_carriers',
+		array(
+			'tipax'   => __( 'تیپاکس', 'stocksystem' ),
+			'mahex'   => __( 'ماهکس', 'stocksystem' ),
+			'decapost' => __( 'دکاپست', 'stocksystem' ),
+			'post'    => __( 'پست', 'stocksystem' ),
+			'freight' => __( 'باربری', 'stocksystem' ),
+			'courier' => __( 'پیک', 'stocksystem' ),
+		)
+	);
+}
+
+/* -------------------------------------------------------------------------
+ * Settings (appended to the «سرویس پیامک» page)
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_sms_notification_fields( $pages ) {
+	if ( ! isset( $pages['sms'] ) ) {
+		return $pages;
+	}
+
+	$customer = array();
+	$admin    = array(
+		'admin_phones' => array(
+			'type'        => 'text',
+			'label'       => __( 'شمارهٔ موبایل مدیر', 'stocksystem' ),
+			'help'        => __( 'پیامک‌های مدیر به این شماره می‌رود. برای چند نفر، شماره‌ها را با ویرگول جدا کن.', 'stocksystem' ),
+			'placeholder' => '09123456789',
+			'allow_empty' => true,
+			'default'     => '',
+			'wide'        => true,
+		),
+	);
+
+	foreach ( stocksystem_sms_events() as $key => $event ) {
+		$field = array(
+			'type'        => 'number',
+			'label'       => sprintf( /* translators: %s: message name */ __( 'کد متن «%s»', 'stocksystem' ), $event['label'] ),
+			'help'        => sprintf( /* translators: %s: template */ __( 'متن الگو: %s', 'stocksystem' ), $event['template'] ),
+			'placeholder' => __( 'خالی = ارسال نمی‌شود', 'stocksystem' ),
+			'min'         => 0,
+			'default'     => '',
+			'wide'        => true,
+		);
+
+		if ( 'admin' === $event['to'] ) {
+			$admin[ $key . '_body' ] = $field;
+		} else {
+			$customer[ $key . '_body' ] = $field;
+		}
+	}
+
+	$how = __( 'برای هر پیامک، متن زیرش را عیناً در پنل ملی‌پیامک («ابزار ویژه ← وبسرویس خدماتی(الگو) ← درج متن جدید») ثبت کن و بعد از تأیید، عدد «کد متن» را در خانه‌اش بگذار. {0}، {1}… جای اطلاعات سفارش است و ترتیبشان نباید عوض شود. خانهٔ خالی یعنی آن پیامک فرستاده نمی‌شود.', 'stocksystem' );
+
+	$pages['sms']['sections'][] = array(
+		'title'  => __( 'پیامک‌های مشتری', 'stocksystem' ),
+		'help'   => $how,
+		'fields' => $customer,
+	);
+	$pages['sms']['sections'][] = array(
+		'title'  => __( 'پیامک‌های مدیر', 'stocksystem' ),
+		'help'   => $how,
+		'fields' => $admin,
+	);
+
+	return $pages;
+}
+add_filter( 'stocksystem_admin_pages', 'stocksystem_sms_notification_fields', 20 );
+
+/* -------------------------------------------------------------------------
+ * Queueing
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Queues one message for an order (or user, for 'welcome'). Each order
+ * gets a given message at most once.
+ */
+function stocksystem_sms_queue( $event, $object_id ) {
+	if ( ! stocksystem_sms_event_enabled( $event ) ) {
+		return;
+	}
+
+	if ( 'welcome' !== $event ) {
+		$order = wc_get_order( $object_id );
+		if ( ! $order || $order->get_meta( '_stocksystem_sms_' . $event ) ) {
+			return;
+		}
+		$order->update_meta_data( '_stocksystem_sms_' . $event, time() );
+		$order->save_meta_data();
+	}
+
+	if ( function_exists( 'as_enqueue_async_action' ) ) {
+		as_enqueue_async_action( 'stocksystem_sms_send_event', array( $event, (int) $object_id ), 'stocksystem-sms' );
+		return;
+	}
+
+	stocksystem_sms_send_event( $event, $object_id );
+}
+
+/** Background worker: builds the variables now (fresh data) and sends. */
+function stocksystem_sms_send_event( $event, $object_id ) {
+	$events = stocksystem_sms_events();
+
+	if ( ! isset( $events[ $event ] ) || ! stocksystem_sms_event_enabled( $event ) ) {
+		return;
+	}
+
+	$order = null;
+
+	if ( 'welcome' === $event ) {
+		$user  = get_user_by( 'id', $object_id );
+		$phone = $user ? stocksystem_normalize_phone( get_user_meta( $user->ID, 'billing_phone', true ) ?: $user->user_login ) : '';
+		$name  = $user ? trim( (string) get_user_meta( $user->ID, 'first_name', true ) ) : '';
+		$to    = stocksystem_is_valid_phone( $phone ) ? array( $phone ) : array();
+		$args  = array( '' !== $name ? $name : __( 'مشتری', 'stocksystem' ) );
+	} else {
+		$order = wc_get_order( $object_id );
+		if ( ! $order ) {
+			return;
+		}
+		$args = stocksystem_sms_order_args( $event, $order );
+
+		if ( 'admin' === $events[ $event ]['to'] ) {
+			$to = stocksystem_sms_admin_phones();
+		} else {
+			$phone = stocksystem_normalize_phone( $order->get_billing_phone() );
+			$to    = stocksystem_is_valid_phone( $phone ) ? array( $phone ) : array();
+		}
+	}
+
+	foreach ( $to as $phone ) {
+		$result = stocksystem_melipayamak_send_pattern( $phone, $args, stocksystem_sms_event_body_id( $event ) );
+
+		if ( $order ) {
+			$order->add_order_note(
+				is_wp_error( $result )
+					? sprintf(
+						/* translators: 1: message, 2: phone, 3: error */
+						__( 'پیامک «%1$s» به %2$s ارسال نشد: %3$s', 'stocksystem' ),
+						$events[ $event ]['label'],
+						$phone,
+						$result->get_error_message()
+					)
+					: sprintf(
+						/* translators: 1: message, 2: phone */
+						__( 'پیامک «%1$s» به %2$s فرستاده شد.', 'stocksystem' ),
+						$events[ $event ]['label'],
+						$phone
+					)
+			);
+		}
+
+		stocksystem_sms_record( $phone, $result );
+	}
+}
+add_action( 'stocksystem_sms_send_event', 'stocksystem_sms_send_event', 10, 2 );
+
+/** Template variables for an order message, in template order. */
+function stocksystem_sms_order_args( $event, WC_Order $order ) {
+	$name   = trim( $order->get_billing_first_name() );
+	$name   = '' !== $name ? $name : __( 'مشتری', 'stocksystem' );
+	$full   = trim( $order->get_formatted_billing_full_name() );
+	$full   = '' !== $full ? $full : $order->get_billing_phone();
+	$number = $order->get_order_number();
+	$total  = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ), ENT_QUOTES, 'UTF-8' ) ) );
+
+	switch ( $event ) {
+		case 'order_received':
+			return array( $name, $number, $total );
+
+		case 'with_courier':
+			$carriers = stocksystem_carriers();
+			$carrier  = (string) $order->get_meta( STOCKSYSTEM_CARRIER_META );
+			$tracking = trim( (string) $order->get_meta( STOCKSYSTEM_TRACKING_META ) );
+			return array(
+				$name,
+				$number,
+				isset( $carriers[ $carrier ] ) ? $carriers[ $carrier ] : __( 'پست/باربری', 'stocksystem' ),
+				'' !== $tracking ? $tracking : __( 'به‌زودی اعلام می‌شود', 'stocksystem' ),
+			);
+
+		case 'admin_new_order':
+			return array( $number, $total, $full );
+
+		case 'admin_receipt':
+		case 'admin_cancelled':
+			return array( $number, $full );
+
+		default:
+			return array( $name, $number );
+	}
+}
+
+/* -------------------------------------------------------------------------
+ * Triggers
+ * ---------------------------------------------------------------------- */
+
+/** New account (OTP login or checkout). */
+function stocksystem_sms_on_customer_created( $user_id ) {
+	stocksystem_sms_queue( 'welcome', $user_id );
+}
+add_action( 'stocksystem_customer_created', 'stocksystem_sms_on_customer_created' );
+
+/** Checkout finished — queued, so it runs after payment processing has set the status. */
+function stocksystem_sms_on_checkout( $order_id ) {
+	stocksystem_sms_queue( 'order_received', $order_id );
+	stocksystem_sms_queue( 'admin_new_order', $order_id );
+}
+add_action( 'woocommerce_checkout_order_processed', 'stocksystem_sms_on_checkout', 50 );
+
+/** A receipt uploaded after the order (one sent with checkout is covered by «سفارش ثبت شد»). */
+function stocksystem_sms_on_receipt( $order, $filename, $source ) {
+	if ( 'checkout' === $source ) {
+		return;
+	}
+	// A second upload replaces the first; let it notify again.
+	$order->delete_meta_data( '_stocksystem_sms_receipt_received' );
+	$order->delete_meta_data( '_stocksystem_sms_admin_receipt' );
+	$order->save_meta_data();
+
+	stocksystem_sms_queue( 'receipt_received', $order->get_id() );
+	stocksystem_sms_queue( 'admin_receipt', $order->get_id() );
+}
+add_action( 'stocksystem_receipt_uploaded', 'stocksystem_sms_on_receipt', 10, 3 );
+
+function stocksystem_sms_on_status( $order_id, $from, $to, $order ) {
+	switch ( $to ) {
+		case 'processing':
+			// Payment confirmed — not for cash-on-pickup orders, which start here.
+			if ( in_array( $from, array( 'on-hold', 'pending', 'failed' ), true ) && 'cod' !== $order->get_payment_method() ) {
+				stocksystem_sms_queue( 'payment_confirmed', $order_id );
+			}
+			break;
+
+		case 'qc-packing':
+			stocksystem_sms_queue( 'qc_packing', $order_id );
+			break;
+
+		case 'with-courier':
+			stocksystem_sms_queue( 'with_courier', $order_id );
+			break;
+
+		case 'completed':
+			stocksystem_sms_queue( 'completed', $order_id );
+			break;
+
+		case 'cancelled':
+			// An abandoned, never-placed order (pending) isn't news to anyone.
+			if ( 'pending' !== $from ) {
+				stocksystem_sms_queue( 'cancelled', $order_id );
+				stocksystem_sms_queue( 'admin_cancelled', $order_id );
+			}
+			break;
+	}
+}
+add_action( 'woocommerce_order_status_changed', 'stocksystem_sms_on_status', 20, 4 );
+
+/* -------------------------------------------------------------------------
+ * Test sends with sample values
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_sms_event_test_options( $options ) {
+	foreach ( stocksystem_sms_events() as $key => $event ) {
+		if ( stocksystem_sms_event_body_id( $key ) > 0 ) {
+			$options[ $key ] = $event['label'];
+		}
+	}
+	return $options;
+}
+add_filter( 'stocksystem_sms_test_options', 'stocksystem_sms_event_test_options' );
+
+function stocksystem_sms_event_test_send( $result, $kind, $phone ) {
+	$events = stocksystem_sms_events();
+
+	if ( ! isset( $events[ $kind ] ) ) {
+		return $result;
+	}
+
+	return stocksystem_melipayamak_send_pattern( $phone, $events[ $kind ]['sample'], stocksystem_sms_event_body_id( $kind ) );
+}
+add_filter( 'stocksystem_sms_test_send', 'stocksystem_sms_event_test_send', 10, 3 );
+
+/* -------------------------------------------------------------------------
+ * Carrier + tracking code on the order screen
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_shipment_meta_box() {
+	$screens = array( 'shop_order' );
+
+	if ( function_exists( 'wc_get_page_screen_id' ) ) {
+		$screens[] = wc_get_page_screen_id( 'shop-order' );
+	}
+
+	foreach ( array_unique( $screens ) as $screen ) {
+		add_meta_box( 'stocksystem-shipment', __( 'ارسال مرسوله', 'stocksystem' ), 'stocksystem_render_shipment_meta_box', $screen, 'side', 'default' );
+	}
+}
+add_action( 'add_meta_boxes', 'stocksystem_shipment_meta_box' );
+
+function stocksystem_render_shipment_meta_box( $post_or_order ) {
+	$order = $post_or_order instanceof WC_Order ? $post_or_order : wc_get_order( $post_or_order->ID );
+
+	if ( ! $order ) {
+		return;
+	}
+
+	$carrier  = (string) $order->get_meta( STOCKSYSTEM_CARRIER_META );
+	$tracking = (string) $order->get_meta( STOCKSYSTEM_TRACKING_META );
+
+	wp_nonce_field( 'stocksystem_shipment', 'stocksystem_shipment_nonce' );
+	?>
+	<p>
+		<label for="ss-carrier"><?php esc_html_e( 'شرکت حمل', 'stocksystem' ); ?></label><br>
+		<select id="ss-carrier" name="stocksystem_carrier" style="width:100%">
+			<option value=""><?php esc_html_e( '— انتخاب —', 'stocksystem' ); ?></option>
+			<?php foreach ( stocksystem_carriers() as $key => $label ) : ?>
+				<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $carrier, $key ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	</p>
+	<p>
+		<label for="ss-tracking"><?php esc_html_e( 'کد رهگیری', 'stocksystem' ); ?></label><br>
+		<input type="text" id="ss-tracking" name="stocksystem_tracking_code" value="<?php echo esc_attr( $tracking ); ?>" dir="ltr" style="width:100%">
+	</p>
+	<p class="description"><?php esc_html_e( 'قبل از تغییر وضعیت به «تحویل به پیک/پست» پر کن تا در پیامک ارسال و صفحهٔ سفارش مشتری بیاید.', 'stocksystem' ); ?></p>
+	<?php
+}
+
+/** Saved before WooCommerce applies the status change (priority 40), so the «ارسال شد» SMS sees it. */
+function stocksystem_save_shipment_meta( $order_id ) {
+	if ( ! isset( $_POST['stocksystem_shipment_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['stocksystem_shipment_nonce'] ) ), 'stocksystem_shipment' ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_shop_orders' ) ) {
+		return;
+	}
+
+	$order = wc_get_order( $order_id );
+	if ( ! $order ) {
+		return;
+	}
+
+	$carrier  = isset( $_POST['stocksystem_carrier'] ) ? sanitize_key( wp_unslash( $_POST['stocksystem_carrier'] ) ) : '';
+	$tracking = isset( $_POST['stocksystem_tracking_code'] ) ? sanitize_text_field( stocksystem_to_latin_digits( wp_unslash( $_POST['stocksystem_tracking_code'] ) ) ) : '';
+
+	$order->update_meta_data( STOCKSYSTEM_CARRIER_META, isset( stocksystem_carriers()[ $carrier ] ) ? $carrier : '' );
+	$order->update_meta_data( STOCKSYSTEM_TRACKING_META, $tracking );
+	$order->save_meta_data();
+}
+add_action( 'woocommerce_process_shop_order_meta', 'stocksystem_save_shipment_meta', 30 );
+
+/** Carrier + tracking code for the customer's order page, or ''. */
+function stocksystem_order_shipment_line( WC_Order $order ) {
+	$carriers = stocksystem_carriers();
+	$carrier  = (string) $order->get_meta( STOCKSYSTEM_CARRIER_META );
+	$tracking = trim( (string) $order->get_meta( STOCKSYSTEM_TRACKING_META ) );
+
+	if ( '' === $tracking && ! isset( $carriers[ $carrier ] ) ) {
+		return '';
+	}
+
+	return trim(
+		( isset( $carriers[ $carrier ] ) ? sprintf( /* translators: %s: carrier */ __( 'ارسال با %s', 'stocksystem' ), $carriers[ $carrier ] ) : __( 'ارسال شد', 'stocksystem' ) )
+		. ( '' !== $tracking ? ' — ' . sprintf( /* translators: %s: tracking code */ __( 'کد رهگیری: %s', 'stocksystem' ), $tracking ) : '' )
+	);
+}
