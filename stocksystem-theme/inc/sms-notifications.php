@@ -31,95 +31,90 @@ define( 'STOCKSYSTEM_TRACKING_META', '_stocksystem_tracking_code' );
  * in order) and sample values for a test send.
  */
 function stocksystem_sms_events() {
-	// Melipayamak's rules: the sentence ends with a verb, then the site
-	// address (mandatory), and no text ends with a variable. Every variable
-	// needs a word naming what it holds ("مشتری با نام {1}", not "از {1}"),
-	// or the reviewers send it back as «علت ارسال متغیر مشخص گردد».
-	$site = wp_parse_url( home_url(), PHP_URL_HOST );
-
+	// These mirror the texts approved in the Melipayamak panel. Their review
+	// rules: no ads, the sentence ends with a verb, no text ends with a
+	// variable, and every variable is named ("مشتری با نام {1}", not "از {1}",
+	// or it comes back as «علت ارسال متغیر مشخص گردد»). Without a starred
+	// e-Namad no link or site address is allowed in the text.
 	$events = array(
 		'welcome'           => array(
 			'to'       => 'customer',
 			'body'     => 604462,
 			'label'    => __( 'خوش‌آمد بعد از ساخت حساب', 'stocksystem' ),
-			'template' => __( 'سلام {0} عزیز 👋 به خانوادهٔ استوک سیستم خوش اومدی 🎉 از این به بعد سفارش‌هات رو توی حساب کاربریت دنبال می‌کنی. %s', 'stocksystem' ),
+			'template' => __( 'سلام {0} عزیز 👋 به خانوادهٔ استوک سیستم خوش اومدی 🎉 از این به بعد سفارش‌هات رو توی حساب کاربریت دنبال می‌کنی.', 'stocksystem' ),
 			'sample'   => array( 'علی' ),
 		),
 		'order_received'    => array(
 			'to'       => 'customer',
 			'body'     => 604463,
 			'label'    => __( 'سفارش ثبت شد', 'stocksystem' ),
-			'template' => __( 'سلام {0} عزیز 🌟 سفارش {1} به مبلغ {2} با موفقیت ثبت شد ✅ ممنون که استوک سیستم رو انتخاب کردی. %s', 'stocksystem' ),
+			'template' => __( 'سلام {0} عزیز 🌟 سفارش {1} به مبلغ {2} با موفقیت ثبت شد ✅ ممنون که استوک سیستم رو انتخاب کردی.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234', '12,500,000 تومان' ),
 		),
 		'receipt_received'  => array(
 			'to'       => 'customer',
 			'body'     => 604464,
 			'label'    => __( 'فیش واریزی دریافت شد', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🧾 {0} عزیز، فیش واریزی سفارش {1} به دستمون رسید و بعد از بررسی، نتیجه رو برات پیامک می‌کنیم. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🧾 {0} عزیز، فیش واریزی سفارش {1} به دستمون رسید و بعد از بررسی، نتیجه رو برات پیامک می‌کنیم.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234' ),
 		),
 		'payment_confirmed' => array(
 			'to'       => 'customer',
 			'body'     => 604465,
 			'label'    => __( 'پرداخت تأیید شد', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🎉 خبر خوب {0} عزیز! پرداخت سفارش {1} تأیید شد و آماده‌سازیش رو شروع کردیم. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🎉 خبر خوب {0} عزیز! پرداخت سفارش {1} تأیید شد و آماده‌سازیش رو شروع کردیم.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234' ),
 		),
 		'qc_packing'        => array(
 			'to'       => 'customer',
 			'body'     => 604467,
 			'label'    => __( 'تست فنی و بسته‌بندی', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🔍📦 {0} عزیز، سفارش {1} وارد مرحلهٔ تست فنی و بسته‌بندی شد و به‌زودی راهی میشه. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🔍📦 {0} عزیز، سفارش {1} وارد مرحلهٔ تست فنی و بسته‌بندی شد و به‌زودی راهی میشه.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234' ),
 		),
 		'with_courier'      => array(
 			'to'       => 'customer',
 			'body'     => 604468,
 			'label'    => __( 'ارسال شد (با کد رهگیری)', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🚚 {0} عزیز، سفارش {1} با {2} ارسال شد. کد رهگیری: {3} - هزینهٔ ارسال موقع تحویل پرداخت میشه. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🚚 {0} عزیز، سفارش {1} با {2} ارسال شد. کد رهگیری: {3} - هزینهٔ ارسال موقع تحویل پرداخت میشه.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234', 'تیپاکس', '123456789' ),
 		),
 		'completed'         => array(
 			'to'       => 'customer',
 			'body'     => 604469,
 			'label'    => __( 'تحویل شد', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🎁 {0} عزیز، سفارش {1} تحویل شد؛ امیدواریم حسابی ازش لذت ببری و هر سوالی داشتی کنارت هستیم. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🎁 {0} عزیز، سفارش {1} تحویل شد؛ امیدواریم حسابی ازش لذت ببری و هر سوالی داشتی کنارت هستیم.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234' ),
 		),
 		'cancelled'         => array(
 			'to'       => 'customer',
 			'body'     => 604471,
 			'label'    => __( 'سفارش لغو شد', 'stocksystem' ),
-			'template' => __( 'استوک سیستم ❌ {0} عزیز، سفارش {1} لغو شد؛ اگه مبلغی واریز کرده بودی با ما تماس بگیر. %s', 'stocksystem' ),
+			'template' => __( 'استوک سیستم ❌ {0} عزیز، سفارش {1} لغو شد؛ اگه مبلغی واریز کرده بودی با ما تماس بگیر.', 'stocksystem' ),
 			'sample'   => array( 'علی', '1234' ),
 		),
 		'admin_new_order'   => array(
 			'to'       => 'admin',
 			'body'     => 604472,
 			'label'    => __( 'مدیر: سفارش جدید', 'stocksystem' ),
-			'template' => __( '🛒 سفارش جدید {0} به مبلغ {1} توسط مشتری با نام {2} در استوک سیستم ثبت شد. %s', 'stocksystem' ),
+			'template' => __( '🛒 سفارش جدید {0} به مبلغ {1} توسط مشتری با نام {2} در استوک سیستم ثبت شد.', 'stocksystem' ),
 			'sample'   => array( '1234', '12,500,000 تومان', 'علی رضایی' ),
 		),
 		'admin_receipt'     => array(
 			'to'       => 'admin',
 			'body'     => 604473,
 			'label'    => __( 'مدیر: فیش واریزی رسید', 'stocksystem' ),
-			'template' => __( '🧾 فیش واریزی سفارش {0} توسط مشتری با نام {1} آپلود شد و منتظر بررسی است. %s', 'stocksystem' ),
+			'template' => __( '🧾 فیش واریزی سفارش {0} توسط مشتری با نام {1} آپلود شد و منتظر بررسی است.', 'stocksystem' ),
 			'sample'   => array( '1234', 'علی رضایی' ),
 		),
 		'admin_cancelled'   => array(
 			'to'       => 'admin',
 			'body'     => 604474,
 			'label'    => __( 'مدیر: سفارش لغو شد', 'stocksystem' ),
-			'template' => __( '❌ سفارش {0} مربوط به مشتری با نام {1} در استوک سیستم لغو شد. %s', 'stocksystem' ),
+			'template' => __( '❌ سفارش {0} مربوط به مشتری با نام {1} در استوک سیستم لغو شد.', 'stocksystem' ),
 			'sample'   => array( '1234', 'علی رضایی' ),
 		),
 	);
-
-	foreach ( $events as $key => $event ) {
-		$events[ $key ]['template'] = sprintf( $event['template'], $site );
-	}
 
 	return $events;
 }
