@@ -4,3 +4,5 @@ desktop.ini
 .DS_Store
 node_modules/
 stocksystem-theme-*.zip
+dev-tools/catalog/out/
+dev-tools/catalog/__pycache__/
