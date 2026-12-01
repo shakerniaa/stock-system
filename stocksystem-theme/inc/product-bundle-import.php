@@ -303,11 +303,7 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 	}
 
 	if ( ! empty( $item['seo'] ) && is_array( $item['seo'] ) ) {
-		foreach ( array( 'title', 'desc' ) as $key ) {
-			if ( isset( $item['seo'][ $key ] ) && '' !== $item['seo'][ $key ] ) {
-				update_post_meta( $product_id, '_ss_seo_' . $key, sanitize_text_field( $item['seo'][ $key ] ) );
-			}
-		}
+		stocksystem_bundle_save_seo( $product_id, $item['seo'] );
 	}
 
 	if ( ! empty( $item['images'] ) ) {
@@ -339,6 +335,50 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 
 	clean_post_cache( $product_id );
 	return $row;
+}
+
+/**
+ * The theme's «سئو» box, and Yoast's own fields when Yoast is active
+ * (title, description, focus keyphrase, related keyphrases), so the
+ * keyphrase analysis in the product editor works from day one.
+ */
+function stocksystem_bundle_save_seo( $product_id, array $seo ) {
+	$title = isset( $seo['title'] ) ? sanitize_text_field( $seo['title'] ) : '';
+	$desc  = isset( $seo['desc'] ) ? sanitize_text_field( $seo['desc'] ) : '';
+
+	if ( '' !== $title ) {
+		update_post_meta( $product_id, '_ss_seo_title', $title );
+	}
+	if ( '' !== $desc ) {
+		update_post_meta( $product_id, '_ss_seo_desc', $desc );
+	}
+
+	if ( ! defined( 'WPSEO_VERSION' ) ) {
+		return;
+	}
+
+	if ( '' !== $title ) {
+		update_post_meta( $product_id, '_yoast_wpseo_title', $title );
+	}
+	if ( '' !== $desc ) {
+		update_post_meta( $product_id, '_yoast_wpseo_metadesc', $desc );
+	}
+	if ( ! empty( $seo['focus'] ) ) {
+		update_post_meta( $product_id, '_yoast_wpseo_focuskw', sanitize_text_field( $seo['focus'] ) );
+	}
+	if ( ! empty( $seo['related'] ) && is_array( $seo['related'] ) ) {
+		$related = array();
+		foreach ( $seo['related'] as $keyword ) {
+			$related[] = array(
+				'keyword' => sanitize_text_field( $keyword ),
+				'score'   => 0,
+			);
+		}
+		update_post_meta( $product_id, '_yoast_wpseo_focuskeywords', wp_json_encode( $related, JSON_UNESCAPED_UNICODE ) );
+	}
+	if ( ! empty( $seo['synonyms'] ) ) {
+		update_post_meta( $product_id, '_yoast_wpseo_keywordsynonyms', wp_json_encode( array( sanitize_text_field( $seo['synonyms'] ) ), JSON_UNESCAPED_UNICODE ) );
+	}
 }
 
 /**

@@ -25,6 +25,8 @@ MODELS = [
         row=1, key='apple-macbook-air-13-a1466-i7', brand='Apple', family='MacBook Air',
         name_en='Apple MacBook Air 13 A1466', name_fa_suffix='Core i7',
         title='مک‌بوک ایر ۱۳ اینچ اپل A1466 استوک | Core i7 نسل ۴',
+        focus='مک بوک ایر استوک A1466',
+        seo_lead='مک بوک ایر استوک A1466 (۱۳ اینچ)',
         price=55, ram=RAM8, ram_options=None, ssd=SSD256, ssd_options=None,
         cpu_term='Intel Core i7-4650U', cpu_gen='نسل ۴', cores='۲ هسته',
         cpu_title='Core i7-4650U', cpu_facts=['۲ هسته و ۴ رشتهٔ پردازشی', 'فرکانس پایه ۱٫۷ و توربو تا ۳٫۳ گیگاهرتز', 'معماری Haswell (نسل چهارم اینتل)', 'مصرف بسیار کم برای عمر باتری بیشتر'],
@@ -473,6 +475,8 @@ MODELS = [
 ]
 
 # Existing products whose price only changes.
+# The live 845 G8 keeps its base on the 4G LTE build (non-LTE is -5M), so
+# the list's 89M for 8GB/256GB (non-LTE, its cheapest build) is base 94M.
 PRICE_UPDATES = [
-    dict(row=5, match_id=38, name='HP EliteBook 845 G8', price=89),
+    dict(row=5, match_id=38, name='HP EliteBook 845 G8', price=94),
 ]

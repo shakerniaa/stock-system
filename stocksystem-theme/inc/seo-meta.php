@@ -226,6 +226,10 @@ function stocksystem_seo_document_title( $title ) {
 	return '' !== $ctx['title'] ? $ctx['title'] : $title;
 }
 add_filter( 'pre_get_document_title', function ( $title ) {
+	if ( stocksystem_seo_yoast_active() ) {
+		return $title; // Yoast writes the title; the bridge below feeds it.
+	}
+
 	$custom = stocksystem_seo_document_title( '' );
 
 	return '' !== $custom ? $custom : $title;
@@ -243,7 +247,7 @@ function stocksystem_seo_robots( $robots ) {
 add_filter( 'wp_robots', 'stocksystem_seo_robots' );
 
 function stocksystem_seo_print_meta() {
-	if ( is_admin() || is_404() || is_feed() ) {
+	if ( is_admin() || is_404() || is_feed() || stocksystem_seo_yoast_active() ) {
 		return;
 	}
 
@@ -270,3 +274,68 @@ function stocksystem_seo_print_meta() {
 	echo '<meta name="twitter:card" content="' . ( '' !== $ctx['image'] ? 'summary_large_image' : 'summary' ) . '">' . "\n";
 }
 add_action( 'wp_head', 'stocksystem_seo_print_meta', 4 );
+
+/* -------------------------------------------------------------------------
+ * Yoast SEO bridge
+ *
+ * The live site runs Yoast SEO, which prints its own title, description,
+ * Open Graph and robots tags. With both active every page got two
+ * descriptions and two og:title tags. So while Yoast is active the theme
+ * prints nothing itself; instead, a value typed in the theme's «سئو» box
+ * is handed to Yoast wherever Yoast's own field for that page is empty.
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_seo_yoast_active() {
+	return defined( 'WPSEO_VERSION' );
+}
+
+/** Yoast's own value for the current page's field ('title' or 'metadesc'), '' when unset. */
+function stocksystem_seo_yoast_own( $field ) {
+	if ( is_singular() ) {
+		return (string) get_post_meta( get_queried_object_id(), '_yoast_wpseo_' . $field, true );
+	}
+
+	$term = get_queried_object();
+	if ( ( is_category() || is_tag() || is_tax() ) && $term && isset( $term->term_id ) && class_exists( 'WPSEO_Taxonomy_Meta' ) ) {
+		return (string) WPSEO_Taxonomy_Meta::get_term_meta( $term, $term->taxonomy, $field );
+	}
+
+	return '';
+}
+
+function stocksystem_seo_yoast_title( $title ) {
+	$ctx = stocksystem_seo_context();
+
+	return ( '' !== $ctx['title'] && '' === stocksystem_seo_yoast_own( 'title' ) ) ? $ctx['title'] : $title;
+}
+
+function stocksystem_seo_yoast_desc( $desc ) {
+	if ( '' !== stocksystem_seo_yoast_own( 'metadesc' ) ) {
+		return $desc;
+	}
+
+	$ctx = stocksystem_seo_context();
+	$own = is_singular() ? get_post_meta( get_queried_object_id(), '_ss_seo_desc', true ) : '';
+
+	// Only a description someone actually wrote, or Yoast's own when it
+	// has one; the context's auto-excerpt fallback is left to Yoast.
+	return '' !== (string) $own ? $own : ( '' !== (string) $desc ? $desc : $ctx['desc'] );
+}
+
+function stocksystem_seo_yoast_robots( $robots ) {
+	if ( stocksystem_seo_context()['noindex'] && is_array( $robots ) ) {
+		$robots['index']  = 'noindex';
+		$robots['follow'] = 'nofollow';
+	}
+
+	return $robots;
+}
+
+// Plugins load before the theme, so Yoast's constant is already known here.
+if ( stocksystem_seo_yoast_active() ) {
+	add_filter( 'wpseo_title', 'stocksystem_seo_yoast_title' );
+	add_filter( 'wpseo_opengraph_title', 'stocksystem_seo_yoast_title' );
+	add_filter( 'wpseo_metadesc', 'stocksystem_seo_yoast_desc' );
+	add_filter( 'wpseo_opengraph_desc', 'stocksystem_seo_yoast_desc' );
+	add_filter( 'wpseo_robots_array', 'stocksystem_seo_yoast_robots' );
+}

@@ -133,13 +133,21 @@ def short_description(m):
 
 def seo(m):
     name = m['name_en']
-    title = f'قیمت و خرید لپ تاپ استوک {name}'
+    lead = m.get('seo_lead') or f'لپ تاپ استوک {name}'
+    title = f'قیمت و خرید {lead}'
     if len(title) < 48:
         title += ' | استوک سیستم'
     ram = m['ram'].replace(' گیگابایت', 'GB')
-    desc = (f'خرید لپ تاپ استوک {name} با {m["cpu_title"]}، رم {fa(ram)}، {m["ssd"]} و نمایشگر {m["size_text"]}؛ '
+    desc = (f'خرید {lead} با {m["cpu_title"]}، رم {fa(ram)}، {m["ssd"]} و نمایشگر {m["size_text"]}؛ '
             'گرید A، تست‌شده و ارسال به سراسر ایران از استوک سیستم نیشابور.')
-    return {'title': title, 'desc': desc}
+    focus = m.get('focus') or f'لپ تاپ استوک {name}'
+    return {
+        'title': title,
+        'desc': desc,
+        'focus': focus,
+        'related': [f'قیمت لپ تاپ {name}', f'خرید {name}', f'{name} کارکرده'],
+        'synonyms': f'لپ‌تاپ استوک {name}، {name} استوک',
+    }
 
 
 # ---------------------------------------------------------------- attributes
@@ -323,7 +331,7 @@ def to_webp(png, webp):
 
 # ---------------------------------------------------------------- bundle
 
-def build(out_dir):
+def build(out_dir, data_only=False):
     os.makedirs(os.path.join(out_dir, 'images'), exist_ok=True)
     work = os.path.join(out_dir, 'work')
     os.makedirs(work, exist_ok=True)
@@ -337,8 +345,9 @@ def build(out_dir):
         ):
             png = os.path.join(work, f'{m["key"]}-{suffix}.png')
             webp = os.path.join(out_dir, 'images', f'{m["key"]}-{suffix}.webp')
-            render(maker(m), png, work)
-            to_webp(png, webp)
+            if not (data_only and os.path.exists(webp)):
+                render(maker(m), png, work)
+                to_webp(png, webp)
             images.append({'file': f'images/{m["key"]}-{suffix}.webp', 'alt': alt})
 
         defaults = {'ram': m['ram'], 'ذخیرهسازی': m['ssd']}
@@ -377,4 +386,5 @@ def build(out_dir):
 
 
 if __name__ == '__main__':
-    print(build(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'out')))
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    print(build(args[0] if args else os.path.join(HERE, 'out'), data_only='--data-only' in sys.argv))
