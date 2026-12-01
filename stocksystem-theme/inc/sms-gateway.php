@@ -86,11 +86,10 @@ add_filter( 'stocksystem_admin_pages', 'stocksystem_sms_admin_page' );
 
 /** The template text we suggest the owner registers in the panel. */
 function stocksystem_sms_suggested_template() {
-	// Melipayamak's rules: the text must not end with a variable, and ends
-	// with the site address.
+	// Melipayamak's rules: end with a verb, then the site address; never end with {0}.
 	return sprintf(
 		/* translators: %s: site domain */
-		__( 'استوک سیستم — کد تأیید شما: {0} — این کد را به کسی ندهید. %s', 'stocksystem' ),
+		__( '🔐 کد تأیید شما در استوک سیستم {0} است؛ این کد را به هیچ‌کس ندهید. %s', 'stocksystem' ),
 		wp_parse_url( home_url(), PHP_URL_HOST )
 	);
 }

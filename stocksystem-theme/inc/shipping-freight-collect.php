@@ -142,11 +142,57 @@ function stocksystem_rate_description( $rate ) {
 	return '';
 }
 
-/** Shipping line text for a zero-cost total: «پس‌کرایه» or «رایگان». */
+/**
+ * Shipping line text for a zero-cost cart total. The shop never ships
+ * for free: anything but in-store pickup is «پس‌کرایه».
+ */
 function stocksystem_shipping_cost_summary() {
-	$chosen = WC()->session ? (array) WC()->session->get( 'chosen_shipping_methods', array() ) : array();
+	$chosen = WC()->session ? array_filter( (array) WC()->session->get( 'chosen_shipping_methods', array() ) ) : array();
 
-	return in_array( STOCKSYSTEM_FREIGHT_RATE_ID, $chosen, true )
-		? __( 'پس‌کرایه (هنگام تحویل)', 'stocksystem' )
-		: __( 'رایگان', 'stocksystem' );
+	foreach ( $chosen as $rate_id ) {
+		if ( ! stocksystem_is_pickup_rate_id( $rate_id ) ) {
+			return __( 'پس‌کرایه (هنگام تحویل)', 'stocksystem' );
+		}
+	}
+
+	return $chosen ? __( 'تحویل حضوری', 'stocksystem' ) : __( 'پس‌کرایه (هنگام تحویل)', 'stocksystem' );
+}
+
+/** True when every shipping line of the order is in-store pickup. */
+function stocksystem_order_is_pickup( WC_Order $order ) {
+	$methods = $order->get_shipping_methods();
+
+	if ( ! $methods ) {
+		return false;
+	}
+
+	foreach ( $methods as $method ) {
+		if ( ! stocksystem_is_pickup_rate_id( $method->get_method_id() ) ) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/**
+ * Shipping row on the customer's order pages: a real price when one was
+ * charged, «تحویل حضوری» for pickup, otherwise «پس‌کرایه» — never «رایگان»,
+ * which would read as the shop paying the courier.
+ */
+function stocksystem_order_shipping_text( WC_Order $order ) {
+	$total = (float) $order->get_shipping_total() + (float) $order->get_shipping_tax();
+
+	if ( $total > 0 ) {
+		return wc_price( $total, array( 'currency' => $order->get_currency() ) );
+	}
+
+	return esc_html( stocksystem_order_is_pickup( $order ) ? __( 'تحویل حضوری', 'stocksystem' ) : __( 'پس‌کرایه (هنگام تحویل)', 'stocksystem' ) );
+}
+
+/** «روش ارسال» line; orders saved without a shipping line are freight collect too. */
+function stocksystem_order_shipping_method_text( WC_Order $order ) {
+	$name = trim( (string) $order->get_shipping_method() );
+
+	return '' !== $name ? $name : stocksystem_freight_label();
 }

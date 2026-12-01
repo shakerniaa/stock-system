@@ -106,7 +106,7 @@ $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink(
 					</div>
 					<div class="order-confirmation-stats__item">
 						<span><?php esc_html_e( 'روش ارسال', 'stocksystem' ); ?></span>
-						<strong><?php echo esc_html( $order->get_shipping_method() ? $order->get_shipping_method() : '—' ); ?></strong>
+						<strong><?php echo esc_html( stocksystem_order_shipping_method_text( $order ) ); ?></strong>
 					</div>
 					<div class="order-confirmation-stats__item">
 						<span><?php esc_html_e( 'روش پرداخت', 'stocksystem' ); ?></span>

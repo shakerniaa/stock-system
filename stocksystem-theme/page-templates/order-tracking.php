@@ -100,7 +100,6 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 				</div>
 
 				<?php
-				$shipping_total = (float) $order->get_shipping_total() + (float) $order->get_shipping_tax();
 				$states         = WC()->countries->get_states( $order->get_billing_country() );
 				$state_name     = is_array( $states ) && isset( $states[ $order->get_billing_state() ] ) ? $states[ $order->get_billing_state() ] : '';
 				$address        = implode( '، ', array_filter( array( $state_name, $order->get_billing_city(), $order->get_billing_address_1() ) ) );
@@ -113,9 +112,7 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 						<?php endif; ?>
 						<p class="order-tracking-result__recipient">
 							<?php echo esc_html( trim( $order->get_billing_first_name() . ' ' . $order->get_billing_last_name() ) ); ?>
-							<?php if ( $order->get_shipping_method() ) : ?>
-								· <?php echo esc_html( $order->get_shipping_method() ); ?>
-							<?php endif; ?>
+							· <?php echo esc_html( stocksystem_order_shipping_method_text( $order ) ); ?>
 						</p>
 					</div>
 
@@ -124,7 +121,7 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 						<?php if ( $order->get_total_discount() > 0 ) : ?>
 							<span class="checkout-summary__discount"><span><?php esc_html_e( 'تخفیف', 'stocksystem' ); ?></span><span>−<?php echo wp_kses_post( wc_price( $order->get_total_discount() ) ); ?></span></span>
 						<?php endif; ?>
-						<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo $shipping_total > 0 ? wp_kses_post( wc_price( $shipping_total ) ) : esc_html__( 'رایگان', 'stocksystem' ); ?></span></span>
+						<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( stocksystem_order_shipping_text( $order ) ); ?></span></span>
 						<span class="order-tracking-result__total"><span><?php echo $order->is_paid() ? esc_html__( 'پرداخت‌شده', 'stocksystem' ) : esc_html__( 'مبلغ سفارش', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></span></span>
 					</div>
 

@@ -34,7 +34,6 @@ if ( 'completed' === $status ) {
 }
 
 $created        = $order->get_date_created();
-$shipping_total = (float) $order->get_shipping_total() + (float) $order->get_shipping_tax();
 $states         = WC()->countries->get_states( $order->get_billing_country() );
 $state_name     = is_array( $states ) && isset( $states[ $order->get_billing_state() ] ) ? $states[ $order->get_billing_state() ] : $order->get_billing_state();
 $billing_line   = implode( '، ', array_filter( array( $state_name, $order->get_billing_city(), $order->get_billing_address_1(), $order->get_billing_address_2() ) ) );
@@ -133,9 +132,7 @@ $has_shipping   = $order->has_shipping_address() && $order->get_formatted_shippi
 					<?php endif; ?>
 				</p>
 			<?php endif; ?>
-			<?php if ( $order->get_shipping_method() ) : ?>
-				<p class="account-order-detail__muted"><?php esc_html_e( 'روش ارسال:', 'stocksystem' ); ?> <?php echo esc_html( $order->get_shipping_method() ); ?></p>
-			<?php endif; ?>
+			<p class="account-order-detail__muted"><?php esc_html_e( 'روش ارسال:', 'stocksystem' ); ?> <?php echo esc_html( stocksystem_order_shipping_method_text( $order ) ); ?></p>
 			<?php if ( $order->get_customer_note() ) : ?>
 				<p class="account-order-detail__muted"><?php esc_html_e( 'توضیحات شما:', 'stocksystem' ); ?> <?php echo esc_html( $order->get_customer_note() ); ?></p>
 			<?php endif; ?>
@@ -147,7 +144,7 @@ $has_shipping   = $order->has_shipping_address() && $order->get_formatted_shippi
 			<?php if ( $order->get_total_discount() > 0 ) : ?>
 				<span class="checkout-summary__discount"><span><?php esc_html_e( 'تخفیف', 'stocksystem' ); ?></span><span>−<?php echo wp_kses_post( wc_price( $order->get_total_discount() ) ); ?></span></span>
 			<?php endif; ?>
-			<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo $shipping_total > 0 ? wp_kses_post( wc_price( $shipping_total ) ) : esc_html__( 'رایگان', 'stocksystem' ); ?></span></span>
+			<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( stocksystem_order_shipping_text( $order ) ); ?></span></span>
 			<?php foreach ( $order->get_fees() as $fee ) : ?>
 				<span><span><?php echo esc_html( $fee->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( $fee->get_total() ) ); ?></span></span>
 			<?php endforeach; ?>
