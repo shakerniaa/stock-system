@@ -23,7 +23,7 @@ $threshold = stocksystem_business( 'free_shipping_threshold' );
 				);
 				?>
 			<?php else : ?>
-				<?php esc_html_e( 'تحویل حضوری رایگان در نیشابور · ارسال با پست به سراسر کشور · ۷ روز ضمانت بازگشت', 'stocksystem' ); ?>
+				<?php esc_html_e( 'ارسال به سراسر ایران · تست فنی پیش از ارسال · ۷ روز ضمانت بازگشت', 'stocksystem' ); ?>
 			<?php endif; ?>
 		</span>
 		<span class="site-topbar__links">

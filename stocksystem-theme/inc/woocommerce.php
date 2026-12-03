@@ -83,8 +83,8 @@ function stocksystem_warranty_tab_content() {
 	<h2><?php esc_html_e( 'گارانتی و خدمات', 'stocksystem' ); ?></h2>
 	<ul class="warranty-tab-list">
 		<li><?php echo esc_html( stocksystem_business( 'warranty_text' ) ); ?></li>
-		<li><?php esc_html_e( 'تحویل حضوری رایگان در نیشابور · ارسال با پست/تیپاکس به سراسر کشور', 'stocksystem' ); ?></li>
-		<li><?php esc_html_e( '۷ روز ضمانت بازگشت بدون قید و شرط', 'stocksystem' ); ?></li>
+		<li><?php esc_html_e( 'ارسال به سراسر ایران با پست و تیپاکس (پس‌کرایه)', 'stocksystem' ); ?></li>
+		<li><?php esc_html_e( '۷ روز ضمانت بازگشت', 'stocksystem' ); ?></li>
 	</ul>
 	<?php
 }

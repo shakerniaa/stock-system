@@ -72,7 +72,7 @@ function stocksystem_terms_rows_default() {
 		if ( 'warranty' === $section['id'] ) {
 			$body = sprintf( /* translators: %s: warranty text */ __( 'تمام دستگاه‌ها مشمول %s هستند. ضربه، نفوذ مایعات و باز شدن دستگاه توسط فرد غیرمجاز، گارانتی را باطل می‌کند.', 'stocksystem' ), stocksystem_business( 'warranty_text' ) );
 		} elseif ( 'shipping' === $section['id'] ) {
-			$body = sprintf( /* translators: %s: store address */ __( 'تحویل حضوری در فروشگاه استوک سیستم رایگان است (%s). ارسال به سراسر کشور با پست یا تیپاکس انجام می‌شود؛ هزینه و بازهٔ ارسال بر اساس مقصد، هنگام تسویه‌حساب محاسبه و نمایش داده می‌شود.', 'stocksystem' ), stocksystem_business( 'address' ) );
+			$body = __( 'سفارش‌ها پس از تست فنی و بسته‌بندی، با پست یا تیپاکس به سراسر کشور ارسال می‌شوند. هزینهٔ ارسال به‌صورت پس‌کرایه هنگام تحویل به شرکت حمل پرداخت می‌شود و در مبلغ سفارش حساب نمی‌شود. امکان تحویل حضوری سفارش هم وجود دارد.', 'stocksystem' );
 		} else {
 			$body = $section['body'];
 		}
@@ -119,7 +119,7 @@ function stocksystem_general_faq_items_default() {
 		array(
 			'category' => 'quality',
 			'question' => __( 'امکان تست حضوری پیش از خرید هست؟', 'stocksystem' ),
-			'answer'   => __( 'بله، برای خرید حضوری در فروشگاه نیشابور می‌توانید پیش از خرید دستگاه را روشن و تست کنید.', 'stocksystem' ),
+			'answer'   => __( 'بله؛ در خرید حضوری می‌توانید پیش از خرید دستگاه را روشن و تست کنید. برای خرید اینترنتی هم گزارش تست هر دستگاه پیش از ارسال ثبت می‌شود.', 'stocksystem' ),
 		),
 		array(
 			'category' => 'quality',
@@ -134,7 +134,7 @@ function stocksystem_general_faq_items_default() {
 		array(
 			'category' => 'shipping',
 			'question' => __( 'ارسال به شهرستان چند روز طول می‌کشد؟', 'stocksystem' ),
-			'answer'   => __( 'بسته به مقصد و روش ارسال (پست یا تیپاکس) معمولاً چند روز کاری. زمان دقیق هنگام تسویه‌حساب، بر اساس کد پستی شما نمایش داده می‌شود.', 'stocksystem' ),
+			'answer'   => __( 'بسته به مقصد و روش ارسال (پست یا تیپاکس) معمولاً چند روز کاری. کد رهگیری مرسوله پس از ارسال برایتان پیامک می‌شود.', 'stocksystem' ),
 		),
 		array(
 			'category' => 'repair',

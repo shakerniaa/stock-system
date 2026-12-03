@@ -192,6 +192,51 @@ function stocksystem_schema_price( $amount ) {
  * publishes no offer at all, because advertising a price Google can't
  * verify on the page is exactly what triggers a manual action.
  */
+/**
+ * Return policy and shipping for every offer, as Google's merchant
+ * listings ask for (Search Console flagged both as missing). Mirrors the
+ * terms page: 7-day returns, return shipping paid by the customer unless
+ * the device is faulty; nationwide delivery by post / Tipax, freight
+ * collect (the courier is paid on delivery, so no rate is published).
+ * Filterable for when the policy changes.
+ */
+function stocksystem_schema_offer_policies() {
+	$policies = array(
+		'hasMerchantReturnPolicy' => array(
+			'@type'                => 'MerchantReturnPolicy',
+			'applicableCountry'    => 'IR',
+			'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+			'merchantReturnDays'   => 7,
+			'returnMethod'         => 'https://schema.org/ReturnByMail',
+			'returnFees'           => 'https://schema.org/ReturnFeesCustomerResponsibility',
+		),
+		'shippingDetails'         => array(
+			'@type'               => 'OfferShippingDetails',
+			'shippingDestination' => array(
+				'@type'          => 'DefinedRegion',
+				'addressCountry' => 'IR',
+			),
+			'deliveryTime'        => array(
+				'@type'        => 'ShippingDeliveryTime',
+				'handlingTime' => array(
+					'@type'    => 'QuantitativeValue',
+					'minValue' => 1,
+					'maxValue' => 2,
+					'unitCode' => 'DAY',
+				),
+				'transitTime'  => array(
+					'@type'    => 'QuantitativeValue',
+					'minValue' => 1,
+					'maxValue' => 5,
+					'unitCode' => 'DAY',
+				),
+			),
+		),
+	);
+
+	return (array) apply_filters( 'stocksystem_schema_offer_policies', $policies );
+}
+
 function stocksystem_schema_product() {
 	// NOT the $product global: this runs on wp_head, before the loop has
 	// started, so that global is still null there. Resolve from the query
@@ -260,7 +305,7 @@ function stocksystem_schema_product() {
 			'priceCurrency' => $currency,
 			'url'           => get_permalink( $product_id ),
 			'seller'        => array( '@id' => home_url( '/#organization' ) ),
-		);
+		) + stocksystem_schema_offer_policies();
 
 		if ( $product->is_type( 'variable' ) ) {
 			$prices = $product->get_variation_prices( true );

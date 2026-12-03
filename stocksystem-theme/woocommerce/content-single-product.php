@@ -89,11 +89,11 @@ do_action( 'woocommerce_before_single_product' );
 				</span>
 				<span class="buy-box__trust-item">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"></path><circle cx="7" cy="18" r="1.6"></circle><circle cx="17" cy="18" r="1.6"></circle></svg>
-					<?php esc_html_e( 'تحویل حضوری رایگان در نیشابور · ارسال با پست/تیپاکس به سراسر کشور', 'stocksystem' ); ?>
+					<?php esc_html_e( 'ارسال به سراسر ایران با پست و تیپاکس (پس‌کرایه)', 'stocksystem' ); ?>
 				</span>
 				<span class="buy-box__trust-item">
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"></path><path d="M5 10h9a5 5 0 0 1 0 10h-3"></path></svg>
-					<?php esc_html_e( '۷ روز ضمانت بازگشت بدون قید و شرط', 'stocksystem' ); ?>
+					<?php esc_html_e( '۷ روز ضمانت بازگشت', 'stocksystem' ); ?>
 				</span>
 			</div>
 		</div>

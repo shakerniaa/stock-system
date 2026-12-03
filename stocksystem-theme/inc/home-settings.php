@@ -57,7 +57,7 @@ function stocksystem_home_defaults() {
 			'items' => array(
 				array( 'enabled' => 1, 'icon' => 'shield', 'title' => '', 'desc' => 'قطعات اصلی و تعمیر در فروشگاه' ), // empty title = warranty text.
 				array( 'enabled' => 1, 'icon' => 'sheet', 'title' => 'برگهٔ تست هر دستگاه', 'desc' => 'سلامت باتری، ساعت کارکرد، وضعیت بدنه' ),
-				array( 'enabled' => 1, 'icon' => 'truck', 'title' => 'ارسال سریع', 'desc' => 'تحویل حضوری رایگان در نیشابور · ارسال با پست به سراسر کشور' ),
+				array( 'enabled' => 1, 'icon' => 'truck', 'title' => 'ارسال سریع', 'desc' => 'ارسال به سراسر ایران با پست و تیپاکس' ),
 				array( 'enabled' => 1, 'icon' => 'store', 'title' => 'فروشگاه فیزیکی', 'desc' => '' ), // empty desc = store address.
 			),
 		),

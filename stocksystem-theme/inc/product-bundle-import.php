@@ -419,6 +419,23 @@ function stocksystem_bundle_patch_text( WC_Product $product, array $item, array 
 		return $text;
 	};
 
+	// Optional: strip markup pasted from a chat / web page (wrapper <div>s
+	// and <span>s, role / aria / class / data attributes) and keep the text.
+	if ( ! empty( $item['clean_markup'] ) ) {
+		$clean = function ( $html ) use ( &$changed ) {
+			$before = $html;
+			$html   = preg_replace( '#</?(?:div|span)\b[^>]*>#i', '', $html );
+			$html   = preg_replace( '#\s(?:role|aria-[\w-]+|class|tabindex|data-[\w-]+|id|style|dir)="[^"]*"#i', '', $html );
+			$html   = preg_replace( "#\n{3,}#", "\n\n", $html );
+			if ( $html !== $before ) {
+				++$changed;
+			}
+			return trim( $html );
+		};
+		$product->set_description( $clean( $product->get_description( 'edit' ) ) );
+		$product->set_short_description( $clean( $product->get_short_description( 'edit' ) ) );
+	}
+
 	$product->set_description( $apply( $product->get_description( 'edit' ) ) );
 	$product->set_short_description( $apply( $product->get_short_description( 'edit' ) ) );
 	$product->save();
