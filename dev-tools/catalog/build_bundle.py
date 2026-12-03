@@ -12,6 +12,7 @@ photo there is imported as a draft.
 """
 
 import html
+import importlib
 import json
 import os
 import shutil
@@ -19,8 +20,12 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from models import (MODELS, PRICE_UPDATES, RAM16, SSD512, SSD1T,  # noqa: E402
-                    UP_1T, UP_512, UP_RAM16)
+from models import RAM16, SSD512, SSD1T, UP_1T, UP_512, UP_RAM16  # noqa: E402
+
+# Which batch to build: --models=<module> (default: models, the first list).
+_batch = next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--models=')), 'models')
+_mod = importlib.import_module(_batch)
+MODELS, PRICE_UPDATES = _mod.MODELS, _mod.PRICE_UPDATES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FA = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
@@ -162,7 +167,10 @@ def attributes(m):
         if values:
             attrs.append({'slug': slug, 'values': values, 'variation': variation and len(values) > 1})
 
-    add('cpu', m['cpu_term'])
+    if m.get('cpu_options'):
+        add('cpu', [name for name, _ in m['cpu_options']], True)
+    else:
+        add('cpu', m['cpu_term'])
     add('cpu-gen', m.get('cpu_gen'))
     add('cpu-cores', m.get('cores'))
     add('ram', rams, True)
@@ -192,6 +200,8 @@ def attributes(m):
 
 def price_deltas(m):
     deltas = {}
+    if m.get('cpu_options'):
+        deltas['cpu'] = {name: amount for name, amount in m['cpu_options']}
     if m['ram_options'] and len(m['ram_options']) > 1:
         deltas['ram'] = {m['ram']: 0, RAM16: UP_RAM16}
     if m['ssd_options'] and len(m['ssd_options']) > 1:
@@ -223,13 +233,16 @@ def build(out_dir):
             images.append({'file': f'images/{name}', 'alt': alt})
 
         defaults = {'ram': m['ram'], 'ذخیرهسازی': m['ssd']}
+        if m.get('cpu_options'):
+            defaults['cpu'] = m['cpu_options'][0][0]
         products.append({
             'mode': 'upsert',
             'sku': 'SS-' + m['key'].upper(),
             'name': m['title'],
             **({'slug': m['slug']} if m.get('slug') else {}),
             # No real photo yet → kept off the shop until one exists.
-            'status': 'publish' if images else 'draft',
+            # A model can also be held back on purpose (status='draft').
+            'status': m.get('status', 'publish') if images else 'draft',
             'category': 'لپ‌تاپ',
             'brand': m['brand'],
             'tags': [m['brand'], m['family']],
