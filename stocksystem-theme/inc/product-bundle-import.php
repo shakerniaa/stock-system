@@ -202,13 +202,30 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 	$mode  = isset( $item['mode'] ) ? $item['mode'] : 'upsert';
 	$found = stocksystem_bundle_find_product( $item );
 
-	if ( 'price' === $mode ) {
+	if ( 'price' === $mode || 'patch' === $mode ) {
 		if ( ! $found ) {
-			$row['result'] = __( 'پیدا نشد — قیمت عوض نشد', 'stocksystem' );
+			$row['result'] = __( 'پیدا نشد — تغییری داده نشد', 'stocksystem' );
 			return $row;
 		}
 		$row['id']   = $found->get_id();
 		$row['name'] = $found->get_name();
+
+		if ( 'patch' === $mode ) {
+			return stocksystem_bundle_patch_text( $found, $item, $row );
+		}
+
+		// Upgrade surcharges can change without the base price changing.
+		if ( ! empty( $item['price_deltas'] ) && $found->is_type( 'variable' ) ) {
+			$taxonomy_of = array();
+			foreach ( array_keys( (array) $item['price_deltas'] ) as $slug ) {
+				$taxonomy_of[ $slug ] = wc_attribute_taxonomy_name( $slug );
+			}
+			stocksystem_bundle_save_price_deltas( $found->get_id(), $item, $taxonomy_of );
+			if ( empty( $item['base_price'] ) ) {
+				$item['base_price'] = (int) get_post_meta( $found->get_id(), STOCKSYSTEM_BASE_PRICE_META, true );
+			}
+		}
+
 		return stocksystem_bundle_apply_price( $found->get_id(), $item, $row, __( 'قیمت به‌روز شد', 'stocksystem' ) );
 	}
 
@@ -381,6 +398,43 @@ function stocksystem_bundle_save_seo( $product_id, array $seo ) {
 	if ( ! empty( $seo['synonyms'] ) ) {
 		update_post_meta( $product_id, '_yoast_wpseo_keywordsynonyms', wp_json_encode( array( sanitize_text_field( $seo['synonyms'] ) ), JSON_UNESCAPED_UNICODE ) );
 	}
+}
+
+/**
+ * Targeted text edits on an existing product's description, short
+ * description and SEO fields: `replace` is a list of [find, replace]
+ * pairs applied in order (plain text, not regex).
+ */
+function stocksystem_bundle_patch_text( WC_Product $product, array $item, array $row ) {
+	$pairs   = array_filter( (array) ( $item['replace'] ?? array() ), 'is_array' );
+	$changed = 0;
+
+	$apply = function ( $text ) use ( $pairs, &$changed ) {
+		foreach ( $pairs as $pair ) {
+			if ( isset( $pair[0], $pair[1] ) && '' !== $pair[0] && false !== strpos( $text, $pair[0] ) ) {
+				$text = str_replace( $pair[0], $pair[1], $text );
+				++$changed;
+			}
+		}
+		return $text;
+	};
+
+	$product->set_description( $apply( $product->get_description( 'edit' ) ) );
+	$product->set_short_description( $apply( $product->get_short_description( 'edit' ) ) );
+	$product->save();
+
+	foreach ( array( '_ss_seo_desc', '_yoast_wpseo_metadesc', '_ss_seo_title', '_yoast_wpseo_title' ) as $key ) {
+		$value = (string) get_post_meta( $product->get_id(), $key, true );
+		if ( '' !== $value ) {
+			$new = $apply( $value );
+			if ( $new !== $value ) {
+				update_post_meta( $product->get_id(), $key, $new );
+			}
+		}
+	}
+
+	$row['result'] = $changed ? sprintf( /* translators: %d: count */ __( 'متن اصلاح شد (%d مورد)', 'stocksystem' ), $changed ) : __( 'موردی برای اصلاح پیدا نشد', 'stocksystem' );
+	return $row;
 }
 
 /**

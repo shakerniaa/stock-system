@@ -11,7 +11,7 @@ the two whose market price is below the supplier's (840 G7, Precision
 5570) are drafts at supplier + 15M until the owner decides.
 """
 
-from models import RAM8, RAM16, SSD256, SSD512, SSD1T, UP_RAM16, UP_512, UP_1T  # noqa: F401
+from models import RAM8, RAM16, SSD256, SSD512, SSD1T  # noqa: F401
 
 WIN = 'win'
 
@@ -147,7 +147,7 @@ MODELS = [
         COMMON_14,
         key='hp-elitebook-840-g7', photo='hp-elitebook-840-g7', brand='HP', family='EliteBook',
         name_en='HP EliteBook 840 G7', title='لپ تاپ استوک HP EliteBook 840 G7',
-        supplier=81.51, market=74, price=96, status='draft',  # market below supplier + 15
+        supplier=81.51, market=74, price=96, status='publish',  # owner prefers profit over the market cap (2026-12-03)
         gpu='Intel UHD Graphics',
         cpu_term='Intel Core i5-10310U', cpu_gen='نسل ۱۰', cores='۴ هسته',
         cpu_title='Core i5-10310U', cpu_facts=['۴ هسته و ۸ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۴ گیگاهرتز', 'معماری Comet Lake (نسل دهم اینتل)', 'سری vPro با امکانات امنیتی سازمانی'],
@@ -168,7 +168,7 @@ MODELS = [
     dict(
         key='dell-precision-5570', photo='dell-precision-5570', brand='Dell', family='Precision',
         name_en='Dell Precision 5570', title='لپ تاپ استوک Dell Precision 5570',
-        supplier=214, market=210, price=229, status='draft',  # market below supplier + 15
+        supplier=214, market=210, price=229, status='publish',  # owner prefers profit over the market cap (2026-12-03)
         ram='۱۶ گیگابایت', ram_options=None, ssd=SSD512, ssd_options=[SSD512, SSD1T],
         cpu_term='Intel Core i7-12800H', cpu_gen='نسل ۱۲', cores='۱۲ هسته و بیشتر',
         cpu_title='Core i7-12800H', cpu_facts=['۱۴ هسته (۶ هستهٔ قدرتمند + ۸ هستهٔ کم‌مصرف) و ۲۰ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۸ گیگاهرتز', 'معماری Alder Lake سری H (نسل دوازدهم اینتل)', 'سری vPro برای ورک‌استیشن‌ها'],

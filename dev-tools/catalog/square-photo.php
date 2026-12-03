@@ -9,6 +9,7 @@
  */
 [$_, $in, $out] = $argv;
 $flatten_bg = in_array('--bg', $argv, true);
+$strict     = in_array('--strict', $argv, true); // refuse photos that are not on a white/light studio background
 
 $src = imagecreatefromstring(file_get_contents($in));
 $w = imagesx($src); $h = imagesy($src);
@@ -35,6 +36,18 @@ if ($flatten_bg) {
 		imagesetpixel($img, $x, $y, $white);
 		$stack[] = [$x + 1, $y]; $stack[] = [$x - 1, $y]; $stack[] = [$x, $y + 1]; $stack[] = [$x, $y - 1];
 	}
+}
+
+if ($strict) {
+	// Border samples: a product shot on white has (almost) all of them white.
+	$white = 0; $total = 0;
+	foreach ([0.01, 0.5, 0.99] as $fx) foreach ([0.01, 0.99] as $fy) {
+		foreach ([[$fx, $fy], [$fy, $fx]] as [$ax, $ay]) {
+			[$r, $g, $b] = $rgb((int) ($ax * ($w - 1)), (int) ($ay * ($h - 1)));
+			$total++; if ($r > 240 && $g > 240 && $b > 240) $white++;
+		}
+	}
+	if ($white < $total - 1) { fwrite(STDERR, basename($in) . ": not on white, skipped\n"); exit(2); }
 }
 
 // Content box: anything not near-white.

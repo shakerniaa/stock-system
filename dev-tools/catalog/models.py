@@ -12,9 +12,15 @@ SSD128, SSD256, SSD512, SSD1T = '128GB SSD', '256GB SSD', '512GB SSD', '1TB SSD'
 
 # Surcharges the live site already uses for the same upgrades
 # (ThinkPad T470 / ProBook 445R G6 / EliteBook 845 G8, 2026-12-01).
-UP_RAM16 = 15_000_000
-UP_512 = 10_000_000
-UP_1T = 20_000_000
+# Re-checked against Torob 2026-12-03 (lowest prices, many shops):
+# 8GB DDR4-3200 SODIMM ≈ 12.5–14M, 8GB DDR3L ≈ 4M; NVMe 256GB ≈ 10–14M,
+# 512GB ≈ 15.5–18.5M, 1TB ≈ 29–34M. A storage upgrade swaps the drive,
+# so the surcharge is the new drive minus the one taken out.
+UP_RAM16 = 16_000_000          # add an 8GB DDR4 stick
+UP_RAM16_DDR3L = 6_000_000     # add an 8GB DDR3L stick (4th/5th-gen machines)
+UP_512 = 10_000_000            # 256GB → 512GB
+UP_1T = 23_000_000             # 256GB → 1TB
+UP_512_TO_1T = 16_000_000      # 512GB → 1TB
 
 WIN = 'win'   # wallpaper style
 MAC = 'mac'
@@ -114,7 +120,7 @@ MODELS = [
     ),
     # ------------------------------------------------------------------ 4
     dict(
-        row=4, key='hp-probook-650-g1', brand='HP', family='ProBook',
+        row=4, key='hp-probook-650-g1', ram_up=UP_RAM16_DDR3L, brand='HP', family='ProBook',
         name_en='HP ProBook 650 G1', name_fa_suffix='',
         title='لپ تاپ استوک HP ProBook 650 G1',
         price=53, ram=RAM8, ram_options=[RAM8, RAM16], ssd=SSD256, ssd_options=[SSD256, SSD512, SSD1T],
