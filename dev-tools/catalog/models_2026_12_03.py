@@ -5,7 +5,10 @@ Batch 2026-12-03: devices from the supplier channel t.me/keyhanlaptop
 Pricing rule from the owner: supplier price + 15–20M, but never above the
 lowest Torob price for the same model and config. `supplier` and `market`
 (million toman) are kept here so the choice can be checked later.
-Where the two conditions conflict the product is a draft (`status`).
+Where the two conditions conflict: the owner chose to list everything from
+the 12-02 stock post, so low-margin ones are published at the market cap;
+the two whose market price is below the supplier's (840 G7, Precision
+5570) are drafts at supplier + 15M until the owner decides.
 """
 
 from models import RAM8, RAM16, SSD256, SSD512, SSD1T, UP_RAM16, UP_512, UP_1T  # noqa: F401
@@ -100,7 +103,7 @@ MODELS = [
         COMMON_14,
         key='dell-latitude-5420', photo='dell-latitude-5420', brand='Dell', family='Latitude',
         name_en='Dell Latitude 5420', title='لپ تاپ استوک Dell Latitude 5420',
-        supplier=68.55, market=70, price=70, status='draft',
+        supplier=68.55, market=70, price=70, status='publish',  # owner asked to list everything from 12-02 (2026-12-03)
         cpu_options=[('Intel Core i5-1145G7', 0), ('Intel Core i7-1185G7', 21_000_000)],
         supplier_i7=79.22, market_i7=91,
         cpu_term='Intel Core i5-1145G7', cpu_gen='نسل ۱۱', cores='۴ هسته',
@@ -123,7 +126,7 @@ MODELS = [
         COMMON_14,
         key='hp-elitebook-640-g9', photo='hp-elitebook-640-g9', brand='HP', family='EliteBook',
         name_en='HP EliteBook 640 G9', title='لپ تاپ استوک HP EliteBook 640 G9',
-        supplier=90.44, market=95, price=95, status='draft',
+        supplier=90.44, market=95, price=95, status='publish',  # owner asked to list everything from 12-02 (2026-12-03)
         cpu_term='Intel Core i5-1245U', cpu_gen='نسل ۱۲', cores='۱۰ هسته',
         cpu_title='Core i5-1245U', cpu_facts=['۱۰ هسته (۲ هستهٔ قدرتمند + ۸ هستهٔ کم‌مصرف) و ۱۲ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۴ گیگاهرتز', 'معماری Alder Lake (نسل دوازدهم اینتل)', 'سری vPro'],
         ram_upgrade='تا ۶۴GB', weight='۱٫۴ کیلوگرم', weight_text='حدود ۱٫۴ کیلوگرم', color='نقره‌ای',
@@ -139,6 +142,56 @@ MODELS = [
         suits=['کار اداری، حسابداری و جلسات آنلاین', 'دانشجو برای پروژه و برنامه‌نویسی'],
         not_for='بازی‌های سنگین و نرم‌افزارهای سه‌بعدی حرفه‌ای',
         faq=[('رم EliteBook 640 G9 قابل ارتقاست؟', 'بله؛ دو اسلات رم دارد و تا ۶۴ گیگابایت ارتقا می‌یابد.')],
+    ),
+    dict(
+        COMMON_14,
+        key='hp-elitebook-840-g7', photo='hp-elitebook-840-g7', brand='HP', family='EliteBook',
+        name_en='HP EliteBook 840 G7', title='لپ تاپ استوک HP EliteBook 840 G7',
+        supplier=81.51, market=74, price=96, status='draft',  # market below supplier + 15
+        gpu='Intel UHD Graphics',
+        cpu_term='Intel Core i5-10310U', cpu_gen='نسل ۱۰', cores='۴ هسته',
+        cpu_title='Core i5-10310U', cpu_facts=['۴ هسته و ۸ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۴ گیگاهرتز', 'معماری Comet Lake (نسل دهم اینتل)', 'سری vPro با امکانات امنیتی سازمانی'],
+        ram_upgrade='تا ۶۴GB', weight='۱٫۳ کیلوگرم', weight_text='حدود ۱٫۳ کیلوگرم', color='نقره‌ای', body='آلومینیوم',
+        device_types=['اداری/دانشجویی', 'اولترابوک'],
+        ports=['Thunderbolt 3', 'USB-A 3.0', 'HDMI', 'Jack صدا'],
+        ports_text=['درگاه Thunderbolt 3 (USB-C) برای شارژ و اتصال مانیتور', '۲ درگاه USB-A', 'خروجی HDMI', 'جک صدا'],
+        intro='HP EliteBook 840 G7 اولترابوک ۱۴ اینچی سری Elite با بدنهٔ آلومینیومی و پردازندهٔ Core i5-10310U نسل دهم است. کیفیت ساخت بالا، وزن حدود ۱٫۳ کیلوگرم و Thunderbolt 3 آن را برای کار روزانه و سفرهای کاری مناسب کرده است.',
+        display_text='نمایشگر ۱۴ اینچی Full HD با حاشیه‌های باریک، برای کار روزانه، اکسل و جلسات آنلاین اندازهٔ مناسبی است.',
+        gpu_text='گرافیک یکپارچهٔ Intel UHD برای کارهای اداری، پخش ویدئو و جلسات آنلاین کافی است.',
+        design_text='بدنهٔ آلومینیومی سری Elite با وزن حدود ۱٫۳ کیلوگرم، کیبورد باکیفیت و بلندگوهای Bang & Olufsen، این مدل را به همراه شیک و سبک کار روزانه تبدیل می‌کند.',
+        ram_text='رم ۸ گیگابایت DDR4 در دو اسلات تا ۶۴ گیگابایت قابل ارتقاست و نسخهٔ ۱۶ گیگابایتی را می‌توانید هنگام سفارش انتخاب کنید. حافظهٔ NVMe با ظرفیت ۲۵۶ گیگابایت هم به ۵۱۲ گیگابایت یا ۱ ترابایت قابل تغییر است.',
+        os_text='ویندوز ۱۱ روی این دستگاه نصب می‌شود.',
+        suits=['کارمند و مدیر برای کار روزانه و سفر', 'دانشجو برای کلاس و پروژه', 'کار اداری و جلسات آنلاین'],
+        not_for='بازی و نرم‌افزارهای سنگین گرافیکی',
+        faq=[('فرق EliteBook 840 G7 و 840 G8 چیست؟', '840 G7 پردازندهٔ نسل دهم و گرافیک UHD دارد؛ 840 G8 نسل یازدهم با گرافیک قوی‌تر Iris Xe و Thunderbolt 4.')],
+    ),
+    dict(
+        key='dell-precision-5570', photo='dell-precision-5570', brand='Dell', family='Precision',
+        name_en='Dell Precision 5570', title='لپ تاپ استوک Dell Precision 5570',
+        supplier=214, market=210, price=229, status='draft',  # market below supplier + 15
+        ram='۱۶ گیگابایت', ram_options=None, ssd=SSD512, ssd_options=[SSD512, SSD1T],
+        cpu_term='Intel Core i7-12800H', cpu_gen='نسل ۱۲', cores='۱۲ هسته و بیشتر',
+        cpu_title='Core i7-12800H', cpu_facts=['۱۴ هسته (۶ هستهٔ قدرتمند + ۸ هستهٔ کم‌مصرف) و ۲۰ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۸ گیگاهرتز', 'معماری Alder Lake سری H (نسل دوازدهم اینتل)', 'سری vPro برای ورک‌استیشن‌ها'],
+        ram_type='DDR5', ram_slots='۲ اسلات', ram_upgrade='تا ۶۴GB', storage_type='SSD NVMe', storage_text='حافظهٔ SSD NVMe',
+        gpu_type='مجزا (Dedicated)', gpu='NVIDIA RTX A1000', vram='4GB',
+        size='۱۵٫۶ اینچ', size_text='۱۵٫۶ اینچ', resolution='UHD+ (3840×2400)', panel=None, touch='دارد',
+        weight='۱٫۸ کیلوگرم', weight_text='حدود ۱٫۸ کیلوگرم', body='آلومینیوم', keyboard='بک‌لایت‌دار', fingerprint=None,
+        webcam='دارد HD', os='ویندوز ۱۱', color='نقره‌ای', wallpaper=WIN, screen_ratio=(16, 10),
+        device_types=['ورک‌استیشن', 'مهندسی', 'طراحی گرافیک', 'نقشه کشی'],
+        ports=['Thunderbolt 4', 'USB-C', 'SDXC Card Slot', 'Jack صدا'],
+        ports_text=['۲ درگاه Thunderbolt 4', 'درگاه USB-C', 'کارت‌خوان SD', 'جک صدا'],
+        intro='Dell Precision 5570 ورک‌استیشن باریک و سبک دل است که قدرت یک سیستم حرفه‌ای را در بدنه‌ای شبیه اولترابوک جمع کرده. پردازندهٔ ۱۴ هسته‌ای Core i7-12800H، کارت گرافیک حرفه‌ای NVIDIA RTX A1000 با ۴ گیگابایت حافظه، رم DDR5 و نمایشگر لمسی 4K، آن را برای طراحی، مهندسی و تدوین ایدئال کرده است.',
+        display_text='نمایشگر ۱۵٫۶ اینچی لمسی با رزولوشن 4K و نسبت ۱۶:۱۰، تصویر بسیار شفاف و فضای عمودی بیشتری برای تایم‌لاین تدوین، نقشه‌ها و نرم‌افزارهای طراحی فراهم می‌کند.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA RTX A1000 با ۴ گیگابایت حافظهٔ اختصاصی و درایورهای تأییدشده برای نرم‌افزارهای مهندسی، بار رندر، مدل‌سازی سه‌بعدی و شتاب‌دهی CUDA را بر عهده می‌گیرد.',
+        design_text='بدنهٔ آلومینیومی باریک با وزن حدود ۱٫۸ کیلوگرم، کیبورد بک‌لایت و ترک‌پد بزرگ؛ Precision 5570 یکی از سبک‌ترین ورک‌استیشن‌های ۱۵ اینچی است.',
+        ram_text='رم ۱۶ گیگابایت DDR5 در دو اسلات تا ۶۴ گیگابایت قابل ارتقاست. حافظهٔ NVMe با ظرفیت ۵۱۲ گیگابایت را هم می‌توانید هنگام سفارش به ۱ ترابایت تغییر دهید.',
+        os_text='ویندوز ۱۱ روی این دستگاه نصب می‌شود.',
+        suits=['طراحان و مهندسان برای SolidWorks، Revit، 3ds Max و AutoCAD', 'تدوین ویدئو و کار با Adobe Premiere و After Effects', 'کسانی که ورک‌استیشن قوی ولی سبک و شیک می‌خواهند'],
+        not_for='کاربری اداری ساده؛ برای این کار مدل‌های اقتصادی‌تر انتخاب بهتری هستند',
+        faq=[
+            ('صفحهٔ Precision 5570 لمسی است؟', 'بله؛ این دستگاه نمایشگر لمسی 4K دارد.'),
+            ('کارت گرافیک آن برای رندر مناسب است؟', 'بله؛ RTX A1000 کارت حرفه‌ای NVIDIA با ۴ گیگابایت حافظه است و برای رندر و نرم‌افزارهای مهندسی ساخته شده.'),
+        ],
     ),
 ]
 
