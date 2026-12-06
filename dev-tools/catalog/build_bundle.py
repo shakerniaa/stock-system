@@ -101,7 +101,7 @@ def pros_cons(m):
     gen = _gen_number(m)
     kg = _kg(m)
     if m.get('cpu_options'):
-        pros.append('امکان انتخاب بین Core i5 و Core i7 هنگام سفارش')
+        pros.append('امکان انتخاب پردازنده (' + ' یا '.join(n.replace('Intel ', '') for n, _ in m['cpu_options']) + ') هنگام سفارش')
     if gen and gen >= 8 and m.get('os') != 'macOS':
         pros.append(f'پردازندهٔ نسل {fa(gen)} اینتل با پشتیبانی رسمی از ویندوز ۱۱')
     if (m.get('cores') or '').startswith(('۶', '۸', '۱۰', '۱۲')):
@@ -278,7 +278,10 @@ def attributes(m):
     add('ذخیرهسازی', ssds, True)
     add('storage-type', m.get('storage_type'))
     add('gpu-type', m.get('gpu_type'))
-    add('gpu', m.get('gpu'))
+    if m.get('gpu_options'):
+        add('gpu', [name for name, _ in m['gpu_options']], True)
+    else:
+        add('gpu', m.get('gpu'))
     add('vram', m.get('vram'))
     add('size', m.get('size'))
     add('resolution', m.get('resolution'))
@@ -302,6 +305,8 @@ def price_deltas(m):
     deltas = {}
     if m.get('cpu_options'):
         deltas['cpu'] = {name: amount for name, amount in m['cpu_options']}
+    if m.get('gpu_options'):
+        deltas['gpu'] = {name: amount for name, amount in m['gpu_options']}
     if m['ram_options'] and len(m['ram_options']) > 1:
         deltas['ram'] = {m['ram']: 0, RAM16: m.get('ram_up', UP_RAM16)}
     if m.get('storage_deltas'):
@@ -337,6 +342,8 @@ def build(out_dir):
         defaults = {'ram': m['ram'], 'ذخیرهسازی': m['ssd']}
         if m.get('cpu_options'):
             defaults['cpu'] = m['cpu_options'][0][0]
+        if m.get('gpu_options'):
+            defaults['gpu'] = m['gpu_options'][0][0]
         products.append({
             'mode': 'upsert',
             'sku': 'SS-' + m['key'].upper(),

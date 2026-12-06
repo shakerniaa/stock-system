@@ -1,0 +1,122 @@
+"""
+2026-12-06 batch, part 3: Dell Precision mobile workstations.
+"""
+from models import RAM8, RAM16, SSD256, SSD512, SSD1T, UP_512_TO_1T  # noqa: F401
+import models_2026_12_06 as _a
+
+WS = _a.WS
+TEXT_WIN11, TEXT_WIN10 = _a.TEXT_WIN11, _a.TEXT_WIN10
+
+PREC = dict(
+    WS, brand='Dell', family='Precision', color='خاکستری', size='۱۵٫۶ اینچ', size_text='۱۵٫۶ اینچ', resolution=None,
+    gpu_type='مجزا (Dedicated)', vram='4GB',
+    ram_type='DDR4', ram_slots='۲ اسلات', ram_upgrade='قابل ارتقا',
+    ram_text='رم ۱۶ گیگابایت DDR4 در اسلات‌های SODIMM قرار دارد و قابل ارتقاست. حافظهٔ SSD ۵۱۲ گیگابایتی هم هنگام سفارش به ۱ ترابایت قابل تغییر است.',
+    ports=['USB-C', 'SD Card Slot', 'Jack صدا'],
+    ports_text=['درگاه‌های USB-C با پشتیبانی Thunderbolt', 'کارت‌خوان SD', 'جک صدا'],
+    os='ویندوز ۱۱', os_text=TEXT_WIN11,
+    design_text='بدنهٔ مقاوم و باریک سری Precision 5000 که قدرت یک ورک‌استیشن را در قالب لپ‌تاپ‌های فوق‌باریک ارائه می‌دهد. به‌دلیل باریکی بدنه تعداد پورت‌ها محدود است و برای HDMI یا USB-A ممکن است به مبدل USB-C نیاز داشته باشید.',
+)
+
+ISV = 'این سری برای نرم‌افزارهای حرفه‌ای مهندسی و طراحی مانند AutoCAD، SolidWorks و Revit گواهی ISV دارد.'
+
+MODELS = [
+    dict(
+        PREC, key='dell-precision-5520', photo='dell-precision-5520', name_en='Dell Precision 5520', title='لپ تاپ استوک Dell Precision 5520',
+        supplier=100, supplier_i7=110, market=92, price=115, status='publish', os='ویندوز ۱۰', os_text=TEXT_WIN10,
+        cpu_options=[('Intel Core i7-6820HQ', 0), ('Intel Core i7-7820HQ', 10_000_000)],
+        cpu_term='Intel Core i7-6820HQ', cpu_gen='نسل ۶ و ۷', cores='۴ هسته', cpu_title='Core i7-6820HQ یا Core i7-7820HQ',
+        cpu_facts=['پردازنده‌های سری HQ اینتل (Skylake / Kaby Lake) با کارایی بالا', '۴ هسته و ۸ رشتهٔ پردازشی', 'Core i7-7820HQ فرکانس توربوی بالاتری دارد'],
+        gpu='NVIDIA Quadro M1200', ram_upgrade='تا ۳۲GB',
+        ports=['Thunderbolt 3', 'USB-A 3.0', 'HDMI', 'SD Card Slot', 'Jack صدا'],
+        ports_text=['درگاه Thunderbolt 3 (USB-C)', 'درگاه‌های USB-A', 'خروجی HDMI', 'کارت‌خوان SD', 'جک صدا'],
+        intro='Dell Precision 5520 لپ‌تاپ ۱۵٫۶ اینچی ورک‌استیشن نسل‌های قدیمی‌تر سری Precision 5000 است؛ کارت گرافیک حرفه‌ای Quadro M1200 با ۴ گیگابایت حافظه، پردازندهٔ ۴ هسته‌ای سری HQ، رم ۱۶ و SSD ۵۱۲ گیگابایت. برای کسی که یک ورک‌استیشن کم‌هزینه برای CAD و طراحی دوبعدی و سه‌بعدی سبک می‌خواهد گزینه‌ای اقتصادی است.',
+        display_text='نمایشگر ۱۵٫۶ اینچی با لبه‌های باریک؛ رزولوشن (Full HD یا 4K) به پیکربندی هر دستگاه بستگی دارد. برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA Quadro M1200 با ۴ گیگابایت حافظه برای نرم‌افزارهای CAD، مدل‌سازی سه‌بعدی سبک و ویرایش عکس مناسب است. این کارت از نسل قدیمی‌تر است و برای رندر سنگین یا بازی‌های امروزی قدرت کافی ندارد.',
+        faq=[('Precision 5520 ویندوز ۱۱ را پشتیبانی می‌کند؟', 'پردازنده‌های نسل ششم و هفتم در فهرست رسمی ویندوز ۱۱ نیستند؛ ویندوز ۱۰ روی آن نصب می‌شود.'), ('این ورک‌استیشن با Latitude چه فرقی دارد؟', ISV + ' Latitude سری اداری است و کارت گرافیک مجزا ندارد.')],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5540', photo='dell-precision-5540', name_en='Dell Precision 5540', title='لپ تاپ استوک Dell Precision 5540',
+        supplier=150, supplier_xeon=155, market=115, price=165, status='publish', ram_upgrade='تا ۶۴GB',
+        cpu_options=[('Intel Core i7-9750H', 0), ('Intel Xeon E-2276M', 5_000_000)],
+        cpu_term='Intel Core i7-9750H', cpu_gen='نسل ۹', cores='۶ هسته', cpu_title='Core i7-9750H یا Xeon E-2276M',
+        cpu_facts=['Core i7-9750H: ۶ هسته و ۱۲ رشتهٔ پردازشی (Coffee Lake-H)', 'Xeon E-2276M: پردازندهٔ ورک‌استیشن ۶ هسته‌ای با ۱۲ رشته', 'کنار گرافیک حرفه‌ای NVIDIA Quadro'],
+        gpu='NVIDIA Quadro T1000',
+        intro='Dell Precision 5540 ورک‌استیشن ۱۵٫۶ اینچی باریک دل با پردازندهٔ ۶ هسته‌ای نسل نهم (Core i7 یا Xeon) و کارت گرافیک حرفه‌ای Quadro T1000 با ۴ گیگابایت حافظه است. کسی که برای CAD، معماری و طراحی سه‌بعدی یک ورک‌استیشن قابل حمل و خوش‌قیمت می‌خواهد، این مدل را می‌پسندد.',
+        display_text='نمایشگر ۱۵٫۶ اینچی با لبه‌های باریک؛ رزولوشن (Full HD یا 4K) به پیکربندی هر دستگاه بستگی دارد. برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA Quadro T1000 با ۴ گیگابایت حافظه (معماری Turing) برای CAD، مدل‌سازی سه‌بعدی و تدوین متوسط مناسب است و در نرم‌افزارهای مهندسی عملکرد پایدارتری از گرافیک‌های معمولی دارد.',
+        faq=[('Xeon و Core i7 در این مدل چه فرقی دارند؟', 'هر دو ۶ هسته و ۱۲ رشته دارند؛ Xeon E-2276M پردازندهٔ رده‌ورک‌استیشن با پشتیبانی از رم ECC است و بیشتر در محیط‌های حرفه‌ای انتخاب می‌شود.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5540-i9', photo='dell-precision-5540', name_en='Dell Precision 5540', title='لپ تاپ استوک Dell Precision 5540 | Core i9 | Quadro T2000',
+        seo_lead='لپ تاپ استوک Dell Precision 5540 (Core i9، Quadro T2000)', focus='لپ تاپ استوک Dell Precision 5540 Core i9',
+        supplier=165, market=152, price=180, status='publish', ram_upgrade='تا ۶۴GB',
+        cpu_term='Intel Core i9-9880H', cpu_gen='نسل ۹', cores='۸ هسته', cpu_title='Core i9-9880H',
+        cpu_facts=['پردازندهٔ Core i9-9880H نسل نهم اینتل (Coffee Lake-H)', '۸ هسته و ۱۶ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۸ گیگاهرتز'],
+        gpu='NVIDIA Quadro T2000',
+        intro='نسخهٔ پرقدرت Dell Precision 5540 با پردازندهٔ ۸ هسته‌ای Core i9 و کارت گرافیک حرفه‌ای Quadro T2000؛ برای کسی که رندر، تدوین و CAD سنگین‌تری از نسخهٔ استاندارد را در همان بدنهٔ ۱۵٫۶ اینچی باریک می‌خواهد.',
+        display_text='نمایشگر ۱۵٫۶ اینچی با لبه‌های باریک؛ رزولوشن (Full HD یا 4K) به پیکربندی هر دستگاه بستگی دارد. برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA Quadro T2000 با ۴ گیگابایت حافظه (معماری Turing) از T1000 قوی‌تر است و برای رندر، تدوین و مدل‌سازی سه‌بعدی سنگین‌تر مناسب است.',
+        faq=[('نسخهٔ Core i9 با نسخهٔ Core i7 چه فرقی دارد؟', 'Core i9-9880H دو هستهٔ بیشتر (۸ هسته در برابر ۶) و گرافیک قوی‌تر Quadro T2000 دارد؛ در رندر و کارهای چندهسته‌ای سریع‌تر است.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5550', photo='dell-precision-5550', name_en='Dell Precision 5550', title='لپ تاپ استوک Dell Precision 5550',
+        supplier=165, supplier_i7=175, market=145.8, price=180, status='publish', ram_upgrade='تا ۶۴GB',
+        cpu_options=[('Intel Xeon W-10855M', 0), ('Intel Core i7-10850H', 10_000_000)],
+        cpu_term='Intel Xeon W-10855M', cpu_gen='نسل ۱۰', cores='۶ هسته', cpu_title='Xeon W-10855M یا Core i7-10850H',
+        cpu_facts=['Xeon W-10855M: پردازندهٔ ورک‌استیشن ۶ هسته‌ای با ۱۲ رشته', 'Core i7-10850H: ۶ هسته و ۱۲ رشته (Comet Lake-H)', 'کنار گرافیک حرفه‌ای NVIDIA Quadro'],
+        gpu='NVIDIA Quadro T1000', ports=['Thunderbolt 3', 'USB-C', 'SD Card Slot', 'Jack صدا'],
+        ports_text=['درگاه‌های Thunderbolt 3 (USB-C)', 'کارت‌خوان SD', 'جک صدا'],
+        intro='Dell Precision 5550 ورک‌استیشن ۱۵٫۶ اینچی نسل دهمی سری Precision 5000 است: بدنهٔ باریک و سبک، پردازندهٔ ۶ هسته‌ای (Xeon W یا Core i7) و کارت گرافیک حرفه‌ای Quadro. برای مهندس یا طراحی که ورک‌استیشنی قابل‌حمل و قدرتمند می‌خواهد انتخاب منطقی‌ای است.',
+        display_text='نمایشگر ۱۵٫۶ اینچی با لبه‌های بسیار باریک؛ رزولوشن (Full HD یا 4K) و لمسی‌بودن به پیکربندی هر دستگاه بستگی دارد. برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA Quadro (T1000، در برخی پیکربندی‌ها T2000) با ۴ گیگابایت حافظه برای CAD، مدل‌سازی سه‌بعدی و تدوین متوسط مناسب است. مدل دقیق کارت گرافیک هر دستگاه را هنگام سفارش از ما بپرسید.',
+        faq=[('Precision 5550 پورت HDMI دارد؟', 'خیر؛ بدنهٔ باریک آن فقط درگاه‌های USB-C (Thunderbolt 3) و کارت‌خوان دارد و برای HDMI باید از مبدل استفاده کرد.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5560', photo='dell-precision-5560', name_en='Dell Precision 5560', title='لپ تاپ استوک Dell Precision 5560',
+        supplier=200, market=None, price=215, status='publish', touch='دارد', resolution='4K UHD+', ram_upgrade='تا ۶۴GB',
+        cpu_term='Intel Xeon W-11955M', cpu_gen='نسل ۱۱', cores='۸ هسته', cpu_title='Xeon W-11955M',
+        cpu_facts=['پردازندهٔ ورک‌استیشن Xeon W-11955M نسل یازدهم (Tiger Lake-H)', '۸ هسته و ۱۶ رشتهٔ پردازشی', 'پشتیبانی از رم ECC'],
+        gpu='NVIDIA RTX A2000', ports=['Thunderbolt 4', 'USB-C', 'SD Card Slot', 'Jack صدا'],
+        ports_text=['درگاه‌های Thunderbolt 4 (USB-C)', 'کارت‌خوان SD', 'جک صدا'],
+        intro='Dell Precision 5560 ورک‌استیشن ۱۵٫۶ اینچی با نمایشگر لمسی 4K، پردازندهٔ ۸ هسته‌ای Xeon W و کارت گرافیک حرفه‌ای RTX A2000 است. ترکیبی از قدرت ورک‌استیشن و بدنهٔ باریک XPS مانند برای طراحی، معماری و تدوین حرفه‌ای.',
+        display_text='نمایشگر لمسی ۱۵٫۶ اینچی با رزولوشن 4K UHD+ تصویری بسیار دقیق برای طراحی، عکاسی و تدوین ارائه می‌دهد و با لمس هم قابل استفاده است.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA RTX A2000 با ۴ گیگابایت حافظه از ری‌تریسینگ سخت‌افزاری و شتاب‌دهی هوش مصنوعی پشتیبانی می‌کند و برای CAD، رندر و تدوین حرفه‌ای مناسب است.',
+        ram_text='رم ۱۶ گیگابایت DDR4 در اسلات‌های SODIMM قرار دارد و قابل ارتقاست. حافظهٔ SSD ۵۱۲ گیگابایتی هم هنگام سفارش به ۱ ترابایت قابل تغییر است.',
+        faq=[('Precision 5560 با XPS 15 چه فرقی دارد؟', 'بدنهٔ مشابهی دارند، اما Precision پردازندهٔ Xeon، گرافیک حرفه‌ای RTX A-series و گواهی ISV دارد؛ XPS 15 برای کاربران خلاق عمومی ساخته شده است.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5770', photo='dell-precision-5770', name_en='Dell Precision 5770', title='لپ تاپ استوک Dell Precision 5770',
+        supplier=260, market=None, price=275, status='publish', size='۱۷ اینچ', size_text='۱۷ اینچ', vram='8GB', ram_type='DDR5', ram_upgrade='تا ۶۴GB',
+        cpu_term='Intel Core i7-12800H', cpu_gen='نسل ۱۲', cores='۱۴ هسته', cpu_title='Core i7-12800H',
+        cpu_facts=['پردازندهٔ Core i7-12800H نسل دوازدهم اینتل (Alder Lake-H)', '۱۴ هسته (۶ هستهٔ قدرتمند + ۸ هستهٔ کم‌مصرف) و ۲۰ رشتهٔ پردازشی', 'فرکانس توربو تا ۴٫۸ گیگاهرتز'],
+        gpu='NVIDIA RTX A2000', ports=['Thunderbolt 4', 'USB-C', 'SD Card Slot', 'Jack صدا'],
+        ports_text=['درگاه‌های Thunderbolt 4 (USB-C)', 'کارت‌خوان SD', 'جک صدا'],
+        intro='Dell Precision 5770 ورک‌استیشن ۱۷ اینچی باریک سری Precision 5000 است؛ پردازندهٔ ۱۴ هسته‌ای Core i7 نسل دوازدهم، کارت گرافیک حرفه‌ای RTX A2000 با ۸ گیگابایت حافظه و رم DDR5. صفحهٔ بزرگ ۱۷ اینچی آن برای معماری، مدل‌سازی سه‌بعدی و تدوین فضای کار وسیعی می‌دهد.',
+        display_text='نمایشگر ۱۷ اینچی فضای کار بسیار بزرگی برای CAD، تایم‌لاین تدوین و نرم‌افزارهای سه‌بعدی فراهم می‌کند. رزولوشن نمایشگر به پیکربندی هر دستگاه بستگی دارد؛ برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA RTX A2000 با ۸ گیگابایت حافظه از ری‌تریسینگ سخت‌افزاری و شتاب‌دهی هوش مصنوعی پشتیبانی می‌کند و برای CAD، رندر و تدوین حرفه‌ای مناسب است.',
+        ram_text='رم ۱۶ گیگابایت DDR5 این مدل برای کار حرفه‌ای کافی است. حافظهٔ SSD ۵۱۲ گیگابایتی هم هنگام سفارش به ۱ ترابایت قابل تغییر است.',
+        faq=[('Precision 5770 چقدر قابل حمل است؟', 'با وجود صفحهٔ ۱۷ اینچی، بدنهٔ آن نسبت به ورک‌استیشن‌های ۱۷ اینچی معمول باریک‌تر است، ولی همچنان دستگاهی نسبتاً بزرگ و سنگین است.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+    dict(
+        PREC, key='dell-precision-5680', photo='dell-precision-5680', name_en='Dell Precision 5680', title='لپ تاپ استوک Dell Precision 5680',
+        supplier=390, market=400.9, price=405, status='publish', size='۱۶ اینچ', size_text='۱۶ اینچ', vram='8GB',
+        ram=RAM16.replace('۱۶', '۳۲'), ram_type=None, ram_slots=None, ram_upgrade=None,
+        cpu_term='Intel Core i7-13800H', cpu_gen='نسل ۱۳', cores='۱۴ هسته', cpu_title='Core i7-13800H',
+        cpu_facts=['پردازندهٔ Core i7-13800H نسل سیزدهم اینتل (Raptor Lake-H)', '۱۴ هسته (۶ هستهٔ قدرتمند + ۸ هستهٔ کم‌مصرف) و ۲۰ رشتهٔ پردازشی', 'فرکانس توربو تا ۵٫۲ گیگاهرتز'],
+        gpu='NVIDIA RTX 2000 Ada', ports=['Thunderbolt 4', 'USB-C', 'Jack صدا'],
+        ports_text=['درگاه‌های Thunderbolt 4 (USB-C)', 'جک صدا'],
+        intro='Dell Precision 5680 جدیدترین ورک‌استیشن این فهرست است: نمایشگر ۱۶ اینچی، پردازندهٔ ۱۴ هسته‌ای Core i7 نسل سیزدهم، رم ۳۲ گیگابایت و کارت گرافیک حرفه‌ای RTX 2000 Ada Generation با ۸ گیگابایت حافظه. برای معماری، شبیه‌سازی و تدوین حرفه‌ای در بدنه‌ای باریک ساخته شده است.',
+        display_text='نمایشگر ۱۶ اینچی فضای کار بزرگی برای CAD، تدوین و نرم‌افزارهای سه‌بعدی فراهم می‌کند. رزولوشن نمایشگر به پیکربندی هر دستگاه بستگی دارد؛ برای اطلاع از مشخصات دقیق همین دستگاه با ما تماس بگیرید.',
+        gpu_text='کارت گرافیک حرفه‌ای NVIDIA RTX 2000 Ada Generation با ۸ گیگابایت حافظه، از معماری Ada Lovelace با ری‌تریسینگ و شتاب‌دهی هوش مصنوعی پشتیبانی می‌کند و برای CAD، رندر و کارهای AI حرفه‌ای مناسب است.',
+        ram_text='این مدل با رم ۳۲ گیگابایت عرضه می‌شود؛ برای نرم‌افزارهای مهندسی و تدوین حرفه‌ای کافی است. حافظهٔ SSD ۵۱۲ گیگابایتی هم هنگام سفارش به ۱ ترابایت قابل تغییر است.',
+        faq=[('Precision 5680 چه تفاوتی با 5570 دارد؟', 'پردازندهٔ نسل سیزدهم، گرافیک RTX Ada Generation جدیدتر، نمایشگر ۱۶ اینچی و رم ۳۲ گیگابایت از تفاوت‌های اصلی است.'), ('گواهی ISV یعنی چه؟', ISV)],
+        suits=WS['suits'],
+    ),
+]
