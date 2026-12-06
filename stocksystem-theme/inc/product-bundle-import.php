@@ -24,6 +24,7 @@
  *     "category", "brand", "tags": [], "grade": "a",
  *     "attributes": [ { "slug": "ram", "values": ["۸ گیگابایت"], "variation": true }, … ],
  *     "base_price": 89000000,              // toman; base configuration
+ *     "supplier": { "name": "…", "price": 70000000 },  // optional: recorded as a supplier quote
  *     "price_deltas": { "ram": { "۱۶ گیگابایت": 15000000 } },
  *     "default_attributes": { "ram": "۸ گیگابایت" },
  *     "images": [ { "file": "images/x-1.webp", "alt": "…" } ],
@@ -350,6 +351,14 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 	} else {
 		$row['result'] = $result;
 		$row['price']  = (int) ( $item['base_price'] ?? 0 );
+	}
+
+	// Who sells it to us, and at what price: {"name": "…", "price": toman}.
+	if ( ! empty( $item['supplier']['name'] ) && ! empty( $item['supplier']['price'] ) ) {
+		$supplier_id = stocksystem_find_or_create_supplier( $item['supplier']['name'] );
+		if ( $supplier_id ) {
+			stocksystem_record_supplier_quote_if_changed( $product_id, $supplier_id, (int) $item['supplier']['price'], 'bundle' );
+		}
 	}
 
 	clean_post_cache( $product_id );

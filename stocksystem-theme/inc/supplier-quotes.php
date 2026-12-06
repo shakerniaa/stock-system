@@ -115,6 +115,160 @@ function stocksystem_get_supplier_quotes_for_product( $product_id ) {
 	return $rows ? $rows : array();
 }
 
+
+/* -------------------------------------------------------------------------
+ * Which supplier to buy from: cheapest, unless a priority supplier is
+ * within its tolerance of the cheapest price
+ * ---------------------------------------------------------------------- */
+
+/** The product a quote belongs to — a variation's quotes live on its parent. */
+function stocksystem_quote_product_id( $product ) {
+	return $product->get_parent_id() ? (int) $product->get_parent_id() : (int) $product->get_id();
+}
+
+/**
+ * Pick the supplier to buy this product from.
+ *
+ * Each supplier may carry a "priority tolerance" (percent, 0 = none). A
+ * priority supplier wins when its latest price is within that percent of the
+ * cheapest latest price on offer; the cheapest of the qualifying ones wins.
+ * Otherwise the cheapest supplier wins and `$result['note']` explains that a
+ * priority supplier was too expensive.
+ *
+ * @return array|null { quote, cheapest, preferred (bool), note }
+ */
+function stocksystem_choose_supplier_quote( $product_id ) {
+	$quotes = stocksystem_get_latest_quote_per_supplier( $product_id ); // cheapest first
+	if ( ! $quotes ) {
+		return null;
+	}
+
+	$cheapest = $quotes[0];
+	$chosen   = $cheapest;
+	$note     = '';
+	$prefd    = false;
+	$too_dear = array();
+
+	foreach ( $quotes as $quote ) {
+		$percent = (float) get_post_meta( $quote->supplier_id, '_priority_percent', true );
+		if ( $percent <= 0 ) {
+			continue;
+		}
+		if ( (float) $quote->price <= (float) $cheapest->price * ( 1 + $percent / 100 ) ) {
+			$chosen = $quote; // quotes are price-sorted, so the first qualifying is the cheapest one.
+			$prefd  = (int) $quote->supplier_id !== (int) $cheapest->supplier_id;
+			$too_dear = array();
+			break;
+		}
+		$too_dear[] = get_the_title( $quote->supplier_id );
+	}
+
+	if ( $too_dear ) {
+		/* translators: %s: supplier names */
+		$note = sprintf( __( 'قیمت %s از حد مجاز اولویت گران‌تر است؛ ارزان‌ترین انتخاب شد.', 'stocksystem' ), implode( '، ', $too_dear ) );
+	} elseif ( $prefd ) {
+		$note = __( 'تامین‌کنندهٔ اولویت‌دار، با اختلاف قیمت مجاز نسبت به ارزان‌ترین.', 'stocksystem' );
+	}
+
+	return array(
+		'quote'     => $chosen,
+		'cheapest'  => $cheapest,
+		'preferred' => $prefd,
+		'note'      => $note,
+	);
+}
+
+/** Find (or create) a supplier by exact title; returns its post ID. */
+function stocksystem_find_or_create_supplier( $title ) {
+	$title = trim( (string) $title );
+	if ( '' === $title ) {
+		return 0;
+	}
+	$found = get_posts(
+		array(
+			'post_type'      => 'stocksystem_supplier',
+			'post_status'    => 'any',
+			'title'          => $title,
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		)
+	);
+	if ( $found ) {
+		return (int) $found[0];
+	}
+	$id = wp_insert_post( array( 'post_type' => 'stocksystem_supplier', 'post_status' => 'publish', 'post_title' => $title ) );
+	if ( $id && ! is_wp_error( $id ) ) {
+		update_post_meta( $id, '_active', '1' );
+		return (int) $id;
+	}
+	return 0;
+}
+
+/** Record a quote only when it differs from that supplier's latest one. */
+function stocksystem_record_supplier_quote_if_changed( $product_id, $supplier_id, $price, $source, $note = '' ) {
+	foreach ( stocksystem_get_latest_quote_per_supplier( $product_id ) as $quote ) {
+		if ( (int) $quote->supplier_id === (int) $supplier_id && (int) $quote->price === (int) $price ) {
+			return false;
+		}
+	}
+	return stocksystem_record_supplier_quote( $product_id, $supplier_id, $price, $source, $note );
+}
+
+/* -------------------------------------------------------------------------
+ * Snapshot on the order line: who we planned to buy from, at what price
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_snapshot_order_item_supplier( $item, $cart_item_key, $values, $order ) {
+	$product = $item->get_product();
+	if ( ! $product ) {
+		return;
+	}
+	$choice = stocksystem_choose_supplier_quote( stocksystem_quote_product_id( $product ) );
+	if ( ! $choice ) {
+		return;
+	}
+	$item->add_meta_data( '_ss_supplier_id', (int) $choice['quote']->supplier_id, true );
+	$item->add_meta_data( '_ss_supplier_name', get_the_title( $choice['quote']->supplier_id ), true );
+	$item->add_meta_data( '_ss_supplier_price', (int) $choice['quote']->price, true );
+	$item->add_meta_data( '_ss_supplier_quoted_at', $choice['quote']->quoted_at, true );
+}
+add_action( 'woocommerce_checkout_create_order_line_item', 'stocksystem_snapshot_order_item_supplier', 20, 4 );
+
+/* -------------------------------------------------------------------------
+ * Product list column: "خرید از"
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_supplier_column( $columns ) {
+	$out = array();
+	foreach ( $columns as $key => $label ) {
+		$out[ $key ] = $label;
+		if ( 'price' === $key ) {
+			$out['ss_supplier'] = __( 'خرید از', 'stocksystem' );
+		}
+	}
+	return $out;
+}
+add_filter( 'manage_edit-product_columns', 'stocksystem_supplier_column', 20 );
+
+function stocksystem_supplier_column_value( $column, $post_id ) {
+	if ( 'ss_supplier' !== $column ) {
+		return;
+	}
+	$choice = stocksystem_choose_supplier_quote( $post_id );
+	if ( ! $choice ) {
+		echo '<span style="color:#999">—</span>';
+		return;
+	}
+	$q = $choice['quote'];
+	printf(
+		'<strong>%s</strong><br><span style="color:#666">%s — %s</span>',
+		esc_html( get_the_title( $q->supplier_id ) ),
+		esc_html( number_format_i18n( $q->price ) ),
+		esc_html( mysql2date( 'Y/m/d', $q->quoted_at ) )
+	);
+}
+add_action( 'manage_product_posts_custom_column', 'stocksystem_supplier_column_value', 10, 2 );
+
 /* -------------------------------------------------------------------------
  * Product edit screen: "تامین‌کنندگان" tab
  * ---------------------------------------------------------------------- */
@@ -249,9 +403,28 @@ function stocksystem_supplier_quotes_order_box( $post_or_order ) {
 			continue;
 		}
 
-		$quotes = stocksystem_get_latest_quote_per_supplier( $product->get_id() );
+		$pid    = stocksystem_quote_product_id( $product );
+		$quotes = stocksystem_get_latest_quote_per_supplier( $pid );
+		$choice = stocksystem_choose_supplier_quote( $pid );
+		$snap   = $item->get_meta( '_ss_supplier_name' );
 		?>
 		<p style="font-weight:600; margin-bottom:4px"><?php echo esc_html( $product->get_name() ); ?></p>
+		<?php if ( $snap ) : ?>
+			<p style="margin:0 0 6px; color:#1d2327">
+				<?php
+				printf(
+					/* translators: 1: supplier, 2: price, 3: date */
+					esc_html__( 'هنگام ثبت سفارش: خرید از %1$s — %2$s تومان (قیمت %3$s)', 'stocksystem' ),
+					'<strong>' . esc_html( $snap ) . '</strong>',
+					esc_html( number_format_i18n( (int) $item->get_meta( '_ss_supplier_price' ) ) ),
+					esc_html( mysql2date( 'Y/m/d', $item->get_meta( '_ss_supplier_quoted_at' ) ) )
+				);
+				?>
+			</p>
+		<?php endif; ?>
+		<?php if ( $choice && $choice['note'] ) : ?>
+			<p style="margin:0 0 6px; color:#996800"><?php echo esc_html( $choice['note'] ); ?></p>
+		<?php endif; ?>
 		<?php if ( $quotes ) : ?>
 			<table class="widefat striped" style="margin-bottom:16px">
 				<thead>
@@ -263,8 +436,9 @@ function stocksystem_supplier_quotes_order_box( $post_or_order ) {
 				</thead>
 				<tbody>
 					<?php foreach ( $quotes as $i => $quote ) : ?>
-						<tr<?php echo 0 === $i ? ' style="font-weight:600"' : ''; ?>>
-							<td><?php echo esc_html( get_the_title( $quote->supplier_id ) . ( 0 === $i ? ' — ' . __( 'ارزان‌ترین', 'stocksystem' ) : '' ) ); ?></td>
+						<?php $is_pick = $choice && (int) $choice['quote']->id === (int) $quote->id; ?>
+						<tr<?php echo $is_pick ? ' style="font-weight:600"' : ''; ?>>
+							<td><?php echo esc_html( get_the_title( $quote->supplier_id ) . ( $is_pick ? ' — ' . __( 'پیشنهاد خرید', 'stocksystem' ) : ( 0 === $i ? ' — ' . __( 'ارزان‌ترین', 'stocksystem' ) : '' ) ) ); ?></td>
 							<td><?php echo esc_html( number_format( $quote->price ) . ' ' . __( 'تومان', 'stocksystem' ) ); ?></td>
 							<td><?php echo esc_html( mysql2date( 'Y/m/d', $quote->quoted_at ) ); ?></td>
 						</tr>

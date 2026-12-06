@@ -234,6 +234,7 @@ MODELS = [
 
 
 PRICE_UPDATES = []
+SUPPLIER_NAME = 'LAPTAP SETAREGAN'
 
 # Other parts (they import the shared constants above, so this stays last).
 import batch_1206_dell_pro as _b       # noqa: E402

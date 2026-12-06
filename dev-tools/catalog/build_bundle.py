@@ -26,6 +26,7 @@ from models import RAM16, SSD512, SSD1T, UP_1T, UP_512, UP_512_TO_1T, UP_RAM16  
 _batch = next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--models=')), 'models')
 _mod = importlib.import_module(_batch)
 MODELS, PRICE_UPDATES = _mod.MODELS, _mod.PRICE_UPDATES
+SUPPLIER_NAME = getattr(_mod, 'SUPPLIER_NAME', None)  # recorded as the supplier quote
 EXTRA = getattr(_mod, 'EXTRA', [])  # ready-made items (price/patch modes)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -364,6 +365,7 @@ def build(out_dir):
             'default_attributes': defaults,
             'images': images,
             'seo': seo(m),
+            **({'supplier': {'name': SUPPLIER_NAME, 'price': int(m['supplier'] * MILLION)}} if SUPPLIER_NAME and m.get('supplier') else {}),
         })
 
     for u in PRICE_UPDATES:

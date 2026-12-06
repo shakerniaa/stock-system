@@ -106,6 +106,11 @@ function stocksystem_supplier_contact_box( $post ) {
 		<textarea class="widefat" rows="3" id="stocksystem_supplier_notes" name="stocksystem_supplier[notes]"><?php echo esc_textarea( $notes ); ?></textarea>
 	</p>
 	<p>
+		<label for="stocksystem_supplier_priority"><strong><?php esc_html_e( 'اولویت (درصد اختلاف مجاز)', 'stocksystem' ); ?></strong></label><br>
+		<input type="number" min="0" max="50" step="0.5" id="stocksystem_supplier_priority" name="stocksystem_supplier[priority_percent]" value="<?php echo esc_attr( get_post_meta( $post->ID, '_priority_percent', true ) ); ?>" style="width:100px">
+		<span style="color:#666"><?php esc_html_e( 'خالی یا ۰ = بدون اولویت. اگر قیمت این تامین‌کننده تا این درصد از ارزان‌ترین قیمت گران‌تر باشد، خرید از او پیشنهاد می‌شود (مثلاً ۳).', 'stocksystem' ); ?></span>
+	</p>
+	<p>
 		<label><input type="checkbox" name="stocksystem_supplier[active]" value="1" <?php checked( $active, '1' ); ?>> <?php esc_html_e( 'فعال (در فهرست انتخاب تامین‌کننده نشان داده شود)', 'stocksystem' ); ?></label>
 	</p>
 	<?php
@@ -161,6 +166,7 @@ function stocksystem_save_supplier_meta( $post_id ) {
 	update_post_meta( $post_id, '_phone', sanitize_text_field( isset( $raw['phone'] ) ? $raw['phone'] : '' ) );
 	update_post_meta( $post_id, '_notes', sanitize_textarea_field( isset( $raw['notes'] ) ? $raw['notes'] : '' ) );
 	update_post_meta( $post_id, '_active', empty( $raw['active'] ) ? '0' : '1' );
+	update_post_meta( $post_id, '_priority_percent', isset( $raw['priority_percent'] ) ? max( 0, min( 50, (float) $raw['priority_percent'] ) ) : 0 );
 
 	$decoded = isset( $raw['pricing_rules'] ) ? json_decode( $raw['pricing_rules'], true ) : null;
 	update_post_meta( $post_id, '_pricing_rules', is_array( $decoded ) ? wp_json_encode( $decoded, JSON_UNESCAPED_UNICODE ) : '' );

@@ -60,9 +60,9 @@ function stocksystem_build_purchase_list() {
 				continue;
 			}
 
-			$product_id = $product->get_id();
-			$quotes     = stocksystem_get_latest_quote_per_supplier( $product_id );
-			$cheapest   = $quotes ? $quotes[0] : null;
+			$product_id = stocksystem_quote_product_id( $product );
+			$choice     = stocksystem_choose_supplier_quote( $product_id );
+			$cheapest   = $choice ? $choice['quote'] : null;
 			$supplier_id = $cheapest ? (int) $cheapest->supplier_id : 0;
 
 			if ( ! isset( $by_supplier[ $supplier_id ] ) ) {
