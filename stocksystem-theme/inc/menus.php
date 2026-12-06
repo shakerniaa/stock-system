@@ -38,12 +38,12 @@ function stocksystem_menu_links( $location, $defaults ) {
 	$locations = get_nav_menu_locations();
 
 	if ( empty( $locations[ $location ] ) ) {
-		return $defaults;
+		return apply_filters( 'stocksystem_menu_links', $defaults, $location );
 	}
 
 	$items = wp_get_nav_menu_items( $locations[ $location ] );
 	if ( empty( $items ) ) {
-		return $defaults;
+		return apply_filters( 'stocksystem_menu_links', $defaults, $location );
 	}
 
 	$request_path = isset( $_SERVER['REQUEST_URI'] ) ? untrailingslashit( (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -59,5 +59,5 @@ function stocksystem_menu_links( $location, $defaults ) {
 		);
 	}
 
-	return $links ? $links : $defaults;
+	return apply_filters( 'stocksystem_menu_links', $links ? $links : $defaults, $location );
 }

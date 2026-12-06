@@ -154,6 +154,7 @@ function stocksystem_admin_pages_schema() {
 				array(
 					'title'  => __( 'بالای صفحه', 'stocksystem' ),
 					'fields' => array(
+						'enabled' => array( 'type' => 'checkbox', 'label' => __( 'خدمات تعمیرات فعال باشد', 'stocksystem' ), 'help' => __( 'خاموش = صفحهٔ تعمیرات و لینک‌هایش (منوی بالا، فوتر، منوی موبایل و پرسش متداول) از سایت برداشته می‌شود و آدرس /repair/ به صفحهٔ اصلی می‌رود. اطلاعات این صفحه حذف نمی‌شود.', 'stocksystem' ), 'default' => 0 ),
 						'title'  => array( 'type' => 'text', 'label' => __( 'تیتر', 'stocksystem' ), 'default' => __( 'تعمیر در کارگاه، با تشخیص پیش از هزینه', 'stocksystem' ), 'wide' => true ),
 						'desc'   => array( 'type' => 'textarea', 'label' => __( 'توضیح', 'stocksystem' ), 'default' => __( 'عیب‌یابی اولیه رایگان است. پس از تشخیص، هزینه و زمان دقیق اعلام می‌شود و کار فقط با تأیید شما آغاز می‌شود.', 'stocksystem' ) ),
 						'badges' => array( 'type' => 'repeater', 'label' => __( 'نشان‌های زیر توضیح', 'stocksystem' ), 'max' => 6, 'fields' => array( 'text' => array( 'type' => 'text', 'label' => __( 'نوشته', 'stocksystem' ) ) ), 'default' => stocksystem_kit_text_rows( array( __( 'عیب‌یابی رایگان', 'stocksystem' ), __( 'گارانتی کتبی تعمیر', 'stocksystem' ), __( 'قطعات اصلی', 'stocksystem' ) ) ) ),

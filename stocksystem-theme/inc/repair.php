@@ -135,3 +135,57 @@ function stocksystem_handle_repair_request_submission() {
 }
 add_action( 'admin_post_stocksystem_repair_request', 'stocksystem_handle_repair_request_submission' );
 add_action( 'admin_post_nopriv_stocksystem_repair_request', 'stocksystem_handle_repair_request_submission' );
+
+/* -------------------------------------------------------------------------
+ * On / off switch («استوک سیستم ← تعمیرات تخصصی ← خدمات تعمیرات فعال باشد»)
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_repair_enabled() {
+	// Read the saved option directly: stocksystem_opt() builds every page's
+	// defaults, and the FAQ defaults call this function (infinite loop).
+	$saved = get_option( 'stocksystem_repair', array() );
+	return is_array( $saved ) && ! empty( $saved['enabled'] );
+}
+
+function stocksystem_repair_page_id() {
+	$page = get_page_by_path( 'repair' );
+	return $page ? (int) $page->ID : 0;
+}
+
+/** Off → /repair/ goes to the home page (302: it is meant to come back). */
+function stocksystem_repair_redirect_when_off() {
+	if ( ! stocksystem_repair_enabled() && is_page( 'repair' ) ) {
+		wp_safe_redirect( home_url( '/' ), 302 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'stocksystem_repair_redirect_when_off', 0 );
+
+/** Off → out of Yoast's sitemap too, so Google stops being sent there. */
+function stocksystem_repair_sitemap_exclude( $ids ) {
+	$id = stocksystem_repair_page_id();
+	if ( $id && ! stocksystem_repair_enabled() ) {
+		$ids   = (array) $ids;
+		$ids[] = $id;
+	}
+	return $ids;
+}
+add_filter( 'wpseo_exclude_from_sitemap_by_post_ids', 'stocksystem_repair_sitemap_exclude' );
+
+/** Off → no menu entry points at /repair/, wherever the menu came from. */
+function stocksystem_repair_filter_menu_links( $links ) {
+	if ( stocksystem_repair_enabled() || ! is_array( $links ) ) {
+		return $links;
+	}
+	return array_values(
+		array_filter(
+			$links,
+			function ( $link ) {
+				$path = isset( $link['url'] ) ? untrailingslashit( (string) wp_parse_url( $link['url'], PHP_URL_PATH ) ) : '';
+				return '/repair' !== $path;
+			}
+		)
+	);
+}
+add_filter( 'stocksystem_menu_links', 'stocksystem_repair_filter_menu_links' );
+

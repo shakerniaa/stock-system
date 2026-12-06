@@ -143,6 +143,17 @@ function stocksystem_general_faq_items_default() {
 		),
 	);
 
+	if ( ! stocksystem_repair_enabled() ) {
+		$items = array_values(
+			array_filter(
+				$items,
+				function ( $item ) {
+					return 'repair' !== ( $item['category'] ?? '' );
+				}
+			)
+		);
+	}
+
 	return $items;
 }
 

@@ -29,7 +29,7 @@ def gallery(icecat_id):
     for g in d.get('Gallery') or []:
         w, h = int(g.get('PicWidth') or 0), int(g.get('PicHeight') or 0)
         url = g.get('Pic') or g.get('Pic500x500')
-        if url and w >= 800 and h and 0.9 <= w / h <= 2.3:
+        if url and w >= int(os.environ.get('MINW', '800')) and h and 0.9 <= w / h <= 2.3:
             pics.append(url)
     return title, pics
 

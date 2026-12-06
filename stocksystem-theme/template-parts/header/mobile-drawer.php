@@ -31,7 +31,9 @@ $is_logged_in = is_user_logged_in();
 				<span class="mobile-drawer__chevron" aria-hidden="true">‹</span>
 			</a>
 		<?php endforeach; ?>
-		<a href="<?php echo esc_url( home_url( '/repair/' ) ); ?>"><?php esc_html_e( 'تعمیرات تخصصی', 'stocksystem' ); ?></a>
+		<?php if ( stocksystem_repair_enabled() ) : ?>
+			<a href="<?php echo esc_url( home_url( '/repair/' ) ); ?>"><?php esc_html_e( 'تعمیرات تخصصی', 'stocksystem' ); ?></a>
+		<?php endif; ?>
 
 		<span class="mobile-drawer__divider" aria-hidden="true"></span>
 

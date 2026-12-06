@@ -53,7 +53,7 @@ MODELS = [
         DESKTOP,
         key='hp-prodesk-600-g3-sff', photo='hp-prodesk-600-g3-sff', brand='HP', family='ProDesk',
         name_en='HP ProDesk 600 G3 SFF', title='کیس استوک HP ProDesk 600 G3 SFF | Core i5-7500',
-        supplier=None, market=32.6, price=42, status='draft',  # provisional: no cost price yet
+        supplier=None, market=32.6, price=44, status='publish',  # owner's price (2026-12-06); market 32.6-46M
         cpu_term='Intel Core i5-7500', cpu_gen='نسل ۷', cores='۴ هسته',
         cpu_title='Core i5-7500', cpu_facts=['۴ هسته و ۴ رشتهٔ پردازشی', 'فرکانس پایه ۳٫۴ و توربو تا ۳٫۸ گیگاهرتز', 'معماری Kaby Lake (نسل هفتم اینتل)', 'گرافیک داخلی Intel HD 630'],
         ram_slots='۴ اسلات', ram_upgrade='تا ۶۴GB', os='ویندوز ۱۰',
@@ -73,7 +73,7 @@ MODELS = [
         kind='aio', kw='آیمک استوک', noun='آیمک', category='آل‌این‌وان',
         name_en='Apple iMac 21.5 Retina 4K 2019', title='آیمک استوک اپل ۲۱٫۵ اینچ Retina 4K مدل 2019 | Core i7',
         focus='آیمک استوک 2019 21.5 اینچ', seo_lead='آیمک استوک ۲۱٫۵ اینچ 2019 (Retina 4K)',
-        supplier=None, market=None, price=110, status='draft',  # provisional: the channel posted no price
+        supplier=95, market=135, price=120, status='publish',  # ECG list 2026-11-18: 2019 iMac 22in 95M; owner: +25M
         ram=RAM8, ram_options=None, ssd=SSD256, ssd_options=None,
         cpu_term='Intel Core i7-8700', cpu_gen='نسل ۸', cores='۶ هسته',
         cpu_title='Core i7-8700', cpu_facts=['۶ هسته و ۱۲ رشتهٔ پردازشی', 'فرکانس پایه ۳٫۲ و توربو تا ۴٫۶ گیگاهرتز', 'معماری Coffee Lake (نسل هشتم اینتل)'],
