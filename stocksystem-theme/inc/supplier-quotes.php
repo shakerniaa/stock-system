@@ -52,6 +52,16 @@ function stocksystem_create_supplier_quotes_table() {
 }
 add_action( 'after_switch_theme', 'stocksystem_create_supplier_quotes_table' );
 
+// A theme zip uploaded over the active theme never fires after_switch_theme,
+// so make sure the table exists on any admin request (dbDelta is idempotent).
+function stocksystem_ensure_supplier_quotes_table() {
+	if ( get_option( 'stocksystem_quotes_db_version' ) !== '1' ) {
+		stocksystem_create_supplier_quotes_table();
+		update_option( 'stocksystem_quotes_db_version', '1', false );
+	}
+}
+add_action( 'admin_init', 'stocksystem_ensure_supplier_quotes_table' );
+
 /* -------------------------------------------------------------------------
  * Read / write
  * ---------------------------------------------------------------------- */
