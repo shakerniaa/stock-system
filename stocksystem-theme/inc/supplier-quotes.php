@@ -461,3 +461,12 @@ function stocksystem_supplier_quotes_order_box( $post_or_order ) {
 		<?php
 	}
 }
+
+/** Give the "خرید از" column a sane width — WooCommerce squeezes unknown columns to a few pixels. */
+function stocksystem_supplier_column_css() {
+	$screen = get_current_screen();
+	if ( $screen && 'edit-product' === $screen->id ) {
+		echo '<style>.wp-list-table th.column-ss_supplier,.wp-list-table td.column-ss_supplier{width:170px;min-width:150px;white-space:normal;word-break:normal;overflow-wrap:normal}.wp-list-table td.column-ss_supplier strong{display:block}</style>';
+	}
+}
+add_action( 'admin_head', 'stocksystem_supplier_column_css' );
