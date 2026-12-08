@@ -354,13 +354,13 @@ class SEOAP_DB {
 
 	/**
 	 * Already tried with the same facts? Errors (network, key, budget) may be
-	 * retried after six hours; a rejected or used answer is never re-bought.
+	 * retried after half an hour (the client's own backoff covers longer waits); a rejected or used answer is never re-bought.
 	 */
 	public static function ai_tried( $page_id, $kind, $fingerprint ) {
 		global $wpdb;
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT status, created FROM ' . self::table( 'ai' ) . ' WHERE page_id = %d AND kind = %s AND fingerprint = %s', $page_id, $kind, $fingerprint ), ARRAY_A );
 		foreach ( $rows as $row ) {
-			if ( 'error' !== $row['status'] || time() - strtotime( $row['created'] . ' UTC' ) < 6 * HOUR_IN_SECONDS ) {
+			if ( 'error' !== $row['status'] || time() - strtotime( $row['created'] . ' UTC' ) < 30 * MINUTE_IN_SECONDS ) {
 				return true;
 			}
 		}

@@ -91,6 +91,15 @@ class SEOAP_Admin {
 				$message = 'تنظیمات ذخیره شد.';
 				$tab     = 'settings';
 				break;
+			case 'aitest':
+				list( $ok, $msg, $models ) = SEOAP_AI::test();
+				set_transient( 'seoap_ai_test', array( 'ok' => $ok, 'msg' => $msg, 'models' => $models, 'at' => time() ), DAY_IN_SECONDS );
+				if ( $ok ) {
+					delete_option( 'seoap_ai_blocked' );
+				}
+				$message = $msg;
+				$tab     = 'ai';
+				break;
 			case 'recheck':
 				global $wpdb;
 				$wpdb->query( 'UPDATE ' . SEOAP_DB::table( 'pages' ) . ' SET dirty = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
@@ -401,8 +410,9 @@ class SEOAP_Admin {
 			return 'کلید API ندارد';
 		}
 		$blocked = get_option( 'seoap_ai_blocked' );
-		if ( 'key' === $blocked ) {
-			return 'کلید API رد شد';
+		$labels = array( 'key' => 'کلید API رد شد', 'rate' => 'سقف درخواست یا اعتبار سرویس پر است', 'model' => 'نام مدل را سرویس نشناخت' );
+		if ( isset( $labels[ $blocked ] ) && time() - (int) get_option( 'seoap_ai_blocked_at' ) < SEOAP_AI::backoff( $blocked ) ) {
+			return $labels[ $blocked ];
 		}
 		if ( 'budget' === $blocked || SEOAP_AI::budget_left() <= 0 ) {
 			return 'بودجه تمام شد';
@@ -426,6 +436,28 @@ class SEOAP_Admin {
 			<div class="seoap-card"><span>کار باقی‌مانده</span><b><?php echo esc_html( number_format_i18n( count( $jobs ) ) ); ?></b><small><?php echo esc_html( $avg ? sprintf( 'حدود %s دلار با میانگین فعلی', number_format( $avg * count( $jobs ) * 1.3, 2 ) ) : 'هزینه پس از اولین درخواست برآورد می‌شود' ); ?></small></div>
 			<div class="seoap-card"><span>امروز</span><b><?php echo esc_html( number_format_i18n( SEOAP_Writer::writes_today() ) ); ?></b><small><?php echo esc_html( sprintf( 'نوشته از سقف روزانهٔ %s', number_format_i18n( (int) SEOAP_Settings::get( 'ai_daily' ) ) ) ); ?></small></div>
 		</div>
+		<?php
+		$test = get_transient( 'seoap_ai_test' );
+		?>
+		<p><a class="button" href="<?php echo esc_url( self::action_url( 'aitest' ) ); ?>">آزمایش اتصال و نام مدل‌ها</a> <span class="description">رایگان است؛ هیچ متنی نوشته نمی‌شود.</span></p>
+		<?php
+		if ( $test ) :
+			$models = (array) $test['models'];
+			$check  = array();
+			foreach ( array( 'ai_model' => 'مدل عنوان و توضیح', 'ai_model_body' => 'مدل متن صفحه' ) as $key => $label ) {
+				$name    = (string) SEOAP_Settings::get( $key );
+				$check[] = $label . ' «' . $name . '»: ' . ( ! $models ? 'نامشخص' : ( in_array( $name, $models, true ) ? 'موجود است ✓' : 'در فهرست سرویس نیست ✗' ) );
+			}
+			$claude = array_values( array_filter( $models, function ( $m ) {
+				return (bool) preg_match( '/claude|haiku|sonnet/i', $m );
+			} ) );
+			?>
+			<div class="notice inline <?php echo $test['ok'] ? 'notice-success' : 'notice-error'; ?>"><p>
+				<?php echo esc_html( $test['msg'] . ' (' . self::ago( $test['at'] ) . ')' ); ?><br>
+				<?php echo esc_html( implode( ' · ', $check ) ); ?>
+				<?php if ( $claude ) : ?><br><small dir="ltr"><?php echo esc_html( implode( ', ', array_slice( $claude, 0, 40 ) ) ); ?></small><?php endif; ?>
+			</p></div>
+		<?php endif; ?>
 		<p class="description">هوش مصنوعی فقط وقتی به کار می‌افتد که اصلاح بدون هوش مصنوعی ممکن نباشد. فقط اطلاعات خود سایت را می‌گیرد؛ هر پاسخی که عدد ناموجود، عبارت ممنوع، طول نادرست یا متن تکراری داشته باشد رد می‌شود. متنی که خودتان نوشته‌اید هرگز بدون تأیید عوض نمی‌شود.</p>
 		<table class="widefat striped">
 			<thead><tr><th>زمان</th><th>صفحه</th><th>کار</th><th>مدل</th><th>توکن</th><th>هزینه</th><th>نتیجه</th></tr></thead>

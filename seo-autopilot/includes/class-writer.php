@@ -37,8 +37,8 @@ class SEOAP_Writer {
 			return 0;
 		}
 		$blocked = get_option( 'seoap_ai_blocked' );
-		if ( 'key' === $blocked && time() - (int) get_option( 'seoap_ai_blocked_at' ) < 6 * HOUR_IN_SECONDS ) {
-			return 0; // A rejected key won't fix itself in five minutes.
+		if ( $blocked && time() - (int) get_option( 'seoap_ai_blocked_at' ) < SEOAP_AI::backoff( $blocked ) ) {
+			return 0; // A rejected key or a rate limit won't clear in five minutes.
 		}
 		if ( SEOAP_AI::budget_left() <= 0 ) {
 			return 0;

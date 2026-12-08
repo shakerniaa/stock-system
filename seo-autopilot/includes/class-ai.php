@@ -150,8 +150,10 @@ class SEOAP_AI {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( $code < 200 || $code >= 300 ) {
 			$msg = is_array( $body ) && isset( $body['error']['message'] ) ? $body['error']['message'] : mb_substr( wp_remote_retrieve_body( $response ), 0, 300 );
-			if ( in_array( $code, array( 401, 403 ), true ) ) {
-				update_option( 'seoap_ai_blocked', 'key', false );
+			// Stop asking for a while instead of burning the rest of the turn.
+			$why = in_array( $code, array( 401, 403 ), true ) ? 'key' : ( in_array( $code, array( 402, 429 ), true ) ? 'rate' : ( ( 404 === $code || false !== stripos( (string) $msg, 'model' ) ) && 400 <= $code && $code < 500 ? 'model' : '' ) );
+			if ( $why ) {
+				update_option( 'seoap_ai_blocked', $why, false );
 				update_option( 'seoap_ai_blocked_at', time(), false );
 			}
 			return new WP_Error( 'seoap_http', sprintf( 'خطای API (%d): %s', $code, $msg ) );
@@ -175,6 +177,46 @@ class SEOAP_AI {
 			return new WP_Error( 'seoap_empty', 'پاسخ خالی از هوش مصنوعی.' );
 		}
 		return array( $text, $in, $out, self::cost( $model, $in, $out ) );
+	}
+
+	/** Seconds to wait after each kind of refusal before trying again. */
+	public static function backoff( $why ) {
+		$waits = array( 'key' => 6 * HOUR_IN_SECONDS, 'model' => 6 * HOUR_IN_SECONDS, 'rate' => 30 * MINUTE_IN_SECONDS );
+		return $waits[ $why ] ?? 0;
+	}
+
+	/**
+	 * Free check: lists the models the key can use (no tokens spent).
+	 * Returns array( ok, message, models[] ).
+	 */
+	public static function test() {
+		$c = self::credentials();
+		if ( '' === $c['api_key'] ) {
+			return array( false, 'کلید API تنظیم نشده.', array() );
+		}
+		if ( 'anthropic' === $c['provider'] ) {
+			$r = wp_remote_get( 'https://api.anthropic.com/v1/models?limit=100', array( 'timeout' => 20, 'headers' => array( 'x-api-key' => $c['api_key'], 'anthropic-version' => '2023-06-01' ) ) );
+		} else {
+			$bases = array( 'avalai' => 'https://api.avalai.ir/v1', 'openai' => 'https://api.openai.com/v1' );
+			$base  = 'custom' === $c['provider'] ? untrailingslashit( $c['base_url'] ) : ( $bases[ $c['provider'] ] ?? $bases['avalai'] );
+			$r     = wp_remote_get( $base . '/models', array( 'timeout' => 20, 'headers' => array( 'authorization' => 'Bearer ' . $c['api_key'] ) ) );
+		}
+		if ( is_wp_error( $r ) ) {
+			return array( false, 'اتصال برقرار نشد: ' . $r->get_error_message(), array() );
+		}
+		$code = (int) wp_remote_retrieve_response_code( $r );
+		$body = json_decode( wp_remote_retrieve_body( $r ), true );
+		if ( $code < 200 || $code >= 300 ) {
+			$msg = is_array( $body ) && isset( $body['error']['message'] ) ? $body['error']['message'] : mb_substr( wp_remote_retrieve_body( $r ), 0, 200 );
+			return array( false, sprintf( 'کلید پذیرفته نشد (%d): %s', $code, $msg ), array() );
+		}
+		$ids = array();
+		foreach ( (array) ( $body['data'] ?? array() ) as $m ) {
+			if ( ! empty( $m['id'] ) ) {
+				$ids[] = (string) $m['id'];
+			}
+		}
+		return array( true, 'کلید پذیرفته شد.', $ids );
 	}
 
 	/** Pulls the first JSON object out of a reply (models sometimes add a fence or a sentence). */
