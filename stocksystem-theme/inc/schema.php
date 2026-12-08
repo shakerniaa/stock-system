@@ -401,6 +401,23 @@ function stocksystem_print_schema() {
 
 	$graph = array();
 
+	// Yoast already prints Organization, WebSite, Article and BreadcrumbList
+	// in its own graph (same @id convention: /#organization, /#website).
+	// Printing ours too gave Google two of each, so with Yoast active the
+	// theme adds only what Yoast doesn't have: the Product with its offer
+	// and test-report figures, whose seller points at Yoast's organization.
+	$yoast = defined( 'WPSEO_VERSION' );
+
+	if ( $yoast ) {
+		if ( function_exists( 'is_product' ) && is_product() ) {
+			$product_schema = stocksystem_schema_product();
+			if ( ! empty( $product_schema ) ) {
+				stocksystem_print_jsonld( array( '@context' => 'https://schema.org', '@graph' => array( $product_schema ) ) );
+			}
+		}
+		return;
+	}
+
 	if ( is_front_page() ) {
 		$graph[] = stocksystem_schema_organization();
 		$graph[] = array(

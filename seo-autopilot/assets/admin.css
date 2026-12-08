@@ -1,0 +1,26 @@
+.seoap-cards{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.seoap-card{flex:1 1 150px;background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:12px 14px;text-decoration:none;color:#1d2327;display:flex;flex-direction:column;gap:2px}
+.seoap-card span{font-size:13px;color:#50575e}
+.seoap-card b{font-size:28px;line-height:1.2}
+.seoap-card small{color:#646970}
+.seoap-card.is-error b{color:#b32d2e}
+.seoap-card.is-warning b{color:#996800}
+.seoap-card.is-review b{color:#2271b1}
+.seoap-card.is-ok b{color:#00a32a}
+.seoap-status{color:#50575e}
+#seoap-progress{margin-inline-start:8px;color:#50575e}
+.seoap-matrix td:nth-child(n+4){text-align:center}
+.seoap-matrix small{color:#646970}
+.seoap-matrix .is-unchecked{color:#b32d2e;font-weight:600}
+.seoap-sev{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;line-height:20px;background:#f0f0f1}
+.seoap-sev.is-error{background:#fcf0f1;color:#b32d2e}
+.seoap-sev.is-warning{background:#fcf9e8;color:#8a6100}
+.seoap-sev.is-notice{background:#f0f6fc;color:#135e96}
+.seoap-kind{color:#646970;font-size:12px}
+.seoap-detail{max-width:420px;word-break:break-word}
+.seoap-filter{margin:12px 0;display:flex;gap:8px;align-items:center}
+.seoap-exempt{display:flex;gap:4px}
+.seoap-exempt input[type=text]{width:120px}
+tr.is-exempt,tr.is-reverted{opacity:.6}
+.seoap-actions{white-space:nowrap}
+.seoap-how{color:#2271b1}

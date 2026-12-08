@@ -37,6 +37,29 @@ function stocksystem_footer_badges() {
 	return $badges;
 }
 
+/**
+ * The badge code the owner pastes (e-Namad, Samandehi) ships its <img>
+ * with alt='' — an image without a name on every page of the site. Give
+ * each one a name; nothing else in the pasted code is touched.
+ */
+function stocksystem_badge_html_alt( $html ) {
+	return preg_replace_callback(
+		'/<img\b[^>]*>/i',
+		function ( $m ) {
+			$tag  = $m[0];
+			$name = false !== stripos( $tag, 'enamad' ) ? 'نماد اعتماد الکترونیکی' : ( false !== stripos( $tag, 'samandehi' ) ? 'نشان ساماندهی' : 'نشان اعتماد' );
+			if ( preg_match( '/\salt\s*=\s*([\'"])\s*\1/i', $tag ) ) {
+				return preg_replace( '/\salt\s*=\s*([\'"])\s*\1/i', ' alt="' . esc_attr( $name ) . '"', $tag, 1 );
+			}
+			if ( ! preg_match( '/\salt\s*=/i', $tag ) ) {
+				return preg_replace( '/^<img\b/i', '<img alt="' . esc_attr( $name ) . '"', $tag, 1 );
+			}
+			return $tag;
+		},
+		(string) $html
+	);
+}
+
 function stocksystem_footer_admin_page( $pages ) {
 	$pages['footerx'] = array(
 		'group'    => 'محتوای صفحه‌ها',

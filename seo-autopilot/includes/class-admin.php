@@ -1,0 +1,478 @@
+<?php
+/**
+ * The owner's screen: coverage, open issues, the approval queue, the
+ * change log (with undo) and settings.
+ *
+ * @package SEOAutopilot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class SEOAP_Admin {
+
+	const SLUG = 'seo-autopilot';
+
+	public static function hooks() {
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_post_seoap', array( __CLASS__, 'handle' ) );
+		add_action( 'wp_ajax_seoap_tick', array( __CLASS__, 'ajax_tick' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+	}
+
+	public static function menu() {
+		$open  = count( SEOAP_DB::reviews( 'open' ) );
+		$badge = $open ? ' <span class="awaiting-mod">' . number_format_i18n( $open ) . '</span>' : '';
+		add_menu_page( 'سئوی خودکار', 'سئوی خودکار' . $badge, 'manage_options', self::SLUG, array( __CLASS__, 'render' ), 'dashicons-chart-line', 58 );
+	}
+
+	public static function assets( $hook ) {
+		if ( 'toplevel_page_' . self::SLUG !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'seoap-admin', SEOAP_URL . 'assets/admin.css', array(), SEOAP_VERSION );
+		wp_enqueue_script( 'seoap-admin', SEOAP_URL . 'assets/admin.js', array(), SEOAP_VERSION, true );
+		wp_localize_script( 'seoap-admin', 'SEOAP', array( 'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'seoap_tick' ) ) );
+	}
+
+	private static function url( $tab = 'overview', $args = array() ) {
+		return add_query_arg( array_merge( array( 'page' => self::SLUG, 'tab' => $tab ), $args ), admin_url( 'admin.php' ) );
+	}
+
+	private static function action_url( $action, $args = array() ) {
+		return wp_nonce_url( add_query_arg( array_merge( array( 'action' => 'seoap', 'do' => $action ), $args ), admin_url( 'admin-post.php' ) ), 'seoap_' . $action );
+	}
+
+	/* ---- actions ---------------------------------------------------------- */
+
+	public static function handle() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( 'دسترسی ندارید.' );
+		}
+		$do = sanitize_key( wp_unslash( $_REQUEST['do'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		check_admin_referer( 'seoap_' . $do );
+
+		$id      = (int) ( $_REQUEST['id'] ?? 0 );
+		$rule    = sanitize_key( wp_unslash( $_REQUEST['rule'] ?? '' ) );
+		$tab     = 'overview';
+		$message = '';
+
+		switch ( $do ) {
+			case 'approve':
+				$message = SEOAP_Fixer::approve( $id ) ? 'انجام شد؛ در بررسی بعدی تأیید می‌شود.' : 'این مورد دیگر باز نیست.';
+				$tab     = 'review';
+				break;
+			case 'dismiss':
+				SEOAP_DB::set_review_status( $id, 'dismissed' );
+				$message = 'کنار گذاشته شد و دوباره پیشنهاد نمی‌شود.';
+				$tab     = 'review';
+				break;
+			case 'revert':
+				$message = SEOAP_Fixer::revert( $id ) ? 'برگردانده شد؛ این تغییر دوباره خودکار انجام نمی‌شود.' : 'قبلاً برگردانده شده.';
+				$tab     = 'log';
+				break;
+			case 'exempt':
+				$reason = sanitize_text_field( wp_unslash( $_REQUEST['reason'] ?? '' ) );
+				SEOAP_DB::set_exemption( $id, $rule, '' !== $reason ? $reason : 'معاف به تشخیص مدیر' );
+				SEOAP_DB::set_result( $id, $rule, 'exempt', '' !== $reason ? $reason : 'معاف به تشخیص مدیر' );
+				$message = 'معاف شد.';
+				$tab     = 'issues';
+				break;
+			case 'unexempt':
+				SEOAP_DB::remove_exemption( $id, $rule );
+				SEOAP_DB::update_page( $id, array( 'dirty' => 1 ) );
+				update_option( 'seoap_site_pass_needed', 1, false );
+				$message = 'معافیت برداشته شد؛ در بررسی بعدی دوباره سنجیده می‌شود.';
+				$tab     = 'issues';
+				break;
+			case 'settings':
+				SEOAP_Settings::save( wp_unslash( $_POST['seoap'] ?? array() ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$message = 'تنظیمات ذخیره شد.';
+				$tab     = 'settings';
+				break;
+			case 'recheck':
+				global $wpdb;
+				$wpdb->query( 'UPDATE ' . SEOAP_DB::table( 'pages' ) . ' SET dirty = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
+				update_option( 'seoap_site_pass_needed', 1, false );
+				$message = 'همهٔ صفحه‌ها برای بررسی دوباره در صف رفتند.';
+				break;
+		}
+
+		$back = self::url( $tab, array( 'msg' => rawurlencode( $message ) ) );
+		if ( ! empty( $_REQUEST['rule_filter'] ) ) {
+			$back = add_query_arg( 'rule', sanitize_key( wp_unslash( $_REQUEST['rule_filter'] ) ), $back );
+		}
+		wp_safe_redirect( $back );
+		exit;
+	}
+
+	public static function ajax_tick() {
+		check_ajax_referer( 'seoap_tick' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error();
+		}
+		$result = SEOAP_Scheduler::run( 15 );
+		wp_send_json_success( $result + array( 'summary' => self::coverage() ) );
+	}
+
+	/* ---- numbers ---------------------------------------------------------- */
+
+	/**
+	 * Per rule: pages it applies to and how many of them are pass / fail /
+	 * exempt / not applicable / not yet checked. "Not yet checked" is how
+	 * the screen proves nothing was skipped.
+	 */
+	public static function matrix() {
+		$pages   = SEOAP_DB::pages();
+		$counts  = SEOAP_DB::counts();
+		$matrix  = array();
+		foreach ( SEOAP_Rules::all() as $id => $rule ) {
+			$applies = 0;
+			foreach ( $pages as $p ) {
+				if ( SEOAP_Rules::applies( $rule, $p['subtype'] ) ) {
+					++$applies;
+				}
+			}
+			$c             = $counts[ $id ] ?? array();
+			$done          = array_sum( $c );
+			$matrix[ $id ] = array(
+				'applies'   => $applies,
+				'pass'      => $c['pass'] ?? 0,
+				'fail'      => $c['fail'] ?? 0,
+				'exempt'    => $c['exempt'] ?? 0,
+				'na'        => $c['na'] ?? 0,
+				'unchecked' => max( 0, $applies - $done ),
+			);
+		}
+		return $matrix;
+	}
+
+	public static function coverage() {
+		$pages   = SEOAP_DB::pages();
+		$window  = time() - HOUR_IN_SECONDS * ( (int) SEOAP_Settings::get( 'recheck_hours' ) + 2 );
+		$fresh   = 0;
+		foreach ( $pages as $p ) {
+			if ( $p['last_checked'] && strtotime( $p['last_checked'] . ' UTC' ) >= $window && ! $p['dirty'] ) {
+				++$fresh;
+			}
+		}
+		$fails = array( 'error' => 0, 'warning' => 0, 'notice' => 0 );
+		foreach ( SEOAP_DB::failing() as $row ) {
+			$rule = SEOAP_Rules::get( $row['rule_id'] );
+			if ( $rule ) {
+				++$fails[ $rule['severity'] ];
+			}
+		}
+		return array(
+			'pages'  => count( $pages ),
+			'fresh'  => $fresh,
+			'fails'  => $fails,
+			'review' => count( SEOAP_DB::reviews( 'open' ) ),
+		);
+	}
+
+	private static function ago( $timestamp ) {
+		return $timestamp ? human_time_diff( (int) $timestamp ) . ' پیش' : 'هنوز نه';
+	}
+
+	private static function page_cell( $page ) {
+		$path = rawurldecode( (string) wp_parse_url( $page['url'], PHP_URL_PATH ) );
+		$edit = SEOAP_Inventory::edit_link( $page );
+		$out  = '<strong>' . esc_html( SEOAP_Inventory::label( $page ) ) . '</strong> <span class="seoap-kind">' . esc_html( SEOAP_Inventory::kind_label( $page['subtype'] ) ) . '</span><br>';
+		$out .= '<a href="' . esc_url( $page['url'] ) . '" target="_blank" dir="ltr">' . esc_html( $path ) . '</a>';
+		if ( $edit ) {
+			$out .= ' · <a href="' . esc_url( $edit ) . '">ویرایش</a>';
+		}
+		return $out;
+	}
+
+	/* ---- screens ---------------------------------------------------------- */
+
+	public static function render() {
+		$tab  = sanitize_key( wp_unslash( $_GET['tab'] ?? 'overview' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		$tabs = array(
+			'overview' => 'نمای کلی',
+			'issues'   => 'ایرادها',
+			'review'   => 'منتظر تأیید (' . number_format_i18n( count( SEOAP_DB::reviews( 'open' ) ) ) . ')',
+			'log'      => 'تغییرات خودکار',
+			'settings' => 'تنظیمات',
+		);
+		echo '<div class="wrap seoap"><h1>سئوی خودکار</h1>';
+		if ( ! empty( $_GET['msg'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['msg'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification
+		}
+		echo '<nav class="nav-tab-wrapper">';
+		foreach ( $tabs as $key => $label ) {
+			echo '<a class="nav-tab' . ( $key === $tab ? ' nav-tab-active' : '' ) . '" href="' . esc_url( self::url( $key ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</nav>';
+		$method = 'screen_' . ( isset( $tabs[ $tab ] ) ? $tab : 'overview' );
+		self::$method();
+		echo '</div>';
+	}
+
+	private static function screen_overview() {
+		$cov    = self::coverage();
+		$pct    = $cov['pages'] ? round( 100 * $cov['fresh'] / $cov['pages'] ) : 0;
+		$live   = 0;
+		foreach ( SEOAP_DB::log_entries( 100000 ) as $e ) {
+			$live += $e['reverted'] ? 0 : 1;
+		}
+		$next = wp_next_scheduled( SEOAP_Scheduler::HOOK );
+		?>
+		<div class="seoap-cards">
+			<div class="seoap-card"><span>پوشش</span><b id="seoap-coverage"><?php echo esc_html( number_format_i18n( $pct ) ); ?>٪</b><small><?php echo esc_html( sprintf( '%s از %s صفحه در %s ساعت گذشته بررسی شده', number_format_i18n( $cov['fresh'] ), number_format_i18n( $cov['pages'] ), number_format_i18n( SEOAP_Settings::get( 'recheck_hours' ) ) ) ); ?></small></div>
+			<div class="seoap-card is-error"><span>خطا</span><b><?php echo esc_html( number_format_i18n( $cov['fails']['error'] ) ); ?></b><small>مورد باز</small></div>
+			<div class="seoap-card is-warning"><span>هشدار</span><b><?php echo esc_html( number_format_i18n( $cov['fails']['warning'] ) ); ?></b><small>مورد باز</small></div>
+			<div class="seoap-card"><span>پیشنهاد</span><b><?php echo esc_html( number_format_i18n( $cov['fails']['notice'] ) ); ?></b><small>مورد باز</small></div>
+			<a class="seoap-card is-review" href="<?php echo esc_url( self::url( 'review' ) ); ?>"><span>منتظر تأیید شما</span><b><?php echo esc_html( number_format_i18n( $cov['review'] ) ); ?></b><small>کار حساس</small></a>
+			<a class="seoap-card is-ok" href="<?php echo esc_url( self::url( 'log' ) ); ?>"><span>اصلاح خودکار</span><b><?php echo esc_html( number_format_i18n( $live ) ); ?></b><small>قابل برگرداندن</small></a>
+		</div>
+
+		<p class="seoap-status">
+			افزونهٔ سئو: <b><?php echo esc_html( SEOAP_SEO_Plugin::label() ); ?></b> ·
+			قواعد نسخهٔ <?php echo esc_html( number_format_i18n( SEOAP_Rules::version() ) ); ?> ·
+			آخرین کار: <?php echo esc_html( self::ago( get_option( 'seoap_last_tick' ) ) ); ?> ·
+			آخرین مقایسهٔ کل سایت: <?php echo esc_html( self::ago( get_option( 'seoap_last_site_pass' ) ) ); ?> ·
+			نوبت بعد: <?php echo esc_html( $next ? human_time_diff( $next ) . ' دیگر' : 'زمان‌بندی نشده' ); ?>
+		</p>
+		<?php if ( ! SEOAP_SEO_Plugin::can_write_meta() ) : ?>
+			<div class="notice notice-warning inline"><p>افزونهٔ سئو (Yoast یا Rank Math) پیدا نشد؛ عنوان و توضیحات فقط گزارش می‌شوند و خودکار اصلاح نمی‌شوند.</p></div>
+		<?php endif; ?>
+		<p>
+			<button type="button" class="button button-primary" id="seoap-run">بررسی الان</button>
+			<a class="button" href="<?php echo esc_url( self::action_url( 'recheck' ) ); ?>">بررسی دوبارهٔ همهٔ صفحه‌ها</a>
+			<span id="seoap-progress" aria-live="polite"></span>
+		</p>
+
+		<h2>همهٔ قواعد روی همهٔ صفحه‌ها</h2>
+		<p class="description">هر ردیف یک قاعده است و نشان می‌دهد روی چند صفحه اعمال می‌شود. ستون «بررسی‌نشده» باید صفر باشد؛ یعنی هیچ صفحه‌ای از قلم نیفتاده.</p>
+		<table class="widefat striped seoap-matrix">
+			<thead><tr><th>قاعده</th><th>اهمیت</th><th>رفع</th><th>صفحه‌ها</th><th>سالم</th><th>ایراد</th><th>معاف</th><th>نامربوط</th><th>بررسی‌نشده</th></tr></thead>
+			<tbody>
+			<?php
+			foreach ( self::matrix() as $id => $m ) :
+				$rule = SEOAP_Rules::get( $id );
+				?>
+				<tr class="<?php echo $m['fail'] ? 'has-fail' : ''; ?>">
+					<td><b><?php echo esc_html( $rule['title'] ); ?></b><br><small><?php echo esc_html( $rule['why'] ); ?></small></td>
+					<td><span class="seoap-sev is-<?php echo esc_attr( $rule['severity'] ); ?>"><?php echo esc_html( SEOAP_Rules::severity_label( $rule['severity'] ) ); ?></span></td>
+					<td><?php echo esc_html( SEOAP_Rules::fix_label( $rule['fix'] ) ); ?></td>
+					<td><?php echo esc_html( number_format_i18n( $m['applies'] ) ); ?></td>
+					<td><?php echo esc_html( number_format_i18n( $m['pass'] ) ); ?></td>
+					<td><?php echo $m['fail'] ? '<a href="' . esc_url( self::url( 'issues', array( 'rule' => $id ) ) ) . '"><b>' . esc_html( number_format_i18n( $m['fail'] ) ) . '</b></a>' : '۰'; ?></td>
+					<td><?php echo esc_html( number_format_i18n( $m['exempt'] ) ); ?></td>
+					<td><?php echo esc_html( number_format_i18n( $m['na'] ) ); ?></td>
+					<td class="<?php echo $m['unchecked'] ? 'is-unchecked' : ''; ?>"><?php echo esc_html( number_format_i18n( $m['unchecked'] ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	private static function screen_issues() {
+		$filter = sanitize_key( wp_unslash( $_GET['rule'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		global $wpdb;
+		$sql = 'SELECT r.*, p.obj_type, p.obj_id, p.subtype, p.url FROM ' . SEOAP_DB::table( 'results' ) . ' r JOIN ' . SEOAP_DB::table( 'pages' ) . " p ON p.id = r.page_id WHERE r.status IN ('fail','exempt')";
+		if ( $filter ) {
+			$sql .= $wpdb->prepare( ' AND r.rule_id = %s', $filter );
+		}
+		$rows = (array) $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$sev  = array( 'error' => 0, 'warning' => 1, 'notice' => 2 );
+		usort(
+			$rows,
+			function ( $a, $b ) use ( $sev ) {
+				$ra = SEOAP_Rules::get( $a['rule_id'] );
+				$rb = SEOAP_Rules::get( $b['rule_id'] );
+				return array( 'exempt' === $a['status'], $sev[ $ra['severity'] ?? 'notice' ], $a['rule_id'], $a['url'] ) <=> array( 'exempt' === $b['status'], $sev[ $rb['severity'] ?? 'notice' ], $b['rule_id'], $b['url'] );
+			}
+		);
+		?>
+		<form method="get" class="seoap-filter">
+			<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>"><input type="hidden" name="tab" value="issues">
+			<select name="rule" onchange="this.form.submit()">
+				<option value="">همهٔ قواعد</option>
+				<?php foreach ( SEOAP_Rules::all() as $id => $rule ) : ?>
+					<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $filter, $id ); ?>><?php echo esc_html( $rule['title'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<span><?php echo esc_html( number_format_i18n( count( $rows ) ) ); ?> مورد</span>
+		</form>
+		<table class="widefat striped">
+			<thead><tr><th>صفحه</th><th>قاعده</th><th>جزئیات</th><th>رفع</th><th></th></tr></thead>
+			<tbody>
+			<?php if ( ! $rows ) : ?>
+				<tr><td colspan="5">ایرادی نیست.</td></tr>
+			<?php endif; ?>
+			<?php
+			foreach ( $rows as $row ) :
+				$rule = SEOAP_Rules::get( $row['rule_id'] );
+				if ( ! $rule ) {
+					continue;
+				}
+				$page = array( 'obj_type' => $row['obj_type'], 'obj_id' => $row['obj_id'], 'subtype' => $row['subtype'], 'url' => $row['url'] );
+				?>
+				<tr class="<?php echo 'exempt' === $row['status'] ? 'is-exempt' : ''; ?>">
+					<td><?php echo self::page_cell( $page ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
+					<td><span class="seoap-sev is-<?php echo esc_attr( $rule['severity'] ); ?>"><?php echo esc_html( SEOAP_Rules::severity_label( $rule['severity'] ) ); ?></span> <?php echo esc_html( $rule['title'] ); ?></td>
+					<td class="seoap-detail"><?php echo esc_html( $row['detail'] ); ?><?php if ( ! empty( $rule['how'] ) && 'fail' === $row['status'] ) : ?><br><small class="seoap-how">راه رفع: <?php echo esc_html( $rule['how'] ); ?></small><?php endif; ?></td>
+					<td><?php echo esc_html( SEOAP_Rules::fix_label( $rule['fix'] ) ); ?></td>
+					<td>
+						<?php if ( 'exempt' === $row['status'] ) : ?>
+							<span class="seoap-kind">معاف</span>
+							<a class="button button-small" href="<?php echo esc_url( self::action_url( 'unexempt', array( 'id' => $row['page_id'], 'rule' => $row['rule_id'], 'rule_filter' => $filter ) ) ); ?>">لغو معافیت</a>
+						<?php else : ?>
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="seoap-exempt">
+								<?php wp_nonce_field( 'seoap_exempt' ); ?>
+								<input type="hidden" name="action" value="seoap"><input type="hidden" name="do" value="exempt">
+								<input type="hidden" name="id" value="<?php echo esc_attr( $row['page_id'] ); ?>"><input type="hidden" name="rule" value="<?php echo esc_attr( $row['rule_id'] ); ?>">
+								<input type="hidden" name="rule_filter" value="<?php echo esc_attr( $filter ); ?>">
+								<input type="text" name="reason" placeholder="دلیل (اختیاری)">
+								<button class="button button-small">معاف کن</button>
+							</form>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	private static function screen_review() {
+		$items = SEOAP_DB::reviews( 'open' );
+		?>
+		<p class="description">کارهایی که اثر بزرگ‌تری دارند (noindex، پیش‌نویس کردن صفحه) بدون تأیید شما انجام نمی‌شوند. هر تأیید از «تغییرات خودکار» برگرداندنی است.</p>
+		<table class="widefat striped">
+			<thead><tr><th>صفحه</th><th>پیشنهاد</th><th></th></tr></thead>
+			<tbody>
+			<?php if ( ! $items ) : ?>
+				<tr><td colspan="3">چیزی منتظر تأیید نیست.</td></tr>
+			<?php endif; ?>
+			<?php
+			foreach ( $items as $item ) :
+				$page = SEOAP_DB::page( (int) $item['page_id'] );
+				if ( ! $page ) {
+					continue;
+				}
+				?>
+				<tr>
+					<td><?php echo self::page_cell( $page ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
+					<td><?php echo esc_html( $item['payload']['summary'] ?? $item['action'] ); ?></td>
+					<td class="seoap-actions">
+						<a class="button button-primary" href="<?php echo esc_url( self::action_url( 'approve', array( 'id' => $item['id'] ) ) ); ?>">تأیید</a>
+						<a class="button" href="<?php echo esc_url( self::action_url( 'dismiss', array( 'id' => $item['id'] ) ) ); ?>">نه</a>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	private static function field_label( $key ) {
+		if ( 0 === strpos( $key, '_wp_attachment_image_alt' ) ) {
+			return 'متن جایگزین تصویر';
+		}
+		$labels = array( '_seoap_title' => 'عنوان سئو', '_seoap_desc' => 'توضیحات متا', '_seoap_noindex' => 'noindex', 'post_status' => 'وضعیت انتشار' );
+		return $labels[ $key ] ?? $key;
+	}
+
+	private static function screen_log() {
+		$entries = SEOAP_DB::log_entries( 500 );
+		?>
+		<p class="description">هر تغییری که افزونه در سایت داده، با مقدار قبلی. «برگرداندن» مقدار قبلی را برمی‌گرداند و آن تغییر دیگر خودکار تکرار نمی‌شود.</p>
+		<table class="widefat striped">
+			<thead><tr><th>زمان</th><th>کجا</th><th>چه چیزی</th><th>قبل</th><th>بعد</th><th></th></tr></thead>
+			<tbody>
+			<?php if ( ! $entries ) : ?>
+				<tr><td colspan="6">هنوز تغییری داده نشده.</td></tr>
+			<?php endif; ?>
+			<?php
+			foreach ( $entries as $e ) :
+				$page = $e['page_id'] ? SEOAP_DB::page( (int) $e['page_id'] ) : null;
+				$old  = maybe_unserialize( $e['old_value'] );
+				$new  = maybe_unserialize( $e['new_value'] );
+				?>
+				<tr class="<?php echo $e['reverted'] ? 'is-reverted' : ''; ?>">
+					<td><?php echo esc_html( wp_date( 'Y/m/d H:i', strtotime( $e['created'] . ' UTC' ) ) ); ?><br><small><?php echo 'approved' === $e['source'] ? 'با تأیید شما' : 'خودکار'; ?></small></td>
+					<td>
+						<?php
+						if ( $page ) {
+							echo self::page_cell( $page ); // phpcs:ignore WordPress.Security.EscapeOutput
+						} else {
+							echo esc_html( get_the_title( (int) $e['obj_id'] ) );
+						}
+						?>
+					</td>
+					<td><?php echo esc_html( self::field_label( $e['meta_key'] ) ); ?></td>
+					<td class="seoap-detail"><?php echo esc_html( '' === (string) $old ? '—' : $old ); ?></td>
+					<td class="seoap-detail"><?php echo esc_html( $new ); ?></td>
+					<td>
+						<?php if ( $e['reverted'] ) : ?>
+							<span class="seoap-kind">برگردانده شد</span>
+						<?php else : ?>
+							<a class="button button-small" href="<?php echo esc_url( self::action_url( 'revert', array( 'id' => $e['id'] ) ) ); ?>">برگرداندن</a>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	private static function screen_settings() {
+		$s = SEOAP_Settings::all();
+		$checkbox = function ( $key, $label ) use ( $s ) {
+			echo '<label><input type="checkbox" name="seoap[' . esc_attr( $key ) . ']" value="1" ' . checked( ! empty( $s[ $key ] ), true, false ) . '> ' . esc_html( $label ) . '</label><br>';
+		};
+		$text = function ( $key, $label ) use ( $s ) {
+			echo '<tr><th>' . esc_html( $label ) . '</th><td><input class="large-text" type="text" name="seoap[' . esc_attr( $key ) . ']" value="' . esc_attr( $s[ $key ] ) . '"></td></tr>';
+		};
+		?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'seoap_settings' ); ?>
+			<input type="hidden" name="action" value="seoap"><input type="hidden" name="do" value="settings">
+			<h2>اصلاح خودکار</h2>
+			<p>
+				<?php
+				$checkbox( 'auto_meta', 'نوشتن عنوان و توضیحات برای صفحه‌هایی که ندارند یا تکراری است (مقداری که خودتان نوشته‌اید هرگز عوض نمی‌شود)' );
+				$checkbox( 'auto_alt', 'متن جایگزین تصویرهای بی‌alt از روی نام محصول یا نوشته' );
+				$checkbox( 'compat_breadcrumb', 'حذف BreadcrumbList دومِ ووکامرس وقتی افزونهٔ سئو خودش آن را چاپ می‌کند' );
+				?>
+			</p>
+			<h2>الگوی عنوان و توضیحات آرشیوها</h2>
+			<p class="description">جای‌نگهدارها: {name} نام، {site} نام سایت، {count} تعداد، {examples} چند نمونه از موارد، {tax} نوع (برچسب، برند…)، {parent} والد. متن داخل [ ] فقط وقتی نمایش داده می‌شود که موارد بیشتر از نمونه‌های نام‌برده باشد.</p>
+			<table class="form-table">
+				<?php
+				$text( 'tpl_shop_term_title', 'عنوان دسته/برند/برچسب محصول' );
+				$text( 'tpl_shop_term_desc', 'توضیحات دسته/برند/برچسب محصول' );
+				$text( 'tpl_blog_term_title', 'عنوان دسته/برچسب مقاله' );
+				$text( 'tpl_blog_term_desc', 'توضیحات دسته/برچسب مقاله' );
+				$text( 'tpl_other_term_title', 'عنوان سایر آرشیوها' );
+				$text( 'tpl_other_term_desc', 'توضیحات سایر آرشیوها' );
+				?>
+			</table>
+			<h2>آستانه‌ها</h2>
+			<table class="form-table">
+				<tr><th>بررسی دوبارهٔ هر صفحه</th><td><input type="number" min="1" name="seoap[recheck_hours]" value="<?php echo esc_attr( $s['recheck_hours'] ); ?>"> ساعت</td></tr>
+				<tr><th>پاسخ کُند</th><td>بیش از <input type="number" min="1" name="seoap[slow_seconds]" value="<?php echo esc_attr( $s['slow_seconds'] ); ?>"> ثانیه</td></tr>
+				<tr><th>زمان هر نوبت کار</th><td><input type="number" min="5" name="seoap[batch_seconds]" value="<?php echo esc_attr( $s['batch_seconds'] ); ?>"> ثانیه</td></tr>
+				<tr><th>کمینهٔ کلمه</th><td>
+					<?php foreach ( $s['thin_words'] as $type => $words ) : ?>
+						<?php echo esc_html( SEOAP_Inventory::kind_label( 'post:' . $type ) ); ?>
+						<input type="number" min="0" name="seoap[thin_words][<?php echo esc_attr( $type ); ?>]" value="<?php echo esc_attr( $words ); ?>">&nbsp;
+					<?php endforeach; ?>
+				</td></tr>
+			</table>
+			<?php submit_button( 'ذخیره' ); ?>
+		</form>
+		<h2>اجرای منظم روی هاست</h2>
+		<p>بررسی‌ها هر ۵ دقیقه با WP-Cron اجرا می‌شوند، ولی WP-Cron فقط وقتی کسی سایت را باز کند راه می‌افتد. برای اجرای مطمئن، در cPanel ← Cron Jobs این دستور را هر ۵ دقیقه بگذارید:</p>
+		<code dir="ltr">wget -q -O - <?php echo esc_html( site_url( '/wp-cron.php?doing_wp_cron' ) ); ?> &gt;/dev/null 2&gt;&amp;1</code>
+		<?php
+	}
+}

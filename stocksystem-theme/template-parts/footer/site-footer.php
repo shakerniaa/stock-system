@@ -154,7 +154,7 @@ $newsletter_status = isset( $_GET['newsletter'] ) ? sanitize_key( wp_unslash( $_
 						<span class="site-footer__badge"><?php echo $badge_img; // phpcs:ignore WordPress.Security.EscapeOutput -- wp_get_attachment_image() output ?></span>
 					<?php endif; ?>
 				<?php endforeach; ?>
-				<?php echo $footer_cfg['badges_html']; // phpcs:ignore WordPress.Security.EscapeOutput -- trusted admin code (e-Namad etc.), unfiltered_html only ?>
+				<?php echo stocksystem_badge_html_alt( $footer_cfg['badges_html'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- trusted admin code (e-Namad etc.), unfiltered_html only ?>
 			</span>
 		<?php endif; ?>
 	</div>
