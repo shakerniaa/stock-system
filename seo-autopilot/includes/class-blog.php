@@ -179,6 +179,7 @@ class SEOAP_Blog {
 				wp_update_post( array( 'ID' => $att, 'post_parent' => $post_id ) );
 			}
 		}
+		self::drop_old_images( $post_id, $blog_id, $images );
 		$featured = (string) ( $meta['featured'] ?? '' );
 		if ( isset( $images[ $featured ] ) ) {
 			set_post_thumbnail( $post_id, $images[ $featured ] );
@@ -244,6 +245,26 @@ class SEOAP_Blog {
 		}
 		if ( '' !== $keyword ) {
 			update_post_meta( $post_id, $keys[ $plugin ][1], $keyword );
+		}
+	}
+
+	/** After an update, the article's pictures from earlier versions of its package go. */
+	private static function drop_old_images( $post_id, $blog_id, $keep ) {
+		$old = get_posts(
+			array(
+				'post_type'      => 'attachment',
+				'post_status'    => 'inherit',
+				'post_parent'    => $post_id,
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+				'meta_key'       => self::SRC_META, // phpcs:ignore WordPress.DB.SlowDBQuery
+			)
+		);
+		foreach ( $old as $att ) {
+			$src = (string) get_post_meta( $att, self::SRC_META, true );
+			if ( 0 === strpos( $src, $blog_id . ':' ) && ! in_array( (int) $att, array_map( 'intval', $keep ), true ) ) {
+				wp_delete_attachment( $att, true );
+			}
 		}
 	}
 

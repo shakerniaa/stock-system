@@ -539,7 +539,7 @@ class SEOAP_Admin {
 				$pending = array_filter( $pending );
 				$state   = array(
 					'publish' => 'منتشرشده، ' . wp_date( 'j F Y', get_post_timestamp( $p ) ),
-					'future'  => 'زمان‌بندی‌شده: ' . wp_date( 'l j F Y، H:i', get_post_timestamp( $p ) ),
+					'future'  => 'زمان‌بندی‌شده: ' . wp_date( 'j F Y', get_post_timestamp( $p ) ) . '، ساعت ' . wp_date( 'H:i', get_post_timestamp( $p ) ),
 					'draft'   => 'پیش‌نویس',
 					'pending' => 'منتظر بازبینی',
 				);
