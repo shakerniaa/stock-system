@@ -95,6 +95,21 @@ class SEOAP_AI {
 			return new WP_Error( 'seoap_no_key', 'کلید API هوش مصنوعی تنظیم نشده.' );
 		}
 
+		// Pace to the provider's per-minute limit (learned from its 429s).
+		$wait = self::gap( $model ) - ( time() - (int) ( get_option( 'seoap_ai_last', array() )[ $model ] ?? 0 ) );
+		if ( $wait > 0 ) {
+			if ( $wait > 75 ) {
+				return new WP_Error( 'seoap_pacing', 'نوبت درخواست بعدی هنوز نرسیده.' );
+			}
+			if ( function_exists( 'set_time_limit' ) ) {
+				set_time_limit( $wait + 120 );
+			}
+			sleep( $wait );
+		}
+		$last           = (array) get_option( 'seoap_ai_last', array() );
+		$last[ $model ] = time();
+		update_option( 'seoap_ai_last', $last, false );
+
 		if ( 'anthropic' === $creds['provider'] ) {
 			$response = wp_remote_post(
 				'https://api.anthropic.com/v1/messages',
@@ -152,6 +167,9 @@ class SEOAP_AI {
 			$msg = is_array( $body ) && isset( $body['error']['message'] ) ? $body['error']['message'] : mb_substr( wp_remote_retrieve_body( $response ), 0, 300 );
 			// Stop asking for a while instead of burning the rest of the turn.
 			$why = in_array( $code, array( 401, 403 ), true ) ? 'key' : ( in_array( $code, array( 402, 429 ), true ) ? 'rate' : ( ( 404 === $code || false !== stripos( (string) $msg, 'model' ) ) && 400 <= $code && $code < 500 ? 'model' : '' ) );
+			if ( 429 === $code ) {
+				self::learn_gap( $model, true );
+			}
 			if ( $why ) {
 				update_option( 'seoap_ai_blocked', $why, false );
 				update_option( 'seoap_ai_blocked_at', time(), false );
@@ -159,6 +177,7 @@ class SEOAP_AI {
 			return new WP_Error( 'seoap_http', sprintf( 'خطای API (%d): %s', $code, $msg ) );
 		}
 		delete_option( 'seoap_ai_blocked' );
+		self::learn_gap( $model, false );
 
 		if ( 'anthropic' === $creds['provider'] ) {
 			$text = (string) ( $body['content'][0]['text'] ?? '' );
@@ -179,9 +198,32 @@ class SEOAP_AI {
 		return array( $text, $in, $out, self::cost( $model, $in, $out ) );
 	}
 
+	/** Seconds to keep between two requests to a model (0 = no limit seen). */
+	public static function gap( $model ) {
+		$gaps = (array) get_option( 'seoap_ai_gap', array() );
+		return (int) ( $gaps[ $model ]['gap'] ?? 0 );
+	}
+
+	/**
+	 * A 429 doubles the spacing (at least 62 s: one request a minute, the
+	 * lowest tier). Every 20 clean requests halve it again, so a raised
+	 * account limit is picked up without anyone touching the settings.
+	 */
+	public static function learn_gap( $model, $limited ) {
+		$gaps = (array) get_option( 'seoap_ai_gap', array() );
+		$g    = $gaps[ $model ] ?? array( 'gap' => 0, 'ok' => 0 );
+		if ( $limited ) {
+			$g = array( 'gap' => min( 300, max( 62, $g['gap'] * 2 ) ), 'ok' => 0 );
+		} elseif ( $g['gap'] > 0 && ++$g['ok'] >= 20 ) {
+			$g = array( 'gap' => $g['gap'] >= 10 ? (int) ( $g['gap'] / 2 ) : 0, 'ok' => 0 );
+		}
+		$gaps[ $model ] = $g;
+		update_option( 'seoap_ai_gap', $gaps, false );
+	}
+
 	/** Seconds to wait after each kind of refusal before trying again. */
 	public static function backoff( $why ) {
-		$waits = array( 'key' => 6 * HOUR_IN_SECONDS, 'model' => 6 * HOUR_IN_SECONDS, 'rate' => 30 * MINUTE_IN_SECONDS );
+		$waits = array( 'key' => 6 * HOUR_IN_SECONDS, 'model' => 6 * HOUR_IN_SECONDS, 'rate' => 2 * MINUTE_IN_SECONDS );
 		return $waits[ $why ] ?? 0;
 	}
 

@@ -80,6 +80,8 @@ class SEOAP_Settings {
 		$clean['ai_budget']     = max( 0, (float) ( $input['ai_budget'] ?? $defaults['ai_budget'] ) );
 		$clean['ai_daily']      = max( 0, (int) ( $input['ai_daily'] ?? $defaults['ai_daily'] ) );
 		delete_option( 'seoap_ai_blocked' ); // New settings deserve a fresh try.
+		delete_option( 'seoap_ai_gap' );
+		delete_option( 'seoap_ai_body_fallback' );
 		foreach ( $defaults['thin_words'] as $type => $words ) {
 			$clean['thin_words'][ $type ] = max( 0, (int) ( $input['thin_words'][ $type ] ?? $words ) );
 		}

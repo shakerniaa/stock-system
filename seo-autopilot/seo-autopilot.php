@@ -2,7 +2,7 @@
 /**
  * Plugin Name: سئوی خودکار (SEO Autopilot)
  * Description: هر صفحهٔ سایت را در برابر همهٔ قواعد سئو بررسی می‌کند، ایرادهای بی‌خطر را خودش رفع می‌کند و بقیه را برای تأیید یا اقدام فهرست می‌کند.
- * Version: 0.2.1
+ * Version: 0.2.2
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Text Domain: seo-autopilot
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SEOAP_VERSION', '0.2.1' );
+define( 'SEOAP_VERSION', '0.2.2' );
 define( 'SEOAP_DB_VERSION', 2 );
 define( 'SEOAP_FILE', __FILE__ );
 define( 'SEOAP_DIR', plugin_dir_path( __FILE__ ) );

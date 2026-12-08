@@ -46,6 +46,9 @@ class SEOAP_Writer {
 
 		$calls = 0;
 		foreach ( self::jobs() as $job ) {
+			if ( $calls && ( SEOAP_AI::gap( (string) SEOAP_Settings::get( 'ai_model' ) ) || SEOAP_AI::gap( (string) SEOAP_Settings::get( 'ai_model_body' ) ) ) ) {
+				break; // A per-minute limit is in force: one request per turn.
+			}
 			if ( $calls >= $max_calls || time() >= $deadline || self::writes_today() >= (int) SEOAP_Settings::get( 'ai_daily' ) ) {
 				break;
 			}
@@ -172,7 +175,11 @@ class SEOAP_Writer {
 			return 0;
 		}
 
-		$model  = (string) SEOAP_Settings::get( 'meta' === $job['kind'] ? 'ai_model' : 'ai_model_body' );
+		$fast  = (string) SEOAP_Settings::get( 'ai_model' );
+		$model = 'meta' === $job['kind'] ? $fast : (string) SEOAP_Settings::get( 'ai_model_body' );
+		if ( $model !== $fast && time() - (int) get_option( 'seoap_ai_body_fallback' ) < DAY_IN_SECONDS ) {
+			$model = $fast; // The account can't use the body model right now.
+		}
 		$system = self::system_prompt();
 		$prompt = 'meta' === $job['kind'] ? self::meta_prompt( $page, $facts, $wanted ) : self::body_prompt( $page, $facts );
 		$max    = 'meta' === $job['kind'] ? 400 : 2200;
@@ -186,6 +193,16 @@ class SEOAP_Writer {
 		for ( $try = 0; $try < 2; $try++ ) {
 			$ask   = $try ? $prompt . "\n\nپاسخ قبلی رد شد چون: " . implode( '؛ ', $problems ) . "\nدوباره بنویس و این ایرادها را نداشته باش." : $prompt;
 			$reply = SEOAP_AI::complete( $model, $system, $ask, $max );
+			if ( is_wp_error( $reply ) && $model !== $fast && in_array( get_option( 'seoap_ai_blocked' ), array( 'model', 'key' ), true ) ) {
+				// Lower access tiers often allow only the small model: use it, and remember for a day.
+				delete_option( 'seoap_ai_blocked' );
+				update_option( 'seoap_ai_body_fallback', time(), false );
+				$model = $fast;
+				$reply = SEOAP_AI::complete( $model, $system, $ask, $max );
+			}
+			if ( is_wp_error( $reply ) && 'seoap_pacing' === $reply->get_error_code() ) {
+				return 0; // Not this page's fault: try it on a later turn.
+			}
 			if ( is_wp_error( $reply ) ) {
 				SEOAP_DB::ai_record( array( 'page_id' => $page['id'], 'kind' => $job['kind'], 'model' => $model, 'fingerprint' => $fingerprint, 'tokens_in' => $tokens_in, 'tokens_out' => $tokens_out, 'cost' => $cost, 'status' => 'error', 'note' => $reply->get_error_message() ) );
 				return 1;

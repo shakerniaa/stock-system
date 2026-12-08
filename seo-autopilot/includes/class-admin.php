@@ -437,6 +437,19 @@ class SEOAP_Admin {
 			<div class="seoap-card"><span>امروز</span><b><?php echo esc_html( number_format_i18n( SEOAP_Writer::writes_today() ) ); ?></b><small><?php echo esc_html( sprintf( 'نوشته از سقف روزانهٔ %s', number_format_i18n( (int) SEOAP_Settings::get( 'ai_daily' ) ) ) ); ?></small></div>
 		</div>
 		<?php
+		$gaps = array_filter( array_map( function ( $g ) { return (int) ( $g['gap'] ?? 0 ); }, (array) get_option( 'seoap_ai_gap', array() ) ) );
+		if ( $gaps || time() - (int) get_option( 'seoap_ai_body_fallback' ) < DAY_IN_SECONDS ) :
+			?>
+			<p class="description">
+				<?php foreach ( $gaps as $m => $g ) : ?>
+					سرویس برای <span dir="ltr"><?php echo esc_html( $m ); ?></span> سقف درخواست در دقیقه دارد؛ بین درخواست‌ها <?php echo esc_html( number_format_i18n( $g ) ); ?> ثانیه فاصله گذاشته می‌شود (با بالا رفتن سطح حساب خودکار کم می‌شود).<br>
+				<?php endforeach; ?>
+				<?php if ( time() - (int) get_option( 'seoap_ai_body_fallback' ) < DAY_IN_SECONDS ) : ?>
+					حساب فعلاً به مدل متن صفحه دسترسی ندارد؛ متن صفحه هم با مدل عنوان و توضیح نوشته می‌شود.
+				<?php endif; ?>
+			</p>
+		<?php endif; ?>
+		<?php
 		$test = get_transient( 'seoap_ai_test' );
 		?>
 		<p><a class="button" href="<?php echo esc_url( self::action_url( 'aitest' ) ); ?>">آزمایش اتصال و نام مدل‌ها</a> <span class="description">رایگان است؛ هیچ متنی نوشته نمی‌شود.</span></p>
