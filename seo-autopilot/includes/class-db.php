@@ -98,6 +98,24 @@ class SEOAP_DB {
 			PRIMARY KEY  (page_id,rule_id)
 		) $charset;" );
 
+		$ai = self::table( 'ai' );
+		dbDelta( "CREATE TABLE $ai (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			created datetime NOT NULL,
+			page_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			kind varchar(16) NOT NULL,
+			model varchar(64) NOT NULL DEFAULT '',
+			fingerprint char(32) NOT NULL DEFAULT '',
+			tokens_in int(11) NOT NULL DEFAULT 0,
+			tokens_out int(11) NOT NULL DEFAULT 0,
+			cost decimal(12,6) NOT NULL DEFAULT 0,
+			status varchar(12) NOT NULL,
+			note longtext,
+			PRIMARY KEY  (id),
+			KEY page_kind (page_id,kind),
+			KEY created (created)
+		) $charset;" );
+
 		update_option( 'seoap_db_version', SEOAP_DB_VERSION );
 	}
 
@@ -299,5 +317,63 @@ class SEOAP_DB {
 	public static function set_review_status( $id, $status ) {
 		global $wpdb;
 		$wpdb->update( self::table( 'review' ), array( 'status' => $status ), array( 'id' => $id ) );
+	}
+
+	/** Open review item for a page (any rule). */
+	public static function open_review( $page_id ) {
+		global $wpdb;
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . self::table( 'review' ) . " WHERE page_id = %d AND status = 'open' LIMIT 1", $page_id ) );
+	}
+
+	/** The newest live change before $before_id to the same field (what a revert should restore). */
+	public static function previous_live_change( $page_id, $meta_key, $before_id ) {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table( 'log' ) . ' WHERE page_id = %d AND meta_key = %s AND id < %d AND reverted = 0 ORDER BY id DESC LIMIT 1', $page_id, $meta_key, $before_id ), ARRAY_A );
+	}
+
+	/* ---- AI meter -------------------------------------------------------- */
+
+	public static function ai_record( $args ) {
+		global $wpdb;
+		$wpdb->insert(
+			self::table( 'ai' ),
+			array(
+				'created'     => current_time( 'mysql', true ),
+				'page_id'     => (int) $args['page_id'],
+				'kind'        => $args['kind'],
+				'model'       => $args['model'],
+				'fingerprint' => $args['fingerprint'],
+				'tokens_in'   => (int) $args['tokens_in'],
+				'tokens_out'  => (int) $args['tokens_out'],
+				'cost'        => (float) $args['cost'],
+				'status'      => $args['status'],
+				'note'        => (string) ( $args['note'] ?? '' ),
+			)
+		);
+	}
+
+	/**
+	 * Already tried with the same facts? Errors (network, key, budget) may be
+	 * retried after six hours; a rejected or used answer is never re-bought.
+	 */
+	public static function ai_tried( $page_id, $kind, $fingerprint ) {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT status, created FROM ' . self::table( 'ai' ) . ' WHERE page_id = %d AND kind = %s AND fingerprint = %s', $page_id, $kind, $fingerprint ), ARRAY_A );
+		foreach ( $rows as $row ) {
+			if ( 'error' !== $row['status'] || time() - strtotime( $row['created'] . ' UTC' ) < 6 * HOUR_IN_SECONDS ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static function ai_rows( $limit = 200 ) {
+		global $wpdb;
+		return (array) $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . self::table( 'ai' ) . ' ORDER BY id DESC LIMIT %d', $limit ), ARRAY_A );
+	}
+
+	public static function ai_totals( $since ) {
+		global $wpdb;
+		return (array) $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) calls, COALESCE(SUM(tokens_in),0) tin, COALESCE(SUM(tokens_out),0) tout, COALESCE(SUM(cost),0) cost, SUM(status=\'applied\') applied, SUM(status=\'proposed\') proposed, SUM(status=\'rejected\') rejected, SUM(status=\'error\') errors FROM ' . self::table( 'ai' ) . ' WHERE created >= %s', $since ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 	}
 }

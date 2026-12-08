@@ -196,6 +196,7 @@ class SEOAP_Admin {
 			'issues'   => 'ایرادها',
 			'review'   => 'منتظر تأیید (' . number_format_i18n( count( SEOAP_DB::reviews( 'open' ) ) ) . ')',
 			'log'      => 'تغییرات خودکار',
+			'ai'       => 'هوش مصنوعی',
 			'settings' => 'تنظیمات',
 		);
 		echo '<div class="wrap seoap"><h1>سئوی خودکار</h1>';
@@ -228,6 +229,7 @@ class SEOAP_Admin {
 			<div class="seoap-card"><span>پیشنهاد</span><b><?php echo esc_html( number_format_i18n( $cov['fails']['notice'] ) ); ?></b><small>مورد باز</small></div>
 			<a class="seoap-card is-review" href="<?php echo esc_url( self::url( 'review' ) ); ?>"><span>منتظر تأیید شما</span><b><?php echo esc_html( number_format_i18n( $cov['review'] ) ); ?></b><small>کار حساس</small></a>
 			<a class="seoap-card is-ok" href="<?php echo esc_url( self::url( 'log' ) ); ?>"><span>اصلاح خودکار</span><b><?php echo esc_html( number_format_i18n( $live ) ); ?></b><small>قابل برگرداندن</small></a>
+			<a class="seoap-card" href="<?php echo esc_url( self::url( 'ai' ) ); ?>"><span>هوش مصنوعی این ماه</span><b dir="ltr">$<?php echo esc_html( number_format( SEOAP_AI::month_spend(), 2 ) ); ?></b><small><?php echo esc_html( sprintf( 'از بودجهٔ %s دلار · %s', number_format_i18n( (float) SEOAP_Settings::get( 'ai_budget' ), 2 ), self::ai_state() ) ); ?></small></a>
 		</div>
 
 		<p class="seoap-status">
@@ -344,7 +346,7 @@ class SEOAP_Admin {
 	private static function screen_review() {
 		$items = SEOAP_DB::reviews( 'open' );
 		?>
-		<p class="description">کارهایی که اثر بزرگ‌تری دارند (noindex، پیش‌نویس کردن صفحه) بدون تأیید شما انجام نمی‌شوند. هر تأیید از «تغییرات خودکار» برگرداندنی است.</p>
+		<p class="description">کارهایی که اثر بزرگ‌تری دارند (noindex، پیش‌نویس کردن صفحه، جایگزینی متنی که خودتان نوشته‌اید، افزودن متن به صفحه) بدون تأیید شما انجام نمی‌شوند. هر تأیید از «تغییرات خودکار» برگرداندنی است.</p>
 		<table class="widefat striped">
 			<thead><tr><th>صفحه</th><th>پیشنهاد</th><th></th></tr></thead>
 			<tbody>
@@ -360,7 +362,12 @@ class SEOAP_Admin {
 				?>
 				<tr>
 					<td><?php echo self::page_cell( $page ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
-					<td><?php echo esc_html( $item['payload']['summary'] ?? $item['action'] ); ?></td>
+					<td class="seoap-detail">
+						<?php echo nl2br( esc_html( $item['payload']['summary'] ?? $item['action'] ) ); ?>
+						<?php if ( 'ai_body' === $item['action'] && ! empty( $item['payload']['html'] ) ) : ?>
+							<details><summary>متن کامل</summary><div class="seoap-preview"><?php echo wp_kses_post( $item['payload']['html'] ); ?></div></details>
+						<?php endif; ?>
+					</td>
 					<td class="seoap-actions">
 						<a class="button button-primary" href="<?php echo esc_url( self::action_url( 'approve', array( 'id' => $item['id'] ) ) ); ?>">تأیید</a>
 						<a class="button" href="<?php echo esc_url( self::action_url( 'dismiss', array( 'id' => $item['id'] ) ) ); ?>">نه</a>
@@ -376,8 +383,78 @@ class SEOAP_Admin {
 		if ( 0 === strpos( $key, '_wp_attachment_image_alt' ) ) {
 			return 'متن جایگزین تصویر';
 		}
-		$labels = array( '_seoap_title' => 'عنوان سئو', '_seoap_desc' => 'توضیحات متا', '_seoap_noindex' => 'noindex', 'post_status' => 'وضعیت انتشار' );
+		$labels = array( '_seoap_title' => 'عنوان سئو', '_seoap_desc' => 'توضیحات متا', '_seoap_noindex' => 'noindex', 'post_status' => 'وضعیت انتشار', 'post_content' => 'متن افزوده به صفحه' );
 		return $labels[ $key ] ?? $key;
+	}
+
+	private static function source_label( $source ) {
+		$labels = array( 'approved' => 'با تأیید شما', 'ai' => 'هوش مصنوعی، خودکار', 'auto' => 'خودکار' );
+		return $labels[ $source ] ?? $source;
+	}
+
+	/** One-line state of the AI service for the overview card. */
+	private static function ai_state() {
+		if ( ! SEOAP_Settings::get( 'ai_enabled' ) || 'none' === SEOAP_Settings::get( 'ai_provider' ) ) {
+			return 'خاموش';
+		}
+		if ( ! SEOAP_AI::available() ) {
+			return 'کلید API ندارد';
+		}
+		$blocked = get_option( 'seoap_ai_blocked' );
+		if ( 'key' === $blocked ) {
+			return 'کلید API رد شد';
+		}
+		if ( 'budget' === $blocked || SEOAP_AI::budget_left() <= 0 ) {
+			return 'بودجه تمام شد';
+		}
+		return 'فعال';
+	}
+
+	private static function screen_ai() {
+		$month  = SEOAP_DB::ai_totals( gmdate( 'Y-m-01 00:00:00' ) );
+		$all    = SEOAP_DB::ai_totals( '1970-01-01 00:00:00' );
+		$creds  = SEOAP_AI::credentials();
+		$rows   = SEOAP_DB::ai_rows( 200 );
+		$labels = array( 'applied' => 'اعمال شد', 'proposed' => 'به صف تأیید رفت', 'rejected' => 'رد شد (کنترل کیفیت)', 'error' => 'خطا' );
+		$jobs   = SEOAP_Writer::jobs();
+		$avg    = $all['calls'] ? (float) $all['cost'] / (int) $all['calls'] : 0;
+		?>
+		<div class="seoap-cards">
+			<div class="seoap-card"><span>وضعیت</span><b><?php echo esc_html( self::ai_state() ); ?></b><small><?php echo esc_html( ! empty( $creds['shared'] ) ? 'کلید از تنظیمات قالب/افزونهٔ دیگر' : ( '' !== $creds['api_key'] ? 'کلید خود افزونه' : '' ) ); ?></small></div>
+			<div class="seoap-card"><span>هزینهٔ این ماه</span><b dir="ltr">$<?php echo esc_html( number_format( (float) $month['cost'], 3 ) ); ?></b><small><?php echo esc_html( sprintf( '%s درخواست · %s توکن ورودی · %s خروجی', number_format_i18n( (int) $month['calls'] ), number_format_i18n( (int) $month['tin'] ), number_format_i18n( (int) $month['tout'] ) ) ); ?></small></div>
+			<div class="seoap-card"><span>میانگین هر درخواست</span><b dir="ltr">$<?php echo esc_html( number_format( $avg, 4 ) ); ?></b><small>از ابتدا، اندازه‌گیری‌شده</small></div>
+			<div class="seoap-card"><span>کار باقی‌مانده</span><b><?php echo esc_html( number_format_i18n( count( $jobs ) ) ); ?></b><small><?php echo esc_html( $avg ? sprintf( 'حدود %s دلار با میانگین فعلی', number_format( $avg * count( $jobs ) * 1.3, 2 ) ) : 'هزینه پس از اولین درخواست برآورد می‌شود' ); ?></small></div>
+			<div class="seoap-card"><span>امروز</span><b><?php echo esc_html( number_format_i18n( SEOAP_Writer::writes_today() ) ); ?></b><small><?php echo esc_html( sprintf( 'نوشته از سقف روزانهٔ %s', number_format_i18n( (int) SEOAP_Settings::get( 'ai_daily' ) ) ) ); ?></small></div>
+		</div>
+		<p class="description">هوش مصنوعی فقط وقتی به کار می‌افتد که اصلاح بدون هوش مصنوعی ممکن نباشد. فقط اطلاعات خود سایت را می‌گیرد؛ هر پاسخی که عدد ناموجود، عبارت ممنوع، طول نادرست یا متن تکراری داشته باشد رد می‌شود. متنی که خودتان نوشته‌اید هرگز بدون تأیید عوض نمی‌شود.</p>
+		<table class="widefat striped">
+			<thead><tr><th>زمان</th><th>صفحه</th><th>کار</th><th>مدل</th><th>توکن</th><th>هزینه</th><th>نتیجه</th></tr></thead>
+			<tbody>
+			<?php if ( ! $rows ) : ?>
+				<tr><td colspan="7">هنوز درخواستی فرستاده نشده.</td></tr>
+			<?php endif; ?>
+			<?php
+			foreach ( $rows as $r ) :
+				$page = SEOAP_DB::page( (int) $r['page_id'] );
+				$note = (string) $r['note'];
+				$json = json_decode( $note, true );
+				if ( is_array( $json ) ) {
+					$note = isset( $json['body'] ) ? mb_substr( SEOAP_Parser::clean( wp_strip_all_tags( str_replace( '><', '> <', $json['body'] ) ) ), 0, 160 ) . '…' : implode( ' · ', $json );
+				}
+				?>
+				<tr>
+					<td><?php echo esc_html( wp_date( 'Y/m/d H:i', strtotime( $r['created'] . ' UTC' ) ) ); ?></td>
+					<td><?php echo $page ? self::page_cell( $page ) : '—'; // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
+					<td><?php echo esc_html( 'meta' === $r['kind'] ? 'عنوان/توضیح' : 'متن صفحه' ); ?></td>
+					<td dir="ltr"><?php echo esc_html( $r['model'] ); ?></td>
+					<td dir="ltr"><?php echo esc_html( $r['tokens_in'] . ' / ' . $r['tokens_out'] ); ?></td>
+					<td dir="ltr">$<?php echo esc_html( number_format( (float) $r['cost'], 4 ) ); ?></td>
+					<td class="seoap-detail"><b><?php echo esc_html( $labels[ $r['status'] ] ?? $r['status'] ); ?></b><br><small><?php echo esc_html( $note ); ?></small></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
 	}
 
 	private static function screen_log() {
@@ -395,9 +472,13 @@ class SEOAP_Admin {
 				$page = $e['page_id'] ? SEOAP_DB::page( (int) $e['page_id'] ) : null;
 				$old  = maybe_unserialize( $e['old_value'] );
 				$new  = maybe_unserialize( $e['new_value'] );
+				if ( 'post_content' === $e['meta_key'] ) {
+					$old = '';
+					$new = mb_substr( SEOAP_Parser::clean( wp_strip_all_tags( str_replace( '><', '> <', (string) $new ) ) ), 0, 200 ) . '…';
+				}
 				?>
 				<tr class="<?php echo $e['reverted'] ? 'is-reverted' : ''; ?>">
-					<td><?php echo esc_html( wp_date( 'Y/m/d H:i', strtotime( $e['created'] . ' UTC' ) ) ); ?><br><small><?php echo 'approved' === $e['source'] ? 'با تأیید شما' : 'خودکار'; ?></small></td>
+					<td><?php echo esc_html( wp_date( 'Y/m/d H:i', strtotime( $e['created'] . ' UTC' ) ) ); ?><br><small><?php echo esc_html( self::source_label( $e['source'] ) ); ?></small></td>
 					<td>
 						<?php
 						if ( $page ) {
@@ -444,6 +525,31 @@ class SEOAP_Admin {
 				$checkbox( 'compat_breadcrumb', 'حذف BreadcrumbList دومِ ووکامرس وقتی افزونهٔ سئو خودش آن را چاپ می‌کند' );
 				?>
 			</p>
+			<h2>هوش مصنوعی</h2>
+			<?php $creds = SEOAP_AI::credentials(); ?>
+			<p><?php $checkbox( 'ai_enabled', 'نوشتن عنوان، توضیح و متن صفحه‌های کم‌محتوا با هوش مصنوعی' ); ?></p>
+			<table class="form-table">
+				<tr><th>سرویس</th><td><select name="seoap[ai_provider]">
+					<?php foreach ( array( 'avalai' => 'AvalAI (avalai.ir)', 'openai' => 'OpenAI', 'anthropic' => 'Anthropic', 'custom' => 'سازگار با OpenAI (نشانی دلخواه)', 'none' => 'هیچ‌کدام' ) as $val => $label ) : ?>
+						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $s['ai_provider'], $val ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select></td></tr>
+				<tr><th>کلید API</th><td>
+					<input class="regular-text" type="password" name="seoap[ai_key]" value="" autocomplete="new-password" placeholder="<?php echo esc_attr( '' !== $s['ai_key'] ? 'ذخیره شده — برای تغییر، کلید تازه بنویسید' : ( ! empty( $creds['shared'] ) ? 'از کلید قالب استفاده می‌شود' : '' ) ); ?>">
+					<?php if ( '' !== $s['ai_key'] ) : ?><label><input type="checkbox" name="seoap[ai_key_clear]" value="1"> پاک کردن کلید</label><?php endif; ?>
+				</td></tr>
+				<tr><th>نشانی API (فقط «سازگار با OpenAI»)</th><td><input class="regular-text" dir="ltr" type="url" name="seoap[ai_base_url]" value="<?php echo esc_attr( $s['ai_base_url'] ); ?>" placeholder="https://…/v1"></td></tr>
+				<tr><th>مدل عنوان و توضیح</th><td><input class="regular-text" dir="ltr" type="text" name="seoap[ai_model]" value="<?php echo esc_attr( $s['ai_model'] ); ?>"> <span class="description">ارزان و سریع (Haiku)</span></td></tr>
+				<tr><th>مدل متن صفحه</th><td><input class="regular-text" dir="ltr" type="text" name="seoap[ai_model_body]" value="<?php echo esc_attr( $s['ai_model_body'] ); ?>"> <span class="description">دقیق‌تر (Sonnet)</span></td></tr>
+				<tr><th>بودجهٔ ماهانه</th><td><input type="number" min="0" step="0.5" name="seoap[ai_budget]" value="<?php echo esc_attr( $s['ai_budget'] ); ?>"> دلار — با تمام شدنش درخواست‌ها تا ماه بعد متوقف می‌شوند</td></tr>
+				<tr><th>سقف روزانه</th><td><input type="number" min="0" name="seoap[ai_daily]" value="<?php echo esc_attr( $s['ai_daily'] ); ?>"> نوشته در روز — انتشار انبوه و یک‌باره از نظر گوگل نشانهٔ محتوای انبوه است</td></tr>
+				<tr><th>متن صفحه‌های کم‌محتوا</th><td><select name="seoap[ai_body_mode]">
+					<?php foreach ( array( 'empty' => 'محصولِ بی‌متن خودکار؛ بقیه با تأیید شما', 'review' => 'همه با تأیید شما', 'auto' => 'همه خودکار' ) as $val => $label ) : ?>
+						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $s['ai_body_mode'], $val ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select> <span class="description">متن همیشه بعد از متن فعلی اضافه می‌شود و برگرداندنی است.</span></td></tr>
+				<tr><th>معرفی سایت برای هوش مصنوعی</th><td><textarea class="large-text" rows="2" name="seoap[ai_brief]" placeholder="<?php echo esc_attr( SEOAP_Writer::site_brief() ); ?>"><?php echo esc_textarea( $s['ai_brief'] ); ?></textarea><p class="description">یکی دو جمله: سایت چه می‌فروشد یا درباره چیست، و چه ادعایی نباید بشود.</p></td></tr>
+			</table>
 			<h2>الگوی عنوان و توضیحات آرشیوها</h2>
 			<p class="description">جای‌نگهدارها: {name} نام، {site} نام سایت، {count} تعداد، {examples} چند نمونه از موارد، {tax} نوع (برچسب، برند…)، {parent} والد. متن داخل [ ] فقط وقتی نمایش داده می‌شود که موارد بیشتر از نمونه‌های نام‌برده باشد.</p>
 			<table class="form-table">

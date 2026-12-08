@@ -44,6 +44,10 @@ class SEOAP_SEO_Plugin {
 	 * @param string $field    title|desc.
 	 */
 	public static function own_value( $obj_type, $obj_id, $field ) {
+		return (string) apply_filters( 'seoap_own_value', self::plugin_value( $obj_type, $obj_id, $field ), $obj_type, $obj_id, $field );
+	}
+
+	private static function plugin_value( $obj_type, $obj_id, $field ) {
 		$plugin = self::name();
 
 		if ( 'post' === $obj_type ) {

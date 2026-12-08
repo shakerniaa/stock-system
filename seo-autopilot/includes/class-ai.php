@@ -1,0 +1,189 @@
+<?php
+/**
+ * The one place the plugin talks to a language model.
+ *
+ * - Provider is swappable: AvalAI, OpenAI, Anthropic, or any
+ *   OpenAI-compatible endpoint. Without a key the plugin still audits and
+ *   makes every non-AI fix.
+ * - Every call is metered (tokens and dollars) and stops at the monthly
+ *   budget. The meter is the seoap_ai table, so the dashboard shows the
+ *   real cost, not an estimate.
+ *
+ * A site can hand over credentials it already has (the theme's own AI
+ * settings, for example) with the `seoap_ai_credentials` filter.
+ *
+ * @package SEOAutopilot
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class SEOAP_AI {
+
+	/** Dollars per million tokens [input, output]. Unknown models cost as much as Sonnet (the safe side). */
+	public static function prices() {
+		return apply_filters(
+			'seoap_ai_prices',
+			array(
+				'claude-haiku-5-5'  => array( 0.10, 0.50 ),
+				'claude-sonnet-5-5' => array( 2.00, 10.00 ),
+				'claude-opus-5-5'   => array( 4.00, 20.00 ),
+				'gpt-4o-mini'       => array( 0.15, 0.60 ),
+				'*'                 => array( 2.00, 10.00 ),
+			)
+		);
+	}
+
+	public static function credentials() {
+		$s     = SEOAP_Settings::all();
+		$creds = array(
+			'provider' => $s['ai_provider'],
+			'api_key'  => $s['ai_key'],
+			'base_url' => $s['ai_base_url'],
+		);
+		if ( '' === $creds['api_key'] ) {
+			$other = apply_filters( 'seoap_ai_credentials', null );
+			if ( is_array( $other ) && ! empty( $other['api_key'] ) ) {
+				$creds = array_merge( $creds, array_intersect_key( $other, $creds ) );
+				$creds['shared'] = true;
+			}
+		}
+		return $creds;
+	}
+
+	public static function available() {
+		$c = self::credentials();
+		return 'none' !== $c['provider'] && ( '' !== $c['api_key'] || has_filter( 'seoap_ai_response' ) );
+	}
+
+	public static function cost( $model, $in, $out ) {
+		$prices = self::prices();
+		$p      = $prices[ $model ] ?? $prices['*'];
+		return ( $in * $p[0] + $out * $p[1] ) / 1000000;
+	}
+
+	public static function month_spend() {
+		global $wpdb;
+		$since = gmdate( 'Y-m-01 00:00:00' );
+		return (float) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(cost),0) FROM ' . SEOAP_DB::table( 'ai' ) . ' WHERE created >= %s', $since ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+	}
+
+	public static function budget_left() {
+		return (float) SEOAP_Settings::get( 'ai_budget' ) - self::month_spend();
+	}
+
+	/**
+	 * One request. Returns array( text, tokens_in, tokens_out, cost ) or WP_Error.
+	 */
+	public static function complete( $model, $system, $prompt, $max_tokens = 800 ) {
+		$creds = self::credentials();
+
+		// Rough pre-check so one call can't run past the budget.
+		$estimate = self::cost( $model, (int) ( mb_strlen( $system . $prompt ) / 2.5 ), $max_tokens );
+		if ( self::budget_left() < $estimate ) {
+			update_option( 'seoap_ai_blocked', 'budget', false );
+			return new WP_Error( 'seoap_budget', 'بودجهٔ ماهانهٔ هوش مصنوعی تمام شده.' );
+		}
+
+		// Tests (and sites with their own gateway) can answer here.
+		$pre = apply_filters( 'seoap_ai_response', null, $model, $system, $prompt );
+		if ( null !== $pre ) {
+			return $pre;
+		}
+		if ( '' === $creds['api_key'] ) {
+			return new WP_Error( 'seoap_no_key', 'کلید API هوش مصنوعی تنظیم نشده.' );
+		}
+
+		if ( 'anthropic' === $creds['provider'] ) {
+			$response = wp_remote_post(
+				'https://api.anthropic.com/v1/messages',
+				array(
+					'timeout' => 60,
+					'headers' => array(
+						'x-api-key'         => $creds['api_key'],
+						'anthropic-version' => '2023-06-01',
+						'content-type'      => 'application/json',
+					),
+					'body'    => wp_json_encode(
+						array(
+							'model'      => $model,
+							'max_tokens' => $max_tokens,
+							'system'     => $system,
+							'messages'   => array( array( 'role' => 'user', 'content' => $prompt ) ),
+						)
+					),
+				)
+			);
+		} else {
+			$bases = array(
+				'avalai' => 'https://api.avalai.ir/v1',
+				'openai' => 'https://api.openai.com/v1',
+			);
+			$base     = 'custom' === $creds['provider'] ? untrailingslashit( $creds['base_url'] ) : ( $bases[ $creds['provider'] ] ?? $bases['avalai'] );
+			$response = wp_remote_post(
+				$base . '/chat/completions',
+				array(
+					'timeout' => 60,
+					'headers' => array(
+						'authorization' => 'Bearer ' . $creds['api_key'],
+						'content-type'  => 'application/json',
+					),
+					'body'    => wp_json_encode(
+						array(
+							'model'                 => $model,
+							'max_completion_tokens' => $max_tokens,
+							'messages'              => array(
+								array( 'role' => 'system', 'content' => $system ),
+								array( 'role' => 'user', 'content' => $prompt ),
+							),
+						)
+					),
+				)
+			);
+		}
+
+		if ( is_wp_error( $response ) ) {
+			return $response;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( $code < 200 || $code >= 300 ) {
+			$msg = is_array( $body ) && isset( $body['error']['message'] ) ? $body['error']['message'] : mb_substr( wp_remote_retrieve_body( $response ), 0, 300 );
+			if ( in_array( $code, array( 401, 403 ), true ) ) {
+				update_option( 'seoap_ai_blocked', 'key', false );
+				update_option( 'seoap_ai_blocked_at', time(), false );
+			}
+			return new WP_Error( 'seoap_http', sprintf( 'خطای API (%d): %s', $code, $msg ) );
+		}
+		delete_option( 'seoap_ai_blocked' );
+
+		if ( 'anthropic' === $creds['provider'] ) {
+			$text = (string) ( $body['content'][0]['text'] ?? '' );
+			$in   = (int) ( $body['usage']['input_tokens'] ?? 0 );
+			$out  = (int) ( $body['usage']['output_tokens'] ?? 0 );
+		} else {
+			$text = (string) ( $body['choices'][0]['message']['content'] ?? '' );
+			$in   = (int) ( $body['usage']['prompt_tokens'] ?? 0 );
+			$out  = (int) ( $body['usage']['completion_tokens'] ?? 0 );
+		}
+		if ( ! $in && ! $out ) { // Gateway didn't report usage: count conservatively.
+			$in  = (int) ( mb_strlen( $system . $prompt ) / 2.5 );
+			$out = (int) ( mb_strlen( $text ) / 2.5 );
+		}
+		if ( '' === trim( $text ) ) {
+			return new WP_Error( 'seoap_empty', 'پاسخ خالی از هوش مصنوعی.' );
+		}
+		return array( $text, $in, $out, self::cost( $model, $in, $out ) );
+	}
+
+	/** Pulls the first JSON object out of a reply (models sometimes add a fence or a sentence). */
+	public static function json( $text ) {
+		$text = trim( preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $text ) ) );
+		$data = json_decode( $text, true );
+		if ( ! is_array( $data ) && preg_match( '/\{.*\}/su', $text, $m ) ) {
+			$data = json_decode( $m[0], true );
+		}
+		return is_array( $data ) ? $data : null;
+	}
+}

@@ -54,7 +54,7 @@ class SEOAP_Rules {
 			'auto'   => 'خودکار',
 			'review' => 'با تأیید شما',
 			'manual' => 'دستی',
-			'ai'     => 'فاز ۲ (هوش مصنوعی)',
+			'ai'     => 'هوش مصنوعی',
 		);
 		return $labels[ $fix ] ?? $fix;
 	}

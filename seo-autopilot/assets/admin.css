@@ -24,3 +24,5 @@
 tr.is-exempt,tr.is-reverted{opacity:.6}
 .seoap-actions{white-space:nowrap}
 .seoap-how{color:#2271b1}
+.seoap-preview{max-height:320px;overflow:auto;background:#fff;border:1px solid #dcdcde;padding:4px 12px;margin-top:6px}
+.seoap-preview h2,.seoap-preview h3{font-size:14px}

@@ -4,6 +4,7 @@
 	if ( ! button ) {
 		return;
 	}
+	var wrote = 0;
 	function step( total ) {
 		var body = new FormData();
 		body.append( 'action', 'seoap_tick' );
@@ -20,8 +21,9 @@
 					return setTimeout( function () { step( total ); }, 5000 );
 				}
 				total += d.checked;
-				out.textContent = total.toLocaleString( 'fa-IR' ) + ' صفحه بررسی شد، ' + d.remaining.toLocaleString( 'fa-IR' ) + ' صفحه مانده' + ( d.site_pass ? ' · مقایسهٔ کل سایت و اصلاح خودکار انجام شد' : '' );
-				if ( d.remaining > 0 || d.site_pass ) {
+				wrote += d.written || 0;
+				out.textContent = total.toLocaleString( 'fa-IR' ) + ' صفحه بررسی شد، ' + d.remaining.toLocaleString( 'fa-IR' ) + ' صفحه مانده' + ( d.site_pass ? ' · مقایسهٔ کل سایت و اصلاح خودکار انجام شد' : '' ) + ( wrote ? ' · ' + wrote.toLocaleString( 'fa-IR' ) + ' صفحه با هوش مصنوعی نوشته شد' : '' );
+				if ( d.remaining > 0 || d.site_pass || d.written ) {
 					return step( total );
 				}
 				out.textContent += ' · تمام شد.';

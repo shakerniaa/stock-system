@@ -28,6 +28,17 @@ class SEOAP_Settings {
 				'page'    => 150,
 				'product' => 150,
 			),
+			// Phase 2: language model.
+			'ai_enabled'         => 1,
+			'ai_provider'        => 'avalai', // avalai | openai | anthropic | custom | none
+			'ai_key'             => '',
+			'ai_base_url'        => '',
+			'ai_model'           => 'claude-haiku-5-5',  // Titles and descriptions: short, many.
+			'ai_model_body'      => 'claude-sonnet-5-5', // Body text: fewer, needs more care.
+			'ai_budget'          => 3,    // Dollars per calendar month; calls stop when it's spent.
+			'ai_daily'           => 20,   // Most AI writes per day (Google's scaled-content policy).
+			'ai_body_mode'       => 'empty', // review | empty (auto only for products with no text of their own) | auto
+			'ai_brief'           => '',   // One or two sentences about the site; the tagline when empty.
 			'tpl_shop_term_title'  => '{name} | قیمت و خرید – {site}',
 			'tpl_shop_term_desc'   => '{name} در {site}: [{count} مدل، از جمله ]{examples}؛ با قیمت به‌روز و مشخصات فنی کامل.',
 			'tpl_blog_term_title'  => '{name} – مقاله‌ها و راهنماها | {site}',
@@ -50,12 +61,25 @@ class SEOAP_Settings {
 	public static function save( $input ) {
 		$defaults = self::defaults();
 		$clean    = array();
-		foreach ( array( 'auto_meta', 'auto_alt', 'compat_breadcrumb' ) as $flag ) {
+		foreach ( array( 'auto_meta', 'auto_alt', 'compat_breadcrumb', 'ai_enabled' ) as $flag ) {
 			$clean[ $flag ] = empty( $input[ $flag ] ) ? 0 : 1;
 		}
 		foreach ( array( 'batch_seconds', 'recheck_hours', 'slow_seconds' ) as $num ) {
 			$clean[ $num ] = max( 1, (int) ( $input[ $num ] ?? $defaults[ $num ] ) );
 		}
+		$clean['ai_provider']   = in_array( $input['ai_provider'] ?? '', array( 'avalai', 'openai', 'anthropic', 'custom', 'none' ), true ) ? $input['ai_provider'] : $defaults['ai_provider'];
+		$clean['ai_body_mode']  = in_array( $input['ai_body_mode'] ?? '', array( 'review', 'empty', 'auto' ), true ) ? $input['ai_body_mode'] : $defaults['ai_body_mode'];
+		$clean['ai_key']        = trim( sanitize_text_field( $input['ai_key'] ?? '' ) );
+		if ( '' === $clean['ai_key'] && empty( $input['ai_key_clear'] ) ) {
+			$clean['ai_key'] = (string) self::get( 'ai_key' ); // The field is shown empty; empty means "keep".
+		}
+		$clean['ai_base_url']   = esc_url_raw( $input['ai_base_url'] ?? '' );
+		$clean['ai_model']      = sanitize_text_field( $input['ai_model'] ?? $defaults['ai_model'] );
+		$clean['ai_model_body'] = sanitize_text_field( $input['ai_model_body'] ?? $defaults['ai_model_body'] );
+		$clean['ai_brief']      = sanitize_textarea_field( $input['ai_brief'] ?? '' );
+		$clean['ai_budget']     = max( 0, (float) ( $input['ai_budget'] ?? $defaults['ai_budget'] ) );
+		$clean['ai_daily']      = max( 0, (int) ( $input['ai_daily'] ?? $defaults['ai_daily'] ) );
+		delete_option( 'seoap_ai_blocked' ); // New settings deserve a fresh try.
 		foreach ( $defaults['thin_words'] as $type => $words ) {
 			$clean['thin_words'][ $type ] = max( 0, (int) ( $input['thin_words'][ $type ] ?? $words ) );
 		}

@@ -13,7 +13,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 global $wpdb;
-foreach ( array( 'pages', 'results', 'log', 'review', 'exempt' ) as $table ) {
+foreach ( array( 'pages', 'results', 'log', 'review', 'exempt', 'ai' ) as $table ) {
 	$wpdb->query( 'DROP TABLE IF EXISTS ' . $wpdb->prefix . 'seoap_' . $table ); // phpcs:ignore WordPress.DB
 }
 $wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '\\_seoap\\_%'" ); // phpcs:ignore WordPress.DB

@@ -128,7 +128,7 @@ class SEOAP_Fixer {
 		return true;
 	}
 
-	private static function set_meta( $obj_type, $obj_id, $key, $value ) {
+	public static function set_meta( $obj_type, $obj_id, $key, $value ) {
 		if ( 'term' === $obj_type ) {
 			'' === $value ? delete_term_meta( $obj_id, $key ) : update_term_meta( $obj_id, $key, $value );
 		} else {
@@ -365,6 +365,12 @@ class SEOAP_Fixer {
 			update_term_meta( (int) $page['obj_id'], '_seoap_noindex', 1 );
 			SEOAP_DB::log_change( array( 'page_id' => $page['id'], 'rule_id' => $item['rule_id'], 'obj_type' => 'term', 'obj_id' => $page['obj_id'], 'meta_key' => '_seoap_noindex', 'old_value' => '', 'new_value' => '1', 'source' => 'approved' ) );
 			self::clear_sitemap_cache();
+		} elseif ( 'ai_meta' === $item['action'] ) {
+			foreach ( (array) ( $item['payload']['values'] ?? array() ) as $field => $value ) {
+				SEOAP_Writer::write_meta( $page, $field, $value, 'approved', 'ai_meta' );
+			}
+		} elseif ( 'ai_body' === $item['action'] ) {
+			SEOAP_Writer::write_body( $page, (string) ( $item['payload']['html'] ?? '' ), 'approved' );
 		} elseif ( 'unpublish' === $item['action'] ) {
 			wp_update_post( array( 'ID' => (int) $page['obj_id'], 'post_status' => 'draft' ) );
 			SEOAP_DB::log_change( array( 'page_id' => $page['id'], 'rule_id' => $item['rule_id'], 'obj_type' => 'post', 'obj_id' => $page['obj_id'], 'meta_key' => 'post_status', 'old_value' => 'publish', 'new_value' => 'draft', 'source' => 'approved' ) );
@@ -393,6 +399,21 @@ class SEOAP_Fixer {
 			SEOAP_Inventory::flag_sync();
 		} elseif ( 0 === strpos( $key, '_wp_attachment_image_alt' ) ) {
 			update_post_meta( $id, '_wp_attachment_image_alt', $old );
+		} elseif ( 'post_content' === $key ) {
+			// Take out only the added block, so edits made since then stay.
+			$now  = (string) get_post_field( 'post_content', $id );
+			$back = trim( preg_replace( '/\s*<!-- seoap -->.*?<!-- \/seoap -->/s', '', $now ) );
+			if ( $back !== $now ) {
+				$kses = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+				kses_remove_filters();
+				wp_update_post( array( 'ID' => $id, 'post_content' => wp_slash( $back ) ) );
+				if ( $kses ) {
+					kses_init_filters();
+				}
+			}
+		} elseif ( ( $prev = SEOAP_DB::previous_live_change( (int) $entry['page_id'], $key, (int) $entry['id'] ) ) && '_seoap_noindex' !== $key ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition
+			// An AI text replaced an earlier template fix: go back to that one.
+			self::set_meta( $type, $id, $key, maybe_unserialize( $prev['new_value'] ) );
 		} else {
 			// Our own meta: remove it so the page shows what it showed before.
 			self::set_meta( $type, $id, $key, '' );

@@ -31,9 +31,64 @@ class SEOAP_CLI {
 		do {
 			delete_transient( 'seoap_lock' );
 			$r = SEOAP_Scheduler::run( 30 );
-			WP_CLI::log( sprintf( 'checked %d, remaining %d%s', $r['checked'], $r['remaining'], $r['site_pass'] ? ', site pass + fixes' : '' ) );
-		} while ( ( $r['remaining'] > 0 || $r['site_pass'] ) && ( ! $limit || time() - $start < $limit ) );
+			WP_CLI::log( sprintf( 'checked %d, remaining %d%s%s', $r['checked'], $r['remaining'], $r['site_pass'] ? ', site pass + fixes' : '', ! empty( $r['written'] ) ? ', AI calls ' . $r['written'] : '' ) );
+		} while ( ( $r['remaining'] > 0 || $r['site_pass'] || ! empty( $r['written'] ) ) && ( ! $limit || time() - $start < $limit ) );
 		$this->status( array(), array() );
+	}
+
+	/**
+	 * Runs the AI writer on pages that still fail.
+	 *
+	 * [--limit=<n>]
+	 * : Most model calls. Default 5.
+	 *
+	 * [--dry-run]
+	 * : List the jobs and the size of each prompt; call nothing.
+	 *
+	 * [--force]
+	 * : Ignore the daily cap (the monthly budget still applies).
+	 */
+	public function write( $args, $assoc ) {
+		$jobs = SEOAP_Writer::jobs();
+		if ( isset( $assoc['dry-run'] ) ) {
+			$rows   = array();
+			$system = mb_strlen( SEOAP_Writer::system_prompt() );
+			foreach ( $jobs as $job ) {
+				$facts  = SEOAP_Writer::facts( $job['page'] );
+				$rows[] = array(
+					'page'   => rawurldecode( $job['page']['url'] ),
+					'kind'   => $job['kind'] . ( 'meta' === $job['kind'] ? ':' . implode( '+', array_map( function ( $f, $m ) { return $f . '(' . $m . ')'; }, array_keys( $job['fields'] ), $job['fields'] ) ) : '' ),
+					'chars'  => $system + mb_strlen( $facts ? $facts['text'] : '' ) + 300,
+				);
+			}
+			WP_CLI\Utils\format_items( 'table', $rows, array( 'page', 'kind', 'chars' ) );
+			WP_CLI::log( count( $jobs ) . ' jobs' );
+			return;
+		}
+		$limit = (int) ( $assoc['limit'] ?? 5 );
+		$calls = 0;
+		foreach ( $jobs as $job ) {
+			if ( $calls >= $limit ) {
+				break;
+			}
+			if ( ! isset( $assoc['force'] ) && SEOAP_Writer::writes_today() >= (int) SEOAP_Settings::get( 'ai_daily' ) ) {
+				WP_CLI::warning( 'Daily cap reached (ai_daily). Use --force to go past it.' );
+				break;
+			}
+			$calls += SEOAP_Writer::process( $job );
+		}
+		$this->ai( array(), array() );
+	}
+
+	/** AI calls and cost, this month and in total. */
+	public function ai( $args, $assoc ) {
+		foreach ( array( 'month' => gmdate( 'Y-m-01 00:00:00' ), 'total' => '1970-01-01 00:00:00' ) as $label => $since ) {
+			$t = SEOAP_DB::ai_totals( $since );
+			WP_CLI::log( sprintf( '%s: %d calls, %d in / %d out tokens, $%.4f — applied %d, proposed %d, rejected %d, errors %d', $label, $t['calls'], $t['tin'], $t['tout'], $t['cost'], $t['applied'], $t['proposed'], $t['rejected'], $t['errors'] ) );
+		}
+		foreach ( array_slice( SEOAP_DB::ai_rows( 10 ), 0, 10 ) as $r ) {
+			WP_CLI::log( sprintf( '  #%d page %d %s %s $%.4f %s', $r['id'], $r['page_id'], $r['kind'], $r['status'], $r['cost'], mb_substr( (string) $r['note'], 0, 160 ) ) );
+		}
 	}
 
 	/** Coverage and failures per rule. */

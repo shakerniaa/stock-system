@@ -130,9 +130,19 @@ class SEOAP_Auditor {
 			$remaining = count( self::stale_ids( 100000 ) ); // Fixes mark pages for a re-check.
 		}
 
+		// Phase 2: once every page is checked, spend what's left of the turn
+		// on writing. Each written page is re-checked on the next turn.
+		$written = 0;
+		if ( 0 === $remaining && ! $did_site && microtime( true ) - $start < $budget * 0.5 ) {
+			$written = SEOAP_Writer::run( (int) ( $start + $budget ), 2 );
+			if ( $written ) {
+				$remaining = count( self::stale_ids( 100000 ) );
+			}
+		}
+
 		update_option( 'seoap_last_tick', time(), false );
 
-		return array( 'checked' => $checked, 'remaining' => $remaining, 'site_pass' => $did_site );
+		return array( 'checked' => $checked, 'remaining' => $remaining, 'site_pass' => $did_site, 'written' => $written );
 	}
 
 	/* ---- site-wide pass -------------------------------------------------- */
