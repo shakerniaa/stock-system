@@ -12,7 +12,8 @@
 }
 
 .blog-card__cover {
-	height: 180px;
+	/* The featured picture's own shape (1200×630, the share-image size): the card shows all of it, nothing cut off. */
+	aspect-ratio: 1200 / 630;
 	border-radius: var(--radius-card);
 	background: var(--c-paper-alt);
 	overflow: hidden;
