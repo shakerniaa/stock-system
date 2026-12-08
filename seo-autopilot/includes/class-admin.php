@@ -538,8 +538,8 @@ class SEOAP_Admin {
 				$pending = (array) get_post_meta( $p->ID, SEOAP_Blog::PENDING_META, true );
 				$pending = array_filter( $pending );
 				$state   = array(
-					'publish' => 'منتشرشده، ' . get_the_date( 'j F Y', $p ),
-					'future'  => 'زمان‌بندی‌شده: ' . get_the_date( 'l j F Y، H:i', $p ),
+					'publish' => 'منتشرشده، ' . wp_date( 'j F Y', get_post_timestamp( $p ) ),
+					'future'  => 'زمان‌بندی‌شده: ' . wp_date( 'l j F Y، H:i', get_post_timestamp( $p ) ),
 					'draft'   => 'پیش‌نویس',
 					'pending' => 'منتظر بازبینی',
 				);
