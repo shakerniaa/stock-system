@@ -92,6 +92,14 @@ class SEOAP_CLI {
 	}
 
 	/** Coverage and failures per rule. */
+	/**
+	 * Imports an article package (zip or folder): wp seoap blog <path>
+	 */
+	public function blog( $args ) {
+		list( $ok, $msg ) = SEOAP_Blog::import( $args[0] ?? '' );
+		$ok ? WP_CLI::success( $msg ) : WP_CLI::error( $msg );
+	}
+
 	public function status( $args, $assoc ) {
 		$pages   = SEOAP_DB::pages();
 		$checked = count( array_filter( $pages, function ( $p ) { return null !== $p['last_checked']; } ) );

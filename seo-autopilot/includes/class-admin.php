@@ -100,6 +100,15 @@ class SEOAP_Admin {
 				$message = $msg;
 				$tab     = 'ai';
 				break;
+			case 'blogimport':
+				$tab  = 'blog';
+				$file = $_FILES['package'] ?? null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				if ( ! $file || UPLOAD_ERR_OK !== (int) $file['error'] || ! preg_match( '/\.zip$/i', (string) $file['name'] ) ) {
+					$message = 'یک فایل zip بستهٔ مقاله انتخاب کنید.';
+					break;
+				}
+				list( , $message ) = SEOAP_Blog::import( $file['tmp_name'] );
+				break;
 			case 'recheck':
 				global $wpdb;
 				$wpdb->query( 'UPDATE ' . SEOAP_DB::table( 'pages' ) . ' SET dirty = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
@@ -205,6 +214,7 @@ class SEOAP_Admin {
 			'issues'   => 'ایرادها',
 			'review'   => 'منتظر تأیید (' . number_format_i18n( count( SEOAP_DB::reviews( 'open' ) ) ) . ')',
 			'log'      => 'تغییرات خودکار',
+			'blog'     => 'بلاگ',
 			'ai'       => 'هوش مصنوعی',
 			'settings' => 'تنظیمات',
 		);
@@ -503,6 +513,49 @@ class SEOAP_Admin {
 		<?php
 	}
 
+	private static function screen_blog() {
+		$posts   = SEOAP_Blog::posts();
+		$overdue = SEOAP_Settings::get( 'blog_overdue' );
+		?>
+		<div class="seoap-card">
+			<h2>افزودن مقاله</h2>
+			<p>بستهٔ مقاله (zip با post.json، article.md و عکس‌ها) را بدهید. مقاله با نامک، توضیح متا، کلیدواژه، تصویر شاخص و دسته‌اش ساخته می‌شود و در تاریخ برنامه‌اش منتشر می‌شود.
+			<?php echo 'now' === $overdue ? 'اگر تاریخش گذشته باشد، همان لحظه منتشر می‌شود.' : 'اگر تاریخش گذشته باشد، پیش‌نویس می‌ماند.'; ?>
+			دادن دوبارهٔ همان مقاله، همان نوشته را به‌روز می‌کند.</p>
+			<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="seoap"><input type="hidden" name="do" value="blogimport">
+				<?php wp_nonce_field( 'seoap_blogimport' ); ?>
+				<input type="file" name="package" accept=".zip" required> <button class="button button-primary">افزودن</button>
+			</form>
+		</div>
+		<h2>مقاله‌های واردشده</h2>
+		<?php if ( ! $posts ) : ?>
+			<p>هنوز مقاله‌ای وارد نشده.</p>
+		<?php else : ?>
+			<table class="widefat striped"><thead><tr><th>مقاله</th><th>شناسه</th><th>وضعیت</th><th>لینک‌های منتظر</th></tr></thead><tbody>
+			<?php
+			foreach ( $posts as $p ) :
+				$pending = (array) get_post_meta( $p->ID, SEOAP_Blog::PENDING_META, true );
+				$pending = array_filter( $pending );
+				$state   = array(
+					'publish' => 'منتشرشده، ' . get_the_date( 'j F Y', $p ),
+					'future'  => 'زمان‌بندی‌شده: ' . get_the_date( 'l j F Y، H:i', $p ),
+					'draft'   => 'پیش‌نویس',
+					'pending' => 'منتظر بازبینی',
+				);
+				?>
+				<tr>
+					<td><a href="<?php echo esc_url( get_edit_post_link( $p->ID ) ); ?>"><?php echo esc_html( get_the_title( $p ) ); ?></a> · <a href="<?php echo esc_url( get_permalink( $p ) ); ?>" target="_blank"><?php echo 'publish' === $p->post_status ? 'دیدن' : 'پیش‌نمایش'; ?></a></td>
+					<td dir="ltr"><?php echo esc_html( get_post_meta( $p->ID, SEOAP_Blog::ID_META, true ) ); ?></td>
+					<td><?php echo esc_html( $state[ $p->post_status ] ?? $p->post_status ); ?></td>
+					<td><?php echo $pending ? esc_html( implode( '، ', $pending ) ) . ' <span class="description">(با انتشارشان وصل می‌شوند)</span>' : '—'; ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody></table>
+		<?php endif; ?>
+		<?php
+	}
+
 	private static function screen_log() {
 		$entries = SEOAP_DB::log_entries( 500 );
 		?>
@@ -594,6 +647,11 @@ class SEOAP_Admin {
 						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $s['ai_body_mode'], $val ); ?>><?php echo esc_html( $label ); ?></option>
 					<?php endforeach; ?>
 				</select> <span class="description">متن همیشه بعد از متن فعلی اضافه می‌شود و برگرداندنی است.</span></td></tr>
+				<tr><th>مقاله‌ای که تاریخش گذشته</th><td><select name="seoap[blog_overdue]">
+					<?php foreach ( array( 'now' => 'همان لحظهٔ افزودن منتشر شود', 'draft' => 'پیش‌نویس بماند' ) as $val => $label ) : ?>
+						<option value="<?php echo esc_attr( $val ); ?>" <?php selected( $s['blog_overdue'], $val ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php endforeach; ?>
+				</select></td></tr>
 				<tr><th>معرفی سایت برای هوش مصنوعی</th><td><textarea class="large-text" rows="2" name="seoap[ai_brief]" placeholder="<?php echo esc_attr( SEOAP_Writer::site_brief() ); ?>"><?php echo esc_textarea( $s['ai_brief'] ); ?></textarea><p class="description">یکی دو جمله: سایت چه می‌فروشد یا درباره چیست، و چه ادعایی نباید بشود.</p></td></tr>
 			</table>
 			<h2>الگوی عنوان و توضیحات آرشیوها</h2>

@@ -38,6 +38,7 @@ class SEOAP_Settings {
 			'ai_budget'          => 3,    // Dollars per calendar month; calls stop when it's spent.
 			'ai_daily'           => 20,   // Most AI writes per day (Google's scaled-content policy).
 			'ai_body_mode'       => 'empty', // review | empty (auto only for products with no text of their own) | auto
+			'blog_overdue'       => 'now', // An imported article whose planned date has passed: now (publish) | draft
 			'ai_brief'           => '',   // One or two sentences about the site; the tagline when empty.
 			'tpl_shop_term_title'  => '{name} | قیمت و خرید – {site}',
 			'tpl_shop_term_desc'   => '{name} در {site}: [{count} مدل، از جمله ]{examples}؛ با قیمت به‌روز و مشخصات فنی کامل.',
@@ -69,6 +70,7 @@ class SEOAP_Settings {
 		}
 		$clean['ai_provider']   = in_array( $input['ai_provider'] ?? '', array( 'avalai', 'openai', 'anthropic', 'custom', 'none' ), true ) ? $input['ai_provider'] : $defaults['ai_provider'];
 		$clean['ai_body_mode']  = in_array( $input['ai_body_mode'] ?? '', array( 'review', 'empty', 'auto' ), true ) ? $input['ai_body_mode'] : $defaults['ai_body_mode'];
+		$clean['blog_overdue']  = in_array( $input['blog_overdue'] ?? '', array( 'now', 'draft' ), true ) ? $input['blog_overdue'] : $defaults['blog_overdue'];
 		$clean['ai_key']        = trim( sanitize_text_field( $input['ai_key'] ?? '' ) );
 		if ( '' === $clean['ai_key'] && empty( $input['ai_key_clear'] ) ) {
 			$clean['ai_key'] = (string) self::get( 'ai_key' ); // The field is shown empty; empty means "keep".
