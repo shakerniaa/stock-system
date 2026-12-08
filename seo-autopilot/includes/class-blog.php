@@ -185,6 +185,11 @@ class SEOAP_Blog {
 			set_post_thumbnail( $post_id, $images[ $featured ] );
 		}
 		self::seo_meta( $post_id, (string) ( $meta['meta_description'] ?? '' ), (string) ( $meta['keyword'] ?? '' ) );
+		// The SEO plugin stored its share image (og:image) when the post was saved above, before the new featured
+		// picture was set and the old one deleted: save once more so it reads the post as it is now.
+		kses_remove_filters();
+		wp_update_post( array( 'ID' => $post_id ) );
+		kses_init_filters();
 		if ( 'publish' === $status ) {
 			self::relink_all(); // Its status hook ran before it was marked as ours.
 		}
