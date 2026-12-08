@@ -414,11 +414,13 @@ class SEOAP_Blog {
 
 	private static function figure( $alt, $src, $images ) {
 		if ( isset( $images[ $src ] ) ) {
-			$img = wp_get_attachment_image( $images[ $src ], 'large', false, array( 'alt' => $alt, 'loading' => 'lazy' ) );
+			$img = wp_get_attachment_image( $images[ $src ], 'large', false, array( 'alt' => $alt, 'loading' => 'lazy', 'style' => 'max-width:100%;height:auto' ) );
+			// The width/height attributes give the browser the shape; height:auto keeps it when the theme narrows the
+			// picture (without it the picture keeps its 576px height in a 640px column and looks stretched).
 			return '<figure class="wp-block-image aligncenter seoap-figure">' . $img . '</figure>';
 		}
 		if ( preg_match( '~^https?://~', $src ) ) {
-			return '<figure class="wp-block-image aligncenter"><img src="' . esc_url( $src ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy"></figure>';
+			return '<figure class="wp-block-image aligncenter"><img src="' . esc_url( $src ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" style="max-width:100%;height:auto"></figure>';
 		}
 		return ''; // A placeholder (TODO) or a file the package doesn't carry.
 	}
