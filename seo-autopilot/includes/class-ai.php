@@ -179,23 +179,54 @@ class SEOAP_AI {
 		delete_option( 'seoap_ai_blocked' );
 		self::learn_gap( $model, false );
 
-		if ( 'anthropic' === $creds['provider'] ) {
-			$text = (string) ( $body['content'][0]['text'] ?? '' );
-			$in   = (int) ( $body['usage']['input_tokens'] ?? 0 );
-			$out  = (int) ( $body['usage']['output_tokens'] ?? 0 );
-		} else {
-			$text = (string) ( $body['choices'][0]['message']['content'] ?? '' );
-			$in   = (int) ( $body['usage']['prompt_tokens'] ?? 0 );
-			$out  = (int) ( $body['usage']['completion_tokens'] ?? 0 );
-		}
+		$text = self::reply_text( $body );
+		$in   = (int) ( $body['usage']['prompt_tokens'] ?? $body['usage']['input_tokens'] ?? 0 );
+		$out  = (int) ( $body['usage']['completion_tokens'] ?? $body['usage']['output_tokens'] ?? 0 );
 		if ( ! $in && ! $out ) { // Gateway didn't report usage: count conservatively.
 			$in  = (int) ( mb_strlen( $system . $prompt ) / 2.5 );
 			$out = (int) ( mb_strlen( $text ) / 2.5 );
 		}
 		if ( '' === trim( $text ) ) {
-			return new WP_Error( 'seoap_empty', 'پاسخ خالی از هوش مصنوعی.' );
+			$finish = (string) ( $body['choices'][0]['finish_reason'] ?? $body['stop_reason'] ?? '' );
+			$raw    = mb_substr( preg_replace( '/\s+/', ' ', wp_remote_retrieve_body( $response ) ), 0, 400 );
+			return new WP_Error( 'seoap_empty', 'پاسخ خالی از هوش مصنوعی' . ( '' !== $finish ? ' (' . $finish . ')' : '' ) . ': ' . $raw, array( 'in' => $in, 'out' => $out, 'cost' => self::cost( $model, $in, $out ), 'finish' => $finish ) );
 		}
 		return array( $text, $in, $out, self::cost( $model, $in, $out ) );
+	}
+
+	/**
+	 * The reply text in any of the shapes gateways use: a plain string, an
+	 * array of content parts (OpenAI style), or Anthropic's content blocks.
+	 */
+	public static function reply_text( $body ) {
+		$parts = array();
+		if ( isset( $body['choices'][0]['message'] ) ) {
+			$msg = $body['choices'][0]['message'];
+			$parts[] = $msg['content'] ?? '';
+			if ( empty( $msg['content'] ) && ! empty( $msg['refusal'] ) ) {
+				$parts[] = $msg['refusal'];
+			}
+		} elseif ( isset( $body['choices'][0]['text'] ) ) {
+			$parts[] = $body['choices'][0]['text'];
+		}
+		if ( isset( $body['content'] ) ) {
+			$parts[] = $body['content'];
+		}
+		$out = '';
+		foreach ( $parts as $p ) {
+			if ( is_string( $p ) ) {
+				$out .= $p;
+			} elseif ( is_array( $p ) ) {
+				foreach ( $p as $block ) {
+					if ( is_string( $block ) ) {
+						$out .= $block;
+					} elseif ( is_array( $block ) && isset( $block['text'] ) && 'thinking' !== ( $block['type'] ?? '' ) ) {
+						$out .= is_array( $block['text'] ) ? (string) ( $block['text']['value'] ?? '' ) : (string) $block['text'];
+					}
+				}
+			}
+		}
+		return $out;
 	}
 
 	/** Seconds to keep between two requests to a model (0 = no limit seen). */

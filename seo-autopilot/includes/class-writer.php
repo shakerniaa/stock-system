@@ -182,7 +182,7 @@ class SEOAP_Writer {
 		}
 		$system = self::system_prompt();
 		$prompt = 'meta' === $job['kind'] ? self::meta_prompt( $page, $facts, $wanted ) : self::body_prompt( $page, $facts );
-		$max    = 'meta' === $job['kind'] ? 400 : 2200;
+		$max    = 'meta' === $job['kind'] ? 1500 : 4000; // Room for models that think before answering; only used tokens are billed.
 
 		$tokens_in = 0;
 		$tokens_out = 0;
@@ -203,7 +203,18 @@ class SEOAP_Writer {
 			if ( is_wp_error( $reply ) && 'seoap_pacing' === $reply->get_error_code() ) {
 				return 0; // Not this page's fault: try it on a later turn.
 			}
+			if ( is_wp_error( $reply ) && 'seoap_empty' === $reply->get_error_code() && 0 === $try && 'length' === ( $reply->get_error_data()['finish'] ?? '' ) ) {
+				$extra       = (array) $reply->get_error_data();
+				$tokens_in  += (int) $extra['in'];
+				$tokens_out += (int) $extra['out'];
+				$cost       += (float) $extra['cost'];
+				$reply       = SEOAP_AI::complete( $model, $system, $ask, $max * 2 ); // Ran out of room thinking: once more with double.
+			}
 			if ( is_wp_error( $reply ) ) {
+				$extra       = (array) $reply->get_error_data();
+				$tokens_in  += (int) ( $extra['in'] ?? 0 );
+				$tokens_out += (int) ( $extra['out'] ?? 0 );
+				$cost       += (float) ( $extra['cost'] ?? 0 );
 				SEOAP_DB::ai_record( array( 'page_id' => $page['id'], 'kind' => $job['kind'], 'model' => $model, 'fingerprint' => $fingerprint, 'tokens_in' => $tokens_in, 'tokens_out' => $tokens_out, 'cost' => $cost, 'status' => 'error', 'note' => $reply->get_error_message() ) );
 				return 1;
 			}

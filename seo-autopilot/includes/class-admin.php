@@ -427,12 +427,13 @@ class SEOAP_Admin {
 		$rows   = SEOAP_DB::ai_rows( 200 );
 		$labels = array( 'applied' => 'اعمال شد', 'proposed' => 'به صف تأیید رفت', 'rejected' => 'رد شد (کنترل کیفیت)', 'error' => 'خطا' );
 		$jobs   = SEOAP_Writer::jobs();
-		$avg    = $all['calls'] ? (float) $all['cost'] / (int) $all['calls'] : 0;
+		$paid   = max( 0, (int) $all['calls'] - (int) $all['errors'] );
+		$avg    = $paid ? (float) $all['cost'] / $paid : 0; // Failed requests cost nothing and would drag the average down.
 		?>
 		<div class="seoap-cards">
 			<div class="seoap-card"><span>وضعیت</span><b><?php echo esc_html( self::ai_state() ); ?></b><small><?php echo esc_html( ! empty( $creds['shared'] ) ? 'کلید از تنظیمات قالب/افزونهٔ دیگر' : ( '' !== $creds['api_key'] ? 'کلید خود افزونه' : '' ) ); ?></small></div>
 			<div class="seoap-card"><span>هزینهٔ این ماه</span><b dir="ltr">$<?php echo esc_html( number_format( (float) $month['cost'], 3 ) ); ?></b><small><?php echo esc_html( sprintf( '%s درخواست · %s توکن ورودی · %s خروجی', number_format_i18n( (int) $month['calls'] ), number_format_i18n( (int) $month['tin'] ), number_format_i18n( (int) $month['tout'] ) ) ); ?></small></div>
-			<div class="seoap-card"><span>میانگین هر درخواست</span><b dir="ltr">$<?php echo esc_html( number_format( $avg, 4 ) ); ?></b><small>از ابتدا، اندازه‌گیری‌شده</small></div>
+			<div class="seoap-card"><span>میانگین هر درخواست</span><b dir="ltr">$<?php echo esc_html( number_format( $avg, 5 ) ); ?></b><small>از ابتدا، اندازه‌گیری‌شده (بدون درخواست‌های خطادار)</small></div>
 			<div class="seoap-card"><span>کار باقی‌مانده</span><b><?php echo esc_html( number_format_i18n( count( $jobs ) ) ); ?></b><small><?php echo esc_html( $avg ? sprintf( 'حدود %s دلار با میانگین فعلی', number_format( $avg * count( $jobs ) * 1.3, 2 ) ) : 'هزینه پس از اولین درخواست برآورد می‌شود' ); ?></small></div>
 			<div class="seoap-card"><span>امروز</span><b><?php echo esc_html( number_format_i18n( SEOAP_Writer::writes_today() ) ); ?></b><small><?php echo esc_html( sprintf( 'نوشته از سقف روزانهٔ %s', number_format_i18n( (int) SEOAP_Settings::get( 'ai_daily' ) ) ) ); ?></small></div>
 		</div>
@@ -493,7 +494,7 @@ class SEOAP_Admin {
 					<td><?php echo esc_html( 'meta' === $r['kind'] ? 'عنوان/توضیح' : 'متن صفحه' ); ?></td>
 					<td dir="ltr"><?php echo esc_html( $r['model'] ); ?></td>
 					<td dir="ltr"><?php echo esc_html( $r['tokens_in'] . ' / ' . $r['tokens_out'] ); ?></td>
-					<td dir="ltr">$<?php echo esc_html( number_format( (float) $r['cost'], 4 ) ); ?></td>
+					<td dir="ltr">$<?php echo esc_html( number_format( (float) $r['cost'], 5 ) ); ?></td>
 					<td class="seoap-detail"><b><?php echo esc_html( $labels[ $r['status'] ] ?? $r['status'] ); ?></b><br><small><?php echo esc_html( $note ); ?></small></td>
 				</tr>
 			<?php endforeach; ?>
