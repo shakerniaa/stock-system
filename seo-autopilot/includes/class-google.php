@@ -112,6 +112,10 @@ class SEOAP_Google {
 	 * Returns array( 'this' => [impr, clicks], 'prev' => [impr, clicks], 'to' => Y-m-d ) or WP_Error.
 	 */
 	public static function weeks() {
+		$cached = get_transient( 'seoap_gsc_weeks' );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
 		$end   = gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS );
 		$start = gmdate( 'Y-m-d', strtotime( $end . ' UTC' ) - 13 * DAY_IN_SECONDS );
 		$rows  = self::query( array( 'startDate' => $start, 'endDate' => $end, 'dimensions' => 'date' ) );
@@ -125,6 +129,7 @@ class SEOAP_Google {
 			$out[ $k ][0] += (int) ( $row['impressions'] ?? 0 );
 			$out[ $k ][1] += (int) ( $row['clicks'] ?? 0 );
 		}
+		set_transient( 'seoap_gsc_weeks', $out, 6 * HOUR_IN_SECONDS ); // The data moves once a day.
 		return $out;
 	}
 
