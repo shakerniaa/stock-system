@@ -51,7 +51,7 @@ if ( empty( $links ) ) {
 	return;
 }
 ?>
-<nav class="product-term-links" aria-label="<?php esc_attr_e( 'بیشتر ببینید', 'stocksystem' ); ?>">
+<div class="product-term-links">
 	<span class="product-term-links__title"><?php esc_html_e( 'بیشتر ببینید:', 'stocksystem' ); ?></span>
 	<?php foreach ( $links as $link ) : ?>
 		<a class="archive-header__chip" href="<?php echo esc_url( $link['url'] ); ?>">
@@ -59,4 +59,4 @@ if ( empty( $links ) ) {
 			<span><?php echo esc_html( stocksystem_to_persian_digits( $link['count'] ) ); ?></span>
 		</a>
 	<?php endforeach; ?>
-</nav>
+</div>
