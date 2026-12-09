@@ -406,7 +406,7 @@ class SEOAP_Auditor {
 				continue;
 			}
 			$why = array();
-			if ( is_array( $inlinks ) && 'home' !== $p['subtype'] && empty( $inlinks[ self::url_key( $p['url'] ) ] ) ) {
+			if ( is_array( $inlinks ) && SEOAP_Rules::applies( SEOAP_Rules::get( 'inlinks' ), $p['subtype'] ) && empty( $inlinks[ self::url_key( $p['url'] ) ] ) ) {
 				$why[] = 'هیچ صفحه‌ای به آن لینک نمی‌دهد';
 			}
 			$sm = SEOAP_DB::result( $p['id'], 'sitemap_listed' );
