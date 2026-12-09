@@ -31,9 +31,12 @@ class SEOAP_SEO_Plugin {
 		return $names[ self::name() ];
 	}
 
-	/** True when the plugin can change titles / descriptions on this site. */
+	/**
+	 * True when the plugin can change titles / descriptions on this site:
+	 * through Yoast or Rank Math, or (no SEO plugin) by printing them itself.
+	 */
 	public static function can_write_meta() {
-		return 'none' !== self::name();
+		return 'none' !== self::name() || (bool) apply_filters( 'seoap_can_write_meta', (bool) apply_filters( 'seoap_print_description', true ) );
 	}
 
 	/**

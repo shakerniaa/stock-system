@@ -277,10 +277,11 @@ class SEOAP_Admin {
 			قواعد نسخهٔ <?php echo esc_html( number_format_i18n( SEOAP_Rules::version() ) ); ?> ·
 			آخرین کار: <?php echo esc_html( self::ago( get_option( 'seoap_last_tick' ) ) ); ?> ·
 			آخرین مقایسهٔ کل سایت: <?php echo esc_html( self::ago( get_option( 'seoap_last_site_pass' ) ) ); ?> ·
-			نوبت بعد: <?php echo esc_html( $next ? human_time_diff( $next ) . ' دیگر' : 'زمان‌بندی نشده' ); ?>
+			نوبت بعد: <?php echo esc_html( $next ? human_time_diff( $next ) . ' دیگر' : 'زمان‌بندی نشده' ); ?><br>
+			نسخهٔ <?php echo esc_html( SEOAP_VERSION ); ?> · <?php echo esc_html( SEOAP_Updater::status() ); ?>
 		</p>
 		<?php if ( ! SEOAP_SEO_Plugin::can_write_meta() ) : ?>
-			<div class="notice notice-warning inline"><p>افزونهٔ سئو (Yoast یا Rank Math) پیدا نشد؛ عنوان و توضیحات فقط گزارش می‌شوند و خودکار اصلاح نمی‌شوند.</p></div>
+			<div class="notice notice-warning inline"><p>افزونهٔ سئو (Yoast یا Rank Math) پیدا نشد و قالب چاپ توضیحات را خودش برعهده گرفته؛ عنوان و توضیحات فقط گزارش می‌شوند و خودکار اصلاح نمی‌شوند.</p></div>
 		<?php endif; ?>
 		<p>
 			<button type="button" class="button button-primary" id="seoap-run">بررسی الان</button>
@@ -796,6 +797,7 @@ class SEOAP_Admin {
 				$checkbox( 'auto_meta', 'نوشتن عنوان و توضیحات برای صفحه‌هایی که ندارند یا تکراری است (مقداری که خودتان نوشته‌اید هرگز عوض نمی‌شود)' );
 				$checkbox( 'auto_alt', 'متن جایگزین تصویرهای بی‌alt از روی نام محصول یا نوشته' );
 				$checkbox( 'compat_breadcrumb', 'حذف BreadcrumbList دومِ ووکامرس وقتی افزونهٔ سئو خودش آن را چاپ می‌کند' );
+				$checkbox( 'auto_update', 'نسخه‌های تازه از مرکز (' . ( '' !== SEOAP_Updater::hub() ? SEOAP_Updater::hub() : 'خاموش' ) . ') خودکار نصب شوند؛ اگر به‌روزرسانی سایت را خراب کند، وردپرس آن را برمی‌گرداند' );
 				$checkbox( 'related_articles', 'نمایش «راهنما و مقاله‌های مرتبط» روی دسته، برند و محصول: مقاله‌هایی که در متنشان به آن صفحه لینک داده‌اند' );
 				?>
 			</p>

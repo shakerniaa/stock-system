@@ -170,7 +170,11 @@ function stocksystem_seo_context() {
 	);
 
 	$meta = function ( $type, $id, $key ) {
-		return 'term' === $type ? get_term_meta( $id, '_ss_seo_' . $key, true ) : get_post_meta( $id, '_ss_seo_' . $key, true );
+		$get = 'term' === $type ? 'get_term_meta' : 'get_post_meta';
+		$own = (string) $get( $id, '_ss_seo_' . $key, true );
+		// Without Yoast the theme prints the tags itself; SEO Autopilot's written
+		// title/description fill in where the owner left the field empty.
+		return '' !== $own || ! in_array( $key, array( 'title', 'desc' ), true ) ? $own : (string) $get( $id, '_seoap_' . $key, true );
 	};
 
 	if ( is_singular() ) {

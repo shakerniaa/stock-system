@@ -87,3 +87,9 @@ add_filter(
 	10,
 	4
 );
+
+// Without Yoast the theme prints the description (inc/seo-meta.php, which
+// falls back to the plugin's written value), so the plugin must not print a
+// second one — but it may still write values.
+add_filter( 'seoap_print_description', '__return_false' );
+add_filter( 'seoap_can_write_meta', '__return_true' );

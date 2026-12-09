@@ -36,8 +36,15 @@ class SEOAP_Frontend {
 			add_filter( 'rank_math/frontend/title', array( __CLASS__, 'title' ), 99 );
 			add_filter( 'rank_math/frontend/description', array( __CLASS__, 'desc' ), 99 );
 			add_filter( 'rank_math/frontend/robots', array( __CLASS__, 'rankmath_robots' ), 99 );
+			add_filter( 'rank_math/opengraph/facebook/og_title', array( __CLASS__, 'og_title' ), 99 );
+			add_filter( 'rank_math/opengraph/facebook/og_description', array( __CLASS__, 'og_desc' ), 99 );
+			add_filter( 'rank_math/opengraph/twitter/twitter_title', array( __CLASS__, 'og_title' ), 99 );
+			add_filter( 'rank_math/opengraph/twitter/twitter_description', array( __CLASS__, 'og_desc' ), 99 );
+			add_filter( 'rank_math/sitemap/entry', array( __CLASS__, 'rankmath_sitemap_entry' ), 99, 3 );
 		} else {
+			// No SEO plugin: WordPress prints the title; the description is ours to print.
 			add_filter( 'pre_get_document_title', array( __CLASS__, 'title' ), 99 );
+			add_action( 'wp_head', array( __CLASS__, 'print_desc' ), 2 );
 			add_filter( 'wp_sitemaps_taxonomies_query_args', array( __CLASS__, 'core_sitemap_terms' ) );
 			add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'core_sitemap_posts' ) );
 		}
@@ -150,6 +157,32 @@ class SEOAP_Frontend {
 			$robots['noindex'] = true;
 		}
 		return $robots;
+	}
+
+	/** Rank Math's sitemap: leave out what the last check found noindex or redirecting, and approved noindex terms. */
+	public static function rankmath_sitemap_entry( $url, $type, $object ) {
+		if ( 'post' === $type && isset( $object->ID ) && in_array( (int) $object->ID, self::not_indexable( 'post' ), true ) ) {
+			return '';
+		}
+		if ( 'term' === $type && isset( $object->term_id ) && in_array( (int) $object->term_id, array_merge( self::noindexed_term_ids(), self::not_indexable( 'term' ) ), true ) ) {
+			return '';
+		}
+		return $url;
+	}
+
+	/**
+	 * Without an SEO plugin nothing prints a meta description: print ours
+	 * (written by the fixer or the AI writer). A theme that prints its own
+	 * turns this off with add_filter( 'seoap_print_description', '__return_false' ).
+	 */
+	public static function print_desc() {
+		if ( ! apply_filters( 'seoap_print_description', true ) ) {
+			return;
+		}
+		$desc = self::replacement( 'desc', '' );
+		if ( null !== $desc && '' !== $desc ) {
+			echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
+		}
 	}
 
 	public static function core_sitemap_posts( $args ) {
