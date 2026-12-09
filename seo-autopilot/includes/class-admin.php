@@ -652,7 +652,7 @@ class SEOAP_Admin {
 		};
 		?>
 		<p class="seoap-status">
-			هر <?php echo esc_html( $days[ (int) $s['report_day'] ] ); ?> از ساعت <?php echo esc_html( number_format_i18n( (int) $s['report_hour'] ) ); ?> (با اولین نوبت کار پس‌زمینه).
+			هر <?php echo esc_html( $days[ (int) $s['report_day'] ] ); ?> از ساعت <?php echo esc_html( SEOAP_Report::n( (int) $s['report_hour'] ) ); ?> (با اولین نوبت کار پس‌زمینه).
 			<?php if ( is_array( $sent ) && ! empty( $sent['at'] ) ) : ?>
 				· آخرین ارسال (<?php echo esc_html( 'weekly' === ( $sent['kind'] ?? '' ) ? 'هفتگی' : 'آزمایشی' ); ?>): <?php echo esc_html( self::ago( $sent['at'] ) ); ?> — ایمیل: <?php echo esc_html( $label( $sent['result']['email'] ?? null ) ); ?>، پیامک: <?php echo esc_html( $label( $sent['result']['sms'] ?? null ) ); ?>
 			<?php endif; ?>

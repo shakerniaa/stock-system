@@ -108,8 +108,9 @@ class SEOAP_Report {
 		);
 	}
 
-	private static function n( $v, $dec = 0 ) {
-		return number_format_i18n( $v, $dec );
+	/** Persian digits, ASCII thousands comma (۱,۲۳۴) — the site's convention. */
+	public static function n( $v, $dec = 0 ) {
+		return strtr( number_format( (float) $v, $dec, '.', ',' ), array( '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹', '.' => '٫' ) );
 	}
 
 	private static function page_link_by_id( $page_id ) {
@@ -174,7 +175,7 @@ class SEOAP_Report {
 		// What the plugin did.
 		$h .= $sec( 'کارهای خودکار این هفته' );
 		$h .= '<p>اصلاح خودکار: <b>' . self::n( count( $d['changes'] ) ) . '</b> (همه از تب «تغییرات خودکار» برگرداندنی‌اند).<br>';
-		$h .= 'هوش مصنوعی: ' . self::n( (int) $d['ai_week']['calls'] ) . ' درخواست، ' . esc_html( number_format( (float) $d['ai_week']['cost'], 3 ) ) . ' دلار این هفته؛ این ماه ' . esc_html( number_format( $d['ai_month'], 2 ) ) . ' از بودجهٔ ' . esc_html( number_format( $d['ai_budget'], 2 ) ) . ' دلار.</p>';
+		$h .= 'هوش مصنوعی: ' . self::n( (int) $d['ai_week']['calls'] ) . ' درخواست، ' . esc_html( self::n( (float) $d['ai_week']['cost'], 3 ) ) . ' دلار این هفته؛ این ماه ' . esc_html( self::n( $d['ai_month'], 2 ) ) . ' از بودجهٔ ' . esc_html( self::n( $d['ai_budget'], 2 ) ) . ' دلار.</p>';
 
 		// Blog.
 		$h .= $sec( 'بلاگ' );
