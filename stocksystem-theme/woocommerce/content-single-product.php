@@ -39,6 +39,7 @@ do_action( 'woocommerce_before_single_product' );
 		<?php woocommerce_show_product_images(); ?>
 		<?php get_template_part( 'template-parts/product/test-report', null, array( 'product' => $product ) ); ?>
 		<?php get_template_part( 'template-parts/product/tabs-wrapper', null, array( 'product' => $product ) ); ?>
+		<?php get_template_part( 'template-parts/product/term-links', null, array( 'product' => $product ) ); ?>
 	</div>
 
 	<div class="single-product-layout__buy-col">

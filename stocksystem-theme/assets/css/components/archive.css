@@ -81,6 +81,20 @@
 	color: var(--c-on-dark-2);
 }
 
+/* ---- Product page: links to its series tags and grade ---- */
+.product-term-links {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-8);
+	flex-wrap: wrap;
+	margin-top: var(--sp-16);
+}
+
+.product-term-links__title {
+	font-size: var(--fs-13);
+	color: var(--c-text-3);
+}
+
 /* ---- Active filter chips ---- */
 .active-filters {
 	display: flex;
