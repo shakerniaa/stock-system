@@ -107,6 +107,9 @@ class SEOAP_Auditor {
 		if ( get_option( 'seoap_needs_sync', 1 ) || time() - (int) get_option( 'seoap_last_sync' ) > 6 * HOUR_IN_SECONDS ) {
 			SEOAP_Inventory::sync();
 		}
+		if ( SEOAP_Google::due() ) {
+			SEOAP_Google::sync(); // Once a day; marks the site pass as needed.
+		}
 
 		foreach ( self::stale_ids( 200 ) as $id ) {
 			if ( microtime( true ) - $start > $budget ) {
@@ -178,6 +181,8 @@ class SEOAP_Auditor {
 		self::name_cannibals( $pages );
 		$sitemap = self::sitemap_urls();
 		self::sitemap_consistency( $pages, $sitemap, $site );
+		$inlinks = self::inlinks( $pages );
+		self::in_google( $pages, $inlinks );
 		if ( $site ) {
 			self::robots_txt( $site );
 			self::template_images( $pages, $site );
@@ -339,6 +344,80 @@ class SEOAP_Auditor {
 		}
 		if ( $ok ) {
 			self::record( $site['id'], 'site_sitemap_broken', $broken ? 'fail' : 'pass', implode( '، ', $broken ) );
+		}
+	}
+
+	/**
+	 * Who links to whom, from each page's main content (menus, header,
+	 * footer and sidebars don't count). Returns url_key => number of other
+	 * pages linking to it, or null while some page was checked before the
+	 * parser collected links (the count would be short).
+	 */
+	private static function inlinks( $pages ) {
+		foreach ( $pages as $p ) {
+			if ( 200 === (int) $p['status_code'] && ! isset( $p['data']['links'] ) ) {
+				foreach ( $pages as $q ) {
+					SEOAP_DB::set_result( $q['id'], 'inlinks', 'na', '' );
+				}
+				return null;
+			}
+		}
+		$count = array();
+		foreach ( $pages as $p ) {
+			$self = self::url_key( $p['url'] );
+			foreach ( (array) ( $p['data']['links'] ?? array() ) as $key ) {
+				if ( $key !== $self ) {
+					$count[ $key ] = ( $count[ $key ] ?? 0 ) + 1;
+				}
+			}
+		}
+		foreach ( $pages as $p ) {
+			if ( ! $p['indexable'] || 200 !== (int) $p['status_code'] || ! SEOAP_Rules::applies( SEOAP_Rules::get( 'inlinks' ), $p['subtype'] ) ) {
+				SEOAP_DB::set_result( $p['id'], 'inlinks', 'na', '' );
+				continue;
+			}
+			$n = $count[ self::url_key( $p['url'] ) ] ?? 0;
+			if ( $n ) {
+				self::record( $p['id'], 'inlinks', 'pass', sprintf( '%s صفحه لینک می‌دهند', number_format_i18n( $n ) ) );
+			} else {
+				self::record( $p['id'], 'inlinks', 'fail', 'هیچ صفحه‌ای از متن خود به این صفحه لینک نمی‌دهد (فقط منو، فوتر یا نقشهٔ سایت)' );
+			}
+		}
+		return $count;
+	}
+
+	/** Seen in Google's results in the last 90 days (Search Console through Site Kit). */
+	private static function in_google( $pages, $inlinks ) {
+		$gsc = SEOAP_Google::data();
+		$ok  = SEOAP_Google::available() && $gsc['at'] && ! empty( $gsc['from'] );
+		foreach ( $pages as $p ) {
+			if ( ! $ok || ! $p['indexable'] || 200 !== (int) $p['status_code'] ) {
+				SEOAP_DB::set_result( $p['id'], 'in_google', 'na', '' );
+				continue;
+			}
+			$stats = $gsc['rows'][ self::url_key( $p['url'] ) ] ?? null;
+			if ( $stats && $stats[0] > 0 ) {
+				self::record( $p['id'], 'in_google', 'pass', sprintf( '%s نمایش، %s کلیک، جایگاه میانگین %s', number_format_i18n( $stats[0] ), number_format_i18n( $stats[1] ), number_format_i18n( $stats[2], 1 ) ) );
+				continue;
+			}
+			$age = SEOAP_Google::age_days( $p );
+			if ( $age < 21 ) {
+				SEOAP_DB::set_result( $p['id'], 'in_google', 'na', sprintf( 'تازه است (%s روز)', number_format_i18n( $age ) ) );
+				continue;
+			}
+			$why = array();
+			if ( is_array( $inlinks ) && 'home' !== $p['subtype'] && empty( $inlinks[ self::url_key( $p['url'] ) ] ) ) {
+				$why[] = 'هیچ صفحه‌ای به آن لینک نمی‌دهد';
+			}
+			$sm = SEOAP_DB::result( $p['id'], 'sitemap_listed' );
+			if ( $sm && 'fail' === $sm['status'] ) {
+				$why[] = 'در نقشهٔ سایت نیست';
+			}
+			$thin = SEOAP_DB::result( $p['id'], 'thin_content' );
+			if ( $thin && 'fail' === $thin['status'] ) {
+				$why[] = 'متنش کم است';
+			}
+			self::record( $p['id'], 'in_google', 'fail', sprintf( 'در %s روز گذشته هیچ نمایشی در گوگل نداشته', number_format_i18n( SEOAP_Google::DAYS ) ) . ( $why ? ' — ' . implode( '، ', $why ) : '' ) );
 		}
 	}
 

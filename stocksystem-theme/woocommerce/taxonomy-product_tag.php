@@ -39,6 +39,7 @@ $count = (int) $GLOBALS['wp_query']->found_posts;
 
 <div class="container">
 	<?php get_template_part( 'template-parts/archive/results', null, array( 'show_stock_facets' => false ) ); ?>
+	<?php do_action( 'seoap_related_articles' ); // SEO Autopilot: articles that link to this archive. ?>
 </div>
 
 <?php get_footer( 'shop' ); ?>

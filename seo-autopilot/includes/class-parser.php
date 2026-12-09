@@ -60,6 +60,7 @@ class SEOAP_Parser {
 			'schema_bad'   => 0,
 			'schema_product_offer' => false,
 			'lead'         => '',
+			'links'        => array(),
 		);
 
 		if ( '' === trim( $html ) ) {
@@ -153,6 +154,33 @@ class SEOAP_Parser {
 				'dims' => ( '' !== $w && '' !== $h ),
 				'main' => $in_main,
 			);
+		}
+
+		// Links to this site's own pages from the main content (not menus,
+		// header, footer or sidebars): the site pass counts who links to whom.
+		if ( $main ) {
+			$host  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			$links = array();
+			foreach ( $xp->query( './/a[@href]', $main ) as $a ) {
+				if ( self::inside_chrome( $a, $main ) || 'nofollow' === strtolower( $a->getAttribute( 'rel' ) ) ) {
+					continue;
+				}
+				$href = trim( $a->getAttribute( 'href' ) );
+				if ( '' === $href || '#' === $href[0] || preg_match( '~^(mailto|tel|javascript):~i', $href ) ) {
+					continue;
+				}
+				$url = 0 === strpos( $href, '/' ) && 0 !== strpos( $href, '//' ) ? home_url( $href ) : $href;
+				$h   = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+				$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+				if ( $h !== $host || preg_match( '~/(wp-admin|wp-content|wp-json|feed)(/|$)|\.(jpe?g|png|webp|gif|svg|pdf|zip)$~i', $path ) ) {
+					continue;
+				}
+				$links[ SEOAP_Auditor::url_key( $url ) ] = true;
+				if ( count( $links ) >= 400 ) {
+					break;
+				}
+			}
+			$data['links'] = array_keys( $links );
 		}
 
 		// Visible words of the main content, without menus, scripts and forms.

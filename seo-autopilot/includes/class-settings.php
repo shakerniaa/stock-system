@@ -20,6 +20,7 @@ class SEOAP_Settings {
 			'auto_meta'          => 1, // Write missing / duplicate titles and descriptions from templates.
 			'auto_alt'           => 1, // Fill empty image alt text from the item the image belongs to.
 			'compat_breadcrumb'  => 1, // Drop WooCommerce's second BreadcrumbList when the SEO plugin prints one.
+			'related_articles'   => 1, // Show the articles that link to a category, brand or product on its page.
 			'batch_seconds'      => 20,
 			'recheck_hours'      => 24,
 			'slow_seconds'       => 3,
@@ -62,7 +63,7 @@ class SEOAP_Settings {
 	public static function save( $input ) {
 		$defaults = self::defaults();
 		$clean    = array();
-		foreach ( array( 'auto_meta', 'auto_alt', 'compat_breadcrumb', 'ai_enabled' ) as $flag ) {
+		foreach ( array( 'auto_meta', 'auto_alt', 'compat_breadcrumb', 'related_articles', 'ai_enabled' ) as $flag ) {
 			$clean[ $flag ] = empty( $input[ $flag ] ) ? 0 : 1;
 		}
 		foreach ( array( 'batch_seconds', 'recheck_hours', 'slow_seconds' ) as $num ) {

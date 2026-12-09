@@ -109,6 +109,10 @@ class SEOAP_Admin {
 				}
 				list( , $message ) = SEOAP_Blog::import( $file['tmp_name'] );
 				break;
+			case 'gscsync':
+				list( , $message ) = SEOAP_Google::sync();
+				$tab               = 'google';
+				break;
 			case 'recheck':
 				global $wpdb;
 				$wpdb->query( 'UPDATE ' . SEOAP_DB::table( 'pages' ) . ' SET dirty = 1' ); // phpcs:ignore WordPress.DB.PreparedSQL
@@ -214,6 +218,7 @@ class SEOAP_Admin {
 			'issues'   => 'ایرادها',
 			'review'   => 'منتظر تأیید (' . number_format_i18n( count( SEOAP_DB::reviews( 'open' ) ) ) . ')',
 			'log'      => 'تغییرات خودکار',
+			'google'   => 'گوگل',
 			'blog'     => 'بلاگ',
 			'ai'       => 'هوش مصنوعی',
 			'settings' => 'تنظیمات',
@@ -513,6 +518,115 @@ class SEOAP_Admin {
 		<?php
 	}
 
+	/**
+	 * A Jalali date in the site's time zone, e.g. «۲۰ آذر ۱۴۰۵». Computed
+	 * here, not by wp_date(): date plugins rewrite wp_date() output, and
+	 * some of them turn a future date into a Gregorian month name.
+	 */
+	public static function jdate( $ts, $with_time = false ) {
+		list( $gy, $gm, $gd, $hm ) = explode( ' ', gmdate( 'Y n j H:i', (int) $ts + wp_timezone()->getOffset( new DateTime( '@' . (int) $ts ) ) ) );
+		list( $jy, $jm, $jd )      = self::g2j( (int) $gy, (int) $gm, (int) $gd );
+		$months                    = array( 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند' );
+		$out                       = $jd . ' ' . $months[ $jm - 1 ] . ' ' . $jy . ( $with_time ? '، ساعت ' . $hm : '' );
+		return strtr( $out, array( '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴', '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹' ) );
+	}
+
+	/** Gregorian → Jalali (the usual 33-year-cycle arithmetic). */
+	public static function g2j( $gy, $gm, $gd ) {
+		$g_d_m = array( 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 );
+		$gy2   = $gm > 2 ? $gy + 1 : $gy;
+		$days  = 355666 + 365 * $gy + intdiv( $gy2 + 3, 4 ) - intdiv( $gy2 + 99, 100 ) + intdiv( $gy2 + 399, 400 ) + $gd + $g_d_m[ $gm - 1 ];
+		$jy    = -1595 + 33 * intdiv( $days, 12053 );
+		$days %= 12053;
+		$jy   += 4 * intdiv( $days, 1461 );
+		$days %= 1461;
+		if ( $days > 365 ) {
+			$jy  += intdiv( $days - 1, 365 );
+			$days = ( $days - 1 ) % 365;
+		}
+		if ( $days < 186 ) {
+			return array( $jy, 1 + intdiv( $days, 31 ), 1 + $days % 31 );
+		}
+		return array( $jy, 7 + intdiv( $days - 186, 30 ), 1 + ( $days - 186 ) % 30 );
+	}
+
+	private static function screen_google() {
+		$gsc   = SEOAP_Google::data();
+		$pages = SEOAP_DB::pages( "obj_type <> 'site'" );
+		$res   = array();
+		global $wpdb;
+		foreach ( $wpdb->get_results( 'SELECT page_id, rule_id, status, detail FROM ' . SEOAP_DB::table( 'results' ) . " WHERE rule_id IN ('in_google','inlinks')", ARRAY_A ) as $r ) { // phpcs:ignore WordPress.DB.PreparedSQL
+			$res[ $r['page_id'] ][ $r['rule_id'] ] = $r;
+		}
+		$seen = $unseen = $fresh = array();
+		foreach ( $pages as $p ) {
+			$g = $res[ $p['id'] ]['in_google'] ?? null;
+			if ( ! $g ) {
+				continue;
+			}
+			if ( 'pass' === $g['status'] ) {
+				$seen[] = $p + array( 'stats' => SEOAP_Google::stats( $p['url'] ) );
+			} elseif ( 'fail' === $g['status'] || 'exempt' === $g['status'] ) {
+				$unseen[] = $p + array( 'why' => $g['detail'] );
+			} elseif ( '' !== (string) $g['detail'] ) {
+				$fresh[] = $p + array( 'why' => $g['detail'] );
+			}
+		}
+		usort( $seen, function ( $a, $b ) { return $b['stats'][0] - $a['stats'][0]; } );
+		$orphans = count( array_filter( $res, function ( $r ) { return isset( $r['inlinks'] ) && 'fail' === $r['inlinks']['status']; } ) );
+		?>
+		<p class="seoap-status">
+			<?php if ( ! SEOAP_Google::available() ) : ?>
+				<b>Site Kit یا ماژول Search Console آن فعال نیست؛</b> بدون آن این بخش داده‌ای ندارد.
+			<?php elseif ( $gsc['at'] && ! empty( $gsc['from'] ) ) : ?>
+				دادهٔ Search Console از <?php echo esc_html( self::jdate( strtotime( $gsc['from'] . ' 12:00 UTC' ) ) ); ?> تا <?php echo esc_html( self::jdate( strtotime( $gsc['to'] . ' 12:00 UTC' ) ) ); ?> ·
+				خوانده‌شده <?php echo esc_html( self::ago( $gsc['at'] ) ); ?> · هر روز خودکار به‌روز می‌شود.
+			<?php else : ?>
+				هنوز داده‌ای از Search Console خوانده نشده.
+			<?php endif; ?>
+			<?php if ( '' !== (string) $gsc['error'] ) : ?>
+				<br><span class="seoap-sev is-error">آخرین تلاش ناموفق بود</span> <?php echo esc_html( $gsc['error'] ); ?>
+			<?php endif; ?>
+		</p>
+		<p><a class="button" href="<?php echo esc_url( self::action_url( 'gscsync' ) ); ?>">خواندن الان از گوگل</a></p>
+		<div class="seoap-cards">
+			<div class="seoap-card is-ok"><span>در نتایج گوگل دیده شده</span><b><?php echo esc_html( number_format_i18n( count( $seen ) ) ); ?></b><small>صفحه در ۹۰ روز گذشته</small></div>
+			<a class="seoap-card is-warning" href="<?php echo esc_url( self::url( 'issues', array( 'rule' => 'in_google' ) ) ); ?>"><span>دیده نشده</span><b><?php echo esc_html( number_format_i18n( count( $unseen ) ) ); ?></b><small>صفحهٔ قابل ایندکسِ قدیمی‌تر از سه هفته</small></a>
+			<div class="seoap-card"><span>تازه</span><b><?php echo esc_html( number_format_i18n( count( $fresh ) ) ); ?></b><small>کمتر از سه هفته؛ هنوز سنجیده نمی‌شود</small></div>
+			<a class="seoap-card is-warning" href="<?php echo esc_url( self::url( 'issues', array( 'rule' => 'inlinks' ) ) ); ?>"><span>صفحهٔ یتیم</span><b><?php echo esc_html( number_format_i18n( $orphans ) ); ?></b><small>هیچ صفحه‌ای از متنش به آن لینک نمی‌دهد</small></a>
+		</div>
+		<p class="description">«دیده شده» یعنی صفحه دست‌کم یک بار در نتایج جستجوی گوگل نمایش داده شده، پس حتماً ایندکس است. «دیده نشده» یا ایندکس نشده یا برای هیچ جستجویی بالا نمی‌آید. برای اطمینان، نشانی را در Search Console «بازرسی» کنید.</p>
+
+		<h2>پربازدیدترین صفحه‌ها در گوگل</h2>
+		<?php if ( ! $seen ) : ?>
+			<p>هنوز چیزی نیست.</p>
+		<?php else : ?>
+			<table class="widefat striped"><thead><tr><th>صفحه</th><th>نمایش</th><th>کلیک</th><th>نرخ کلیک</th><th>جایگاه میانگین</th></tr></thead><tbody>
+			<?php foreach ( array_slice( $seen, 0, 30 ) as $p ) : ?>
+				<tr>
+					<td><?php echo self::page_cell( $p ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td>
+					<td><?php echo esc_html( number_format_i18n( $p['stats'][0] ) ); ?></td>
+					<td><?php echo esc_html( number_format_i18n( $p['stats'][1] ) ); ?></td>
+					<td><?php echo esc_html( number_format_i18n( $p['stats'][0] ? 100 * $p['stats'][1] / $p['stats'][0] : 0, 1 ) ); ?>٪</td>
+					<td><?php echo esc_html( number_format_i18n( $p['stats'][2], 1 ) ); ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody></table>
+		<?php endif; ?>
+
+		<h2>صفحه‌هایی که در گوگل دیده نشده‌اند</h2>
+		<?php if ( ! $unseen ) : ?>
+			<p>هیچ.</p>
+		<?php else : ?>
+			<table class="widefat striped"><thead><tr><th>صفحه</th><th>دلیل‌های احتمالی</th></tr></thead><tbody>
+			<?php foreach ( $unseen as $p ) : ?>
+				<tr><td><?php echo self::page_cell( $p ); // phpcs:ignore WordPress.Security.EscapeOutput ?></td><td><?php echo esc_html( $p['why'] ); ?></td></tr>
+			<?php endforeach; ?>
+			</tbody></table>
+		<?php endif; ?>
+		<?php
+	}
+
 	private static function screen_blog() {
 		$posts   = SEOAP_Blog::posts();
 		$overdue = SEOAP_Settings::get( 'blog_overdue' );
@@ -538,8 +652,8 @@ class SEOAP_Admin {
 				$pending = (array) get_post_meta( $p->ID, SEOAP_Blog::PENDING_META, true );
 				$pending = array_filter( $pending );
 				$state   = array(
-					'publish' => 'منتشرشده، ' . wp_date( 'j F Y', get_post_timestamp( $p ) ),
-					'future'  => 'زمان‌بندی‌شده: ' . wp_date( 'j F Y', get_post_timestamp( $p ) ) . '، ساعت ' . wp_date( 'H:i', get_post_timestamp( $p ) ),
+					'publish' => 'منتشرشده، ' . self::jdate( get_post_timestamp( $p ) ),
+					'future'  => 'زمان‌بندی‌شده: ' . self::jdate( get_post_timestamp( $p ), true ),
 					'draft'   => 'پیش‌نویس',
 					'pending' => 'منتظر بازبینی',
 				);
@@ -622,6 +736,7 @@ class SEOAP_Admin {
 				$checkbox( 'auto_meta', 'نوشتن عنوان و توضیحات برای صفحه‌هایی که ندارند یا تکراری است (مقداری که خودتان نوشته‌اید هرگز عوض نمی‌شود)' );
 				$checkbox( 'auto_alt', 'متن جایگزین تصویرهای بی‌alt از روی نام محصول یا نوشته' );
 				$checkbox( 'compat_breadcrumb', 'حذف BreadcrumbList دومِ ووکامرس وقتی افزونهٔ سئو خودش آن را چاپ می‌کند' );
+				$checkbox( 'related_articles', 'نمایش «راهنما و مقاله‌های مرتبط» روی دسته، برند و محصول: مقاله‌هایی که در متنشان به آن صفحه لینک داده‌اند' );
 				?>
 			</p>
 			<h2>هوش مصنوعی</h2>

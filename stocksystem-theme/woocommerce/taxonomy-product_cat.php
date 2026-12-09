@@ -60,6 +60,7 @@ if ( is_wp_error( $chip_terms ) || empty( $chip_terms ) ) {
 
 <div class="container">
 	<?php get_template_part( 'template-parts/archive/results', null, array( 'show_stock_facets' => false ) ); ?>
+	<?php do_action( 'seoap_related_articles' ); // SEO Autopilot: articles that link to this archive. ?>
 
 	<?php if ( $term->description || stocksystem_product_cat_faq_items( $term->term_id ) ) : ?>
 		<div class="archive-seo">
