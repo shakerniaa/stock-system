@@ -56,3 +56,34 @@ add_filter(
 		return $patterns;
 	}
 );
+
+// The weekly SEO report's SMS: the admin numbers from «سرویس پیامک» and the
+// theme's Melipayamak pattern sender.
+add_filter(
+	'seoap_sms_phones',
+	function ( $phones ) {
+		return $phones ? $phones : ( function_exists( 'stocksystem_sms_admin_phones' ) ? stocksystem_sms_admin_phones() : array() );
+	}
+);
+
+add_filter(
+	'seoap_sms_send',
+	function ( $result, $phones, $args, $body_id ) {
+		if ( null !== $result || ! function_exists( 'stocksystem_melipayamak_send_pattern' ) ) {
+			return $result;
+		}
+		if ( ! stocksystem_sms_connected() ) {
+			return new WP_Error( 'sms_off', 'سرویس پیامک سایت وصل نیست (صفحهٔ «سرویس پیامک»).' );
+		}
+		$errors = array();
+		foreach ( (array) $phones as $phone ) {
+			$sent = stocksystem_melipayamak_send_pattern( stocksystem_normalize_phone( $phone ), $args, $body_id );
+			if ( is_wp_error( $sent ) ) {
+				$errors[] = $phone . ': ' . $sent->get_error_message();
+			}
+		}
+		return $errors ? new WP_Error( 'sms_failed', implode( ' · ', $errors ) ) : true;
+	},
+	10,
+	4
+);

@@ -48,10 +48,7 @@ class SEOAP_Google {
 		if ( ! self::available() ) {
 			return array( false, 'Site Kit یا ماژول Search Console آن فعال نیست.' );
 		}
-		$settings = get_option( 'googlesitekit_search-console_settings' );
-		$owner    = (int) ( $settings['ownerID'] ?? 0 );
-		$before   = get_current_user_id();
-		$as       = $before && current_user_can( 'manage_options' ) ? $before : $owner;
+		$as = self::runner();
 		if ( ! $as ) {
 			return self::fail( 'مالک اتصال Site Kit پیدا نشد.' );
 		}
@@ -59,19 +56,9 @@ class SEOAP_Google {
 		$end   = gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS ); // Search Console lags.
 		$start = gmdate( 'Y-m-d', strtotime( $end . ' UTC' ) - ( self::DAYS - 1 ) * DAY_IN_SECONDS );
 
-		wp_set_current_user( $as );
-		$request = new WP_REST_Request( 'GET', self::ROUTE );
-		$request->set_query_params( array( 'startDate' => $start, 'endDate' => $end, 'dimensions' => 'page', 'limit' => 5000 ) );
-		$response = rest_do_request( $request );
-		wp_set_current_user( $before );
-
-		if ( $response->is_error() ) {
-			$err = $response->as_error();
-			return self::fail( 'Site Kit: ' . $err->get_error_message() );
-		}
-		$rows = $response->get_data();
-		if ( ! is_array( $rows ) ) {
-			return self::fail( 'پاسخ Site Kit قابل خواندن نبود.' );
+		$rows = self::query( array( 'startDate' => $start, 'endDate' => $end, 'dimensions' => 'page', 'limit' => 5000 ), $as );
+		if ( is_wp_error( $rows ) ) {
+			return self::fail( $rows->get_error_message() );
 		}
 
 		$out = array();
@@ -91,6 +78,54 @@ class SEOAP_Google {
 		update_option( self::OPTION, array( 'at' => time(), 'from' => $start, 'to' => $end, 'rows' => $out, 'error' => '' ), false );
 		update_option( 'seoap_site_pass_needed', 1, false );
 		return array( true, sprintf( '%s صفحه در %s روز گذشته در نتایج گوگل دیده شده‌اند.', number_format_i18n( count( $out ) ), number_format_i18n( self::DAYS ) ) );
+	}
+
+	/** Who the request runs as: the logged-in admin, else Site Kit's module owner (cron). */
+	private static function runner() {
+		$settings = get_option( 'googlesitekit_search-console_settings' );
+		$me       = get_current_user_id();
+		return $me && current_user_can( 'manage_options' ) ? $me : (int) ( is_array( $settings ) ? ( $settings['ownerID'] ?? 0 ) : 0 );
+	}
+
+	/** One searchanalytics request through Site Kit's REST route, run in-process. */
+	private static function query( $params, $as = 0 ) {
+		$as = $as ? $as : self::runner();
+		if ( ! self::available() || ! $as ) {
+			return new WP_Error( 'seoap_gsc', 'Site Kit یا مالک اتصال آن پیدا نشد.' );
+		}
+		$before = get_current_user_id();
+		wp_set_current_user( $as );
+		$request = new WP_REST_Request( 'GET', self::ROUTE );
+		$request->set_query_params( $params );
+		$response = rest_do_request( $request );
+		wp_set_current_user( $before );
+		if ( $response->is_error() ) {
+			return new WP_Error( 'seoap_gsc', 'Site Kit: ' . $response->as_error()->get_error_message() );
+		}
+		$rows = $response->get_data();
+		return is_array( $rows ) ? $rows : new WP_Error( 'seoap_gsc', 'پاسخ Site Kit قابل خواندن نبود.' );
+	}
+
+	/**
+	 * Whole-site impressions and clicks for each of the last two 7-day
+	 * windows (ending at the newest day Search Console has).
+	 * Returns array( 'this' => [impr, clicks], 'prev' => [impr, clicks], 'to' => Y-m-d ) or WP_Error.
+	 */
+	public static function weeks() {
+		$end   = gmdate( 'Y-m-d', time() - 2 * DAY_IN_SECONDS );
+		$start = gmdate( 'Y-m-d', strtotime( $end . ' UTC' ) - 13 * DAY_IN_SECONDS );
+		$rows  = self::query( array( 'startDate' => $start, 'endDate' => $end, 'dimensions' => 'date' ) );
+		if ( is_wp_error( $rows ) ) {
+			return $rows;
+		}
+		$split = gmdate( 'Y-m-d', strtotime( $end . ' UTC' ) - 6 * DAY_IN_SECONDS );
+		$out   = array( 'this' => array( 0, 0 ), 'prev' => array( 0, 0 ), 'to' => $end );
+		foreach ( $rows as $row ) {
+			$k               = ( $row['keys'][0] ?? '' ) >= $split ? 'this' : 'prev';
+			$out[ $k ][0] += (int) ( $row['impressions'] ?? 0 );
+			$out[ $k ][1] += (int) ( $row['clicks'] ?? 0 );
+		}
+		return $out;
 	}
 
 	private static function fail( $message ) {

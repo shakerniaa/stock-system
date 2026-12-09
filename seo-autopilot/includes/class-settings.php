@@ -20,6 +20,13 @@ class SEOAP_Settings {
 			'auto_meta'          => 1, // Write missing / duplicate titles and descriptions from templates.
 			'auto_alt'           => 1, // Fill empty image alt text from the item the image belongs to.
 			'compat_breadcrumb'  => 1, // Drop WooCommerce's second BreadcrumbList when the SEO plugin prints one.
+			'report_enabled'     => 1,  // The weekly report.
+			'report_day'         => 6,  // PHP 'w': 6 = Saturday (the Iranian week starts).
+			'report_hour'        => 9,  // Site time.
+			'report_email'       => '', // Empty: the site's admin email.
+			'report_sms'         => 0,
+			'report_sms_body'    => '', // Melipayamak pattern code (bodyId).
+			'report_sms_phones'  => '', // Empty: the site's admin numbers (filter seoap_sms_phones).
 			'related_articles'   => 1, // Show the articles that link to a category, brand or product on its page.
 			'batch_seconds'      => 20,
 			'recheck_hours'      => 24,
@@ -93,6 +100,23 @@ class SEOAP_Settings {
 				$clean[ $key ] = sanitize_text_field( wp_unslash( $input[ $key ] ?? $value ) );
 			}
 		}
-		update_option( 'seoap_settings', $clean, false );
+		update_option( 'seoap_settings', array_merge( self::report_fields( self::all() ), $clean ), false );
+	}
+
+	/** The report's own fields (saved from the «گزارش» tab; the main settings form keeps them). */
+	public static function report_fields( $input ) {
+		return array(
+			'report_enabled'    => empty( $input['report_enabled'] ) ? 0 : 1,
+			'report_day'        => min( 6, max( 0, (int) ( $input['report_day'] ?? 6 ) ) ),
+			'report_hour'       => min( 23, max( 0, (int) ( $input['report_hour'] ?? 9 ) ) ),
+			'report_email'      => implode( ',', array_filter( array_map( 'sanitize_email', array_map( 'trim', explode( ',', (string) ( $input['report_email'] ?? '' ) ) ) ) ) ),
+			'report_sms'        => empty( $input['report_sms'] ) ? 0 : 1,
+			'report_sms_body'   => preg_replace( '/\D/', '', (string) ( $input['report_sms_body'] ?? '' ) ),
+			'report_sms_phones' => sanitize_text_field( (string) ( $input['report_sms_phones'] ?? '' ) ),
+		);
+	}
+
+	public static function save_report( $input ) {
+		update_option( 'seoap_settings', array_merge( self::all(), self::report_fields( $input ) ), false );
 	}
 }

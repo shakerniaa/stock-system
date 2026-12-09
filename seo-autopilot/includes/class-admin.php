@@ -109,6 +109,21 @@ class SEOAP_Admin {
 				}
 				list( , $message ) = SEOAP_Blog::import( $file['tmp_name'] );
 				break;
+			case 'reportsave':
+				SEOAP_Settings::save_report( wp_unslash( $_POST['seoap'] ?? array() ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$message = 'تنظیمات گزارش ذخیره شد.';
+				$tab     = 'report';
+				break;
+			case 'reporttest':
+				$r       = SEOAP_Report::send( false );
+				$parts   = array();
+				$parts[] = true === $r['email'] ? 'ایمیل به ' . SEOAP_Report::email_to() . ' فرستاده شد' : 'ایمیل: ' . ( $r['email'] ? $r['email'] : 'نشانی ندارد' );
+				if ( null !== $r['sms'] ) {
+					$parts[] = true === $r['sms'] ? 'پیامک فرستاده شد' : 'پیامک: ' . $r['sms'];
+				}
+				$message = implode( ' · ', $parts ) . '.';
+				$tab     = 'report';
+				break;
 			case 'gscsync':
 				list( , $message ) = SEOAP_Google::sync();
 				$tab               = 'google';
@@ -219,6 +234,7 @@ class SEOAP_Admin {
 			'review'   => 'منتظر تأیید (' . number_format_i18n( count( SEOAP_DB::reviews( 'open' ) ) ) . ')',
 			'log'      => 'تغییرات خودکار',
 			'google'   => 'گوگل',
+			'report'   => 'گزارش هفتگی',
 			'blog'     => 'بلاگ',
 			'ai'       => 'هوش مصنوعی',
 			'settings' => 'تنظیمات',
@@ -624,6 +640,50 @@ class SEOAP_Admin {
 			<?php endforeach; ?>
 			</tbody></table>
 		<?php endif; ?>
+		<?php
+	}
+
+	private static function screen_report() {
+		$s     = SEOAP_Settings::all();
+		$sent  = get_option( SEOAP_Report::SENT );
+		$days  = array( 6 => 'شنبه', 0 => 'یکشنبه', 1 => 'دوشنبه', 2 => 'سه‌شنبه', 3 => 'چهارشنبه', 4 => 'پنجشنبه', 5 => 'جمعه' );
+		$label = function ( $v ) {
+			return true === $v ? 'فرستاده شد' : ( null === $v ? '—' : $v );
+		};
+		?>
+		<p class="seoap-status">
+			هر <?php echo esc_html( $days[ (int) $s['report_day'] ] ); ?> از ساعت <?php echo esc_html( number_format_i18n( (int) $s['report_hour'] ) ); ?> (با اولین نوبت کار پس‌زمینه).
+			<?php if ( is_array( $sent ) && ! empty( $sent['at'] ) ) : ?>
+				· آخرین ارسال (<?php echo esc_html( 'weekly' === ( $sent['kind'] ?? '' ) ? 'هفتگی' : 'آزمایشی' ); ?>): <?php echo esc_html( self::ago( $sent['at'] ) ); ?> — ایمیل: <?php echo esc_html( $label( $sent['result']['email'] ?? null ) ); ?>، پیامک: <?php echo esc_html( $label( $sent['result']['sms'] ?? null ) ); ?>
+			<?php endif; ?>
+		</p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<?php wp_nonce_field( 'seoap_reportsave' ); ?>
+			<input type="hidden" name="action" value="seoap"><input type="hidden" name="do" value="reportsave">
+			<table class="form-table">
+				<tr><th>گزارش هفتگی</th><td><label><input type="checkbox" name="seoap[report_enabled]" value="1" <?php checked( $s['report_enabled'] ); ?>> فرستاده شود</label></td></tr>
+				<tr><th>زمان</th><td><select name="seoap[report_day]">
+					<?php foreach ( $days as $v => $l ) : ?>
+						<option value="<?php echo esc_attr( $v ); ?>" <?php selected( (int) $s['report_day'], $v ); ?>><?php echo esc_html( $l ); ?></option>
+					<?php endforeach; ?>
+				</select> ساعت <input type="number" min="0" max="23" name="seoap[report_hour]" value="<?php echo esc_attr( $s['report_hour'] ); ?>"></td></tr>
+				<tr><th>ایمیل</th><td><input class="regular-text" dir="ltr" type="text" name="seoap[report_email]" value="<?php echo esc_attr( $s['report_email'] ); ?>" placeholder="<?php echo esc_attr( get_option( 'admin_email' ) ); ?>"> <span class="description">خالی: ایمیل مدیر سایت. چند نشانی را با , جدا کنید.</span></td></tr>
+				<tr><th>پیامک</th><td>
+					<label><input type="checkbox" name="seoap[report_sms]" value="1" <?php checked( $s['report_sms'] ); ?>> خلاصهٔ گزارش با پیامک هم فرستاده شود</label><br>
+					کد الگو (bodyId): <input type="text" dir="ltr" inputmode="numeric" name="seoap[report_sms_body]" value="<?php echo esc_attr( $s['report_sms_body'] ); ?>" style="width:110px">
+					شماره‌ها: <input class="regular-text" dir="ltr" type="text" name="seoap[report_sms_phones]" value="<?php echo esc_attr( $s['report_sms_phones'] ); ?>" placeholder="<?php echo esc_attr( implode( ', ', (array) apply_filters( 'seoap_sms_phones', array() ) ) ); ?>">
+					<p class="description">شماره‌ها خالی: همان شماره‌های مدیر در تنظیمات پیامک سایت. اول این الگو را در پنل ملی‌پیامک (ابزار ویژه ← وب‌سرویس خدماتی (الگو)) بسازید و کدش را این‌جا بنویسید:</p>
+					<pre style="background:#fff;border:1px solid #dcdcde;padding:8px;max-width:520px;white-space:pre-wrap"><?php echo esc_html( str_replace( '{site}', get_bloginfo( 'name' ), SEOAP_Report::SMS_PATTERN ) ); ?></pre>
+				</td></tr>
+			</table>
+			<p><button class="button button-primary">ذخیره</button>
+			<a class="button" href="<?php echo esc_url( self::action_url( 'reporttest' ) ); ?>">فرستادن آزمایشی الان</a>
+			<span class="description">ارسال آزمایشی مبنای «ایراد تازه» هفتهٔ بعد را جابه‌جا نمی‌کند.</span></p>
+		</form>
+		<h2>پیش‌نمایش گزارش این هفته</h2>
+		<div style="background:#fff;border:1px solid #dcdcde;border-radius:8px;padding:16px;max-width:700px">
+			<?php echo SEOAP_Report::html( SEOAP_Report::collect() ); // phpcs:ignore WordPress.Security.EscapeOutput -- built with esc_* ?>
+		</div>
 		<?php
 	}
 

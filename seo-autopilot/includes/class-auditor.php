@@ -110,6 +110,10 @@ class SEOAP_Auditor {
 		if ( SEOAP_Google::due() ) {
 			SEOAP_Google::sync(); // Once a day; marks the site pass as needed.
 		}
+		SEOAP_Report::baseline();
+		if ( SEOAP_Report::due() ) {
+			SEOAP_Report::send( true );
+		}
 
 		foreach ( self::stale_ids( 200 ) as $id ) {
 			if ( microtime( true ) - $start > $budget ) {
