@@ -1,6 +1,7 @@
 <?php
 /**
- * Bridge to the «سئوی خودکار» plugin (seo-autopilot/). The plugin knows
+ * Bridge to the «سئوی خودکار» plugin (own repo: github.com/shakerniaa/seo-autopilot,
+ * locally ~/Documents/GitProjects/seo-autopilot). The plugin knows
  * nothing about this theme; these filters tell it what is specific here:
  *  - the AI key already set in «استوک سیستم ← هوش مصنوعی» is reused;
  *  - the theme's own «سئو» box (_ss_seo_title/_ss_seo_desc) counts as
