@@ -147,7 +147,9 @@ class SEOAP_Blog {
 			'post_status'  => $status,
 		);
 		if ( 'future' === $status ) {
-			$post['post_date']     = wp_date( 'Y-m-d H:i:s', $date );
+			// Not wp_date(): date plugins (Persian WooCommerce) rewrite its output into the
+			// Jalali calendar, which stored «1405-09-20» as the post's local date.
+			$post['post_date']     = ( new DateTime( '@' . $date ) )->setTimezone( wp_timezone() )->format( 'Y-m-d H:i:s' );
 			$post['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', $date );
 		} elseif ( ! $existing || 'publish' !== $existing->post_status ) {
 			$post['post_date']     = current_time( 'mysql' );
