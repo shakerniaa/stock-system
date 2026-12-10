@@ -141,6 +141,7 @@ def pros_cons(m):
         cons.append('مانند هر دستگاه کارکرده، ظرفیت باتری نسبت به نو کمتر است؛ وضعیت باتری را پیش از خرید از ما بپرسید')
     if 'HDD' in m.get('ssd', ''):
         cons.append('هارد مکانیکی؛ برای سرعت بیشتر، ارتقا به SSD توصیه می‌شود')
+    pros = list(m.get('extra_pros') or []) + pros
     return pros[:5], cons[:3]
 
 
