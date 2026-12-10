@@ -55,10 +55,14 @@ $in_stock_count = function_exists( 'wc_get_products' )
 				</span>
 			<?php endif; ?>
 		</div>
-		<?php $about_image = stocksystem_opt_image( 'about', 'image', 'large' ); ?>
+		<?php
+		$about_image_id = (int) stocksystem_opt( 'about', 'image' );
+		$about_image    = $about_image_id ? wp_get_attachment_image_src( $about_image_id, 'large' ) : false;
+		?>
 		<?php if ( $about_image ) : ?>
 			<div class="about-hero__media about-hero__media--photo">
-				<img src="<?php echo esc_url( $about_image ); ?>" alt="<?php echo esc_attr( $about['title'] ); ?>">
+				<?php // width/height reserve the space before the photo loads (no layout shift). ?>
+				<img src="<?php echo esc_url( $about_image[0] ); ?>" width="<?php echo (int) $about_image[1]; ?>" height="<?php echo (int) $about_image[2]; ?>" alt="<?php echo esc_attr( $about['title'] ); ?>" decoding="async" fetchpriority="high">
 			</div>
 		<?php else : ?>
 			<div class="about-hero__media" aria-hidden="true">
