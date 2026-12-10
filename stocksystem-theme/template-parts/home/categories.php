@@ -14,6 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $cfg        = stocksystem_home( 'categories' ); // Appearance → «صفحهٔ اصلی».
 $categories = stocksystem_nav_categories();
+// A tile saying «۰ کالا» sends the visitor to an empty page; hide those.
+$categories = array_filter(
+	$categories,
+	function ( $category ) {
+		return isset( $category->count ) ? (int) $category->count > 0 : true;
+	}
+);
 if ( ! empty( $cfg['ids'] ) ) {
 	$wanted     = array_map( 'intval', $cfg['ids'] );
 	$categories = array_filter(
