@@ -104,6 +104,11 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 				$state_name     = is_array( $states ) && isset( $states[ $order->get_billing_state() ] ) ? $states[ $order->get_billing_state() ] : '';
 				$address        = implode( '، ', array_filter( array( $state_name, $order->get_billing_city(), $order->get_billing_address_1() ) ) );
 				?>
+				<?php
+				if ( function_exists( 'stocksystem_render_test_card' ) ) {
+					stocksystem_render_test_card( $order );
+				}
+				?>
 				<div class="order-tracking-result__details">
 					<div class="order-tracking-result__block">
 						<span class="order-confirmation-items__title"><?php esc_html_e( 'نشانی تحویل', 'stocksystem' ); ?></span>

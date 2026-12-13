@@ -272,7 +272,7 @@ add_filter( 'handle_bulk_actions-edit-shop_order', 'stocksystem_thanks_handle_bu
 /** Small line icons (stroke = currentColor). */
 function stocksystem_thanks_icon( $name ) {
 	$paths = array(
-		'return'  => '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+		'return'  => '<path d="M9 3h6v3H9z"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
 		'shield'  => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
 		'phone'   => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
 		'camera'  => '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -399,6 +399,9 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 	<?php if ( function_exists( 'stocksystem_label_url' ) ) : ?>
 		<a href="<?php echo esc_url( stocksystem_label_url( $order_ids ) ); ?>"><?php esc_html_e( 'برچسب ارسال همین سفارش‌ها', 'stocksystem' ); ?></a>
 	<?php endif; ?>
+	<?php if ( 1 === count( $orders ) && function_exists( 'stocksystem_test_sheet' ) && stocksystem_test_sheet( reset( $orders ) ) ) : ?>
+		<a href="<?php echo esc_url( stocksystem_test_sheet_url( reset( $orders ) ) ); ?>"><?php esc_html_e( '📋 برگهٔ تست', 'stocksystem' ); ?></a>
+	<?php endif; ?>
 	<button type="button" onclick="window.print()"><?php esc_html_e( '🖨 چاپ', 'stocksystem' ); ?></button>
 </div>
 
@@ -455,13 +458,13 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 		<div class="promises">
 			<div class="promise">
 				<?php echo stocksystem_thanks_icon( 'return' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
-				<b><?php esc_html_e( '۷ روز فرصت بازگشت', 'stocksystem' ); ?></b>
-				<?php esc_html_e( 'با جعبه، برگهٔ تست و متعلقات کامل', 'stocksystem' ); ?>
+				<b><?php esc_html_e( 'برگهٔ تست ضمیمه است', 'stocksystem' ); ?></b>
+				<?php esc_html_e( 'نتیجهٔ تست در صفحهٔ سفارشتان هم هست', 'stocksystem' ); ?>
 			</div>
 			<div class="promise">
 				<?php echo stocksystem_thanks_icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 				<b><?php echo esc_html( $warranty ); ?></b>
-				<?php esc_html_e( 'برگهٔ تست را نگه دارید', 'stocksystem' ); ?>
+				<?php esc_html_e( 'درخواست از حساب کاربری ← سفارش‌ها', 'stocksystem' ); ?>
 			</div>
 			<div class="promise">
 				<?php echo stocksystem_thanks_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>

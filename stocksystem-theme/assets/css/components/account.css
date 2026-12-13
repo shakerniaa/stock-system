@@ -1652,3 +1652,238 @@ a.account-order__item-name:hover {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* ---------------------------------------------------------------------------
+ * Order page: test result card + after-sale requests
+ * (inc/order-test-sheet.php, inc/after-sale.php)
+ * ------------------------------------------------------------------------ */
+
+.test-card__head,
+.after-sale__request-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--sp-10);
+	flex-wrap: wrap;
+}
+
+.test-card__badge {
+	padding: 2px 12px;
+	border-radius: 999px;
+	background: var(--c-status-success-050);
+	color: var(--c-status-success);
+	font-size: var(--fs-12);
+	font-weight: 700;
+}
+
+.test-card__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-10);
+}
+
+.test-card__facts span {
+	display: flex;
+	flex-direction: column;
+	min-width: 92px;
+	padding: 8px 14px;
+	border-radius: 10px;
+	background: var(--c-teal-025);
+}
+
+.test-card__facts small {
+	font-size: var(--fs-12);
+	color: var(--c-text-3);
+}
+
+.test-card__facts b {
+	font-size: var(--fs-15);
+	color: var(--c-text);
+}
+
+.test-card__checks {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 6px 18px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: var(--fs-13-5);
+	color: var(--c-text-2);
+}
+
+.test-card__checks li {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+}
+
+.test-card__checks li > span {
+	flex: 0 0 auto;
+	display: inline-grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--c-teal-050);
+	color: var(--c-teal-700);
+	font-size: 11px;
+	font-weight: 800;
+}
+
+.test-card__checks li.is-issue > span {
+	background: var(--c-amber-050);
+	color: var(--c-amber-700);
+}
+
+.test-card__checks small {
+	color: var(--c-text-3);
+}
+
+.test-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-10);
+}
+
+.after-sale__notice {
+	padding: 10px 14px;
+	border-radius: 10px;
+}
+
+.after-sale__notice.is-ok {
+	background: var(--c-status-success-050);
+	color: var(--c-status-success);
+}
+
+.after-sale__notice.is-err {
+	background: var(--c-red-050);
+	color: var(--c-red-700);
+}
+
+.after-sale__request {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px 14px;
+	border: var(--border-default) solid var(--c-line);
+	border-radius: 12px;
+}
+
+.after-sale__status {
+	padding: 2px 12px;
+	border-radius: 999px;
+	background: var(--c-amber-050);
+	color: var(--c-amber-700);
+	font-size: var(--fs-12);
+	font-weight: 700;
+}
+
+.after-sale__status.is-closed {
+	background: var(--c-paper-alt);
+	color: var(--c-text-2);
+}
+
+.after-sale__log {
+	margin: 0;
+	padding-inline-start: 18px;
+	font-size: var(--fs-13-5);
+	color: var(--c-text-2);
+	line-height: 1.9;
+}
+
+.after-sale__log time {
+	color: var(--c-text-3);
+	font-size: var(--fs-12);
+}
+
+.after-sale__form-wrap > summary {
+	display: inline-flex;
+	cursor: pointer;
+	list-style: none;
+}
+
+.after-sale__form-wrap > summary::-webkit-details-marker {
+	display: none;
+}
+
+.after-sale__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--sp-14, 14px);
+	margin-top: var(--sp-14, 14px);
+}
+
+.after-sale__form fieldset {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.after-sale__form legend,
+.after-sale__form label[for] {
+	display: block;
+	margin-bottom: 6px;
+	font-size: var(--fs-13-5);
+	font-weight: 700;
+	color: var(--c-text);
+}
+
+.after-sale__choice {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	border: var(--border-default) solid var(--c-line);
+	border-radius: 10px;
+	cursor: pointer;
+}
+
+.after-sale__choice:has(input:checked) {
+	border-color: var(--c-teal-500);
+	background: var(--c-teal-025);
+}
+
+.after-sale__choice span {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.after-sale__choice small {
+	font-size: var(--fs-12);
+	line-height: 1.8;
+	color: var(--c-text-2);
+}
+
+.after-sale__form select,
+.after-sale__form textarea {
+	width: 100%;
+	padding: 10px 12px;
+	border: var(--border-default) solid var(--c-line);
+	border-radius: 10px;
+	font: inherit;
+	background: #fff;
+}
+
+.after-sale__form select:focus-visible,
+.after-sale__form textarea:focus-visible {
+	outline: 2px solid var(--c-teal-500);
+	outline-offset: 1px;
+}
+
+.after-sale__agree {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: var(--fs-13-5);
+	line-height: 1.8;
+	color: var(--c-text-2);
+}
+
+.after-sale__form .btn--primary {
+	align-self: flex-start;
+}

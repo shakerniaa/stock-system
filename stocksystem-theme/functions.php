@@ -74,6 +74,8 @@ require STOCKSYSTEM_DIR . '/inc/shipping-freight-collect.php';
 require STOCKSYSTEM_DIR . '/inc/sms-notifications.php';
 require STOCKSYSTEM_DIR . '/inc/shipping-label.php';
 require STOCKSYSTEM_DIR . '/inc/thank-you-card.php';
+require STOCKSYSTEM_DIR . '/inc/order-test-sheet.php';
+require STOCKSYSTEM_DIR . '/inc/after-sale.php';
 require STOCKSYSTEM_DIR . '/inc/order-admin-emails.php';
 require STOCKSYSTEM_DIR . '/inc/account-endpoints.php';
 require STOCKSYSTEM_DIR . '/inc/wishlist.php';

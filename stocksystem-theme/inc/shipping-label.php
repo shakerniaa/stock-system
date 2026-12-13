@@ -235,11 +235,12 @@ function stocksystem_print_labels() {
 	$sender   = stocksystem_label_sender();
 	$note     = trim( (string) stocksystem_opt( 'payx', 'label_note' ) );
 	$carriers = function_exists( 'stocksystem_carriers' ) ? stocksystem_carriers() : array();
-	// The light lockup (dark wordmark, teal mark, transparent background):
-	// the site logo is the dark-background version, which printed as a
-	// black slab. An uploaded custom logo still wins.
+	// One-colour black lockup on a transparent background: labels go
+	// through a black-and-white printer, where the teal mark came out pale
+	// and the site's dark-background logo printed as a black slab.
+	// An uploaded custom logo still wins.
 	$custom   = function_exists( 'stocksystem_opt_image' ) ? stocksystem_opt_image( 'look', 'logo', 'full' ) : '';
-	$logo     = $custom ? $custom : STOCKSYSTEM_URI . '/assets/images/logo-lockup-light.webp';
+	$logo     = $custom ? $custom : STOCKSYSTEM_URI . '/assets/images/logo-lockup-mono.webp';
 	// Type scales with the paper (A5 is the design size), but never below 0.82 so
 	// a 10×15 thermal label stays readable.
 	$scale    = max( 0.82, $sizes[ $size ][2] / 148 );
@@ -310,6 +311,9 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 	<?php endforeach; ?>
 	<?php if ( function_exists( 'stocksystem_thanks_url' ) ) : ?>
 		<a href="<?php echo esc_url( stocksystem_thanks_url( $order_ids ) ); ?>"><?php esc_html_e( '💌 برگهٔ تشکر داخل بسته', 'stocksystem' ); ?></a>
+	<?php endif; ?>
+	<?php if ( 1 === count( $orders ) && function_exists( 'stocksystem_test_sheet' ) && stocksystem_test_sheet( reset( $orders ) ) ) : ?>
+		<a href="<?php echo esc_url( stocksystem_test_sheet_url( reset( $orders ) ) ); ?>"><?php esc_html_e( '📋 برگهٔ تست', 'stocksystem' ); ?></a>
 	<?php endif; ?>
 	<button type="button" onclick="window.print()"><?php esc_html_e( '🖨 چاپ', 'stocksystem' ); ?></button>
 </div>

@@ -110,6 +110,15 @@ $has_shipping   = $order->has_shipping_address() && $order->get_formatted_shippi
 		</div>
 	</article>
 
+	<?php
+	if ( function_exists( 'stocksystem_render_after_sale_card' ) ) {
+		stocksystem_render_after_sale_card( $order );
+	}
+	if ( function_exists( 'stocksystem_render_test_card' ) ) {
+		stocksystem_render_test_card( $order );
+	}
+	?>
+
 	<div class="account-order-detail__grid">
 		<section class="account-order-detail__card">
 			<span class="account-order-detail__section-title"><?php esc_html_e( 'نشانی تحویل', 'stocksystem' ); ?></span>
