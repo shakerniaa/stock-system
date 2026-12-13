@@ -176,7 +176,14 @@ function stocksystem_render_workflow_box( $post_or_order ) {
 				break;
 
 			case 'with-courier':
-				echo '<p class="ss-flow__todo">' . esc_html__( 'بسته در راه است. وقتی به مشتری رسید بزن (مهلت گارانتی و انصراف از همین روز حساب می‌شود).', 'stocksystem' ) . '</p>';
+				echo '<p class="ss-flow__todo">' . esc_html__( 'بسته در راه است. لازم نیست پیگیری کنی: مشتری خودش در صفحهٔ سفارش «تحویل گرفتم» را می‌زند', 'stocksystem' );
+				$auto = function_exists( 'stocksystem_auto_complete_at' ) ? stocksystem_auto_complete_at( $order ) : 0;
+				if ( $auto ) {
+					echo esc_html( sprintf( /* translators: %s: date */ __( '، وگرنه %s خودکار تکمیل می‌شود.', 'stocksystem' ), stocksystem_jdate( 'j F', $auto ) ) );
+				} else {
+					echo '.';
+				}
+				echo '<br>' . esc_html__( 'اگر خبر داری رسیده، خودت هم می‌توانی بزنی:', 'stocksystem' ) . '</p>';
 				printf( '<a class="button button-primary button-hero" href="%s">%s</a>', esc_url( stocksystem_workflow_url( $order, 'completed' ) ), esc_html__( '✓ مشتری تحویل گرفت', 'stocksystem' ) );
 				echo '<p class="ss-flow__hint">' . esc_html( stocksystem_workflow_sms_hint( 'completed' ) ) . '</p>';
 				break;

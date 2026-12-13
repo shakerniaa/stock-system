@@ -43,6 +43,9 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 		<div class="order-tracking-form-panel">
 			<p><?php esc_html_e( 'بدون ورود به حساب: شمارهٔ سفارش و شمارهٔ موبایل ثبت‌شده کافی است.', 'stocksystem' ); ?></p>
 
+			<?php if ( isset( $_GET['ss_received'] ) && '1' === $_GET['ss_received'] ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+				<p class="order-received__done"><?php esc_html_e( 'ممنون! تحویل سفارش ثبت شد. امیدواریم از دستگاهتان لذت ببرید 🌱', 'stocksystem' ); ?></p>
+			<?php endif; ?>
 			<form method="post">
 				<?php wp_nonce_field( 'stocksystem_track_order', 'stocksystem_track_nonce' ); ?>
 				<label for="track-order-number"><?php esc_html_e( 'شمارهٔ سفارش', 'stocksystem' ); ?></label>

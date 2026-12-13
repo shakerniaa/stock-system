@@ -2143,3 +2143,25 @@ table.shop_table tfoot td {
 .order-payment .receipt-upload--order {
 	margin-top: var(--sp-4);
 }
+
+/* «سفارش را تحویل گرفتم» under the timeline */
+.order-received {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--sp-10) var(--sp-14);
+	margin: var(--sp-12) 0 0;
+}
+.order-received__hint {
+	flex: 1 1 220px;
+	font-size: var(--fs-12);
+	line-height: 1.8;
+	color: var(--c-text-3);
+}
+.order-received__done {
+	margin: 0 0 var(--sp-14);
+	padding: var(--sp-10) var(--sp-14);
+	border-radius: var(--radius-panel);
+	background: var(--c-teal-050);
+	font-weight: 700;
+}

@@ -52,4 +52,5 @@ $steps = stocksystem_order_timeline_steps( $order );
 	<?php if ( '' !== $shipment ) : ?>
 		<p class="order-timeline__shipment"><?php echo esc_html( $shipment ); ?></p>
 	<?php endif; ?>
+	<?php do_action( 'stocksystem_order_timeline_after', $order ); ?>
 </div>
