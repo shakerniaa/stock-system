@@ -203,16 +203,19 @@ function stocksystem_render_after_sale_card( WC_Order $order ) {
 
 		<?php if ( $open < 0 && $types ) : ?>
 			<p class="account-order-detail__muted">
-				<?php if ( isset( $types['warranty'] ) ) : ?>
+				<?php if ( ! $order->get_date_completed() ) : ?>
+					<?php esc_html_e( 'مهلت گارانتی و انصراف از روز تحویل سفارش به شما حساب می‌شود.', 'stocksystem' ); ?>
+				<?php elseif ( isset( $types['warranty'] ) ) : ?>
 					<?php echo esc_html( sprintf( /* translators: %s: date */ __( 'گارانتی این سفارش تا %s', 'stocksystem' ), stocksystem_jdate( 'j F Y', $limits['warranty'] ) ) ); ?>
 				<?php endif; ?>
-				<?php if ( isset( $types['return'] ) ) : ?>
+				<?php if ( $order->get_date_completed() && isset( $types['return'] ) ) : ?>
 					· <?php echo esc_html( sprintf( /* translators: %s: date */ __( 'مهلت انصراف تا %s', 'stocksystem' ), stocksystem_jdate( 'j F Y', $limits['return'] ) ) ); ?>
 				<?php endif; ?>
 			</p>
 			<details class="after-sale__form-wrap" <?php echo '' !== $result && 'sent' !== $result ? 'open' : ''; ?>>
 				<summary class="btn btn--outline"><?php esc_html_e( 'ثبت درخواست گارانتی یا مرجوعی', 'stocksystem' ); ?></summary>
-				<form class="after-sale__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
+				<form class="after-sale__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data"
+					onsubmit="var w=this.querySelector('[name=type][value=warranty]'),d=this.querySelector('[name=desc]');if(w&&w.checked&&d.value.trim().length<10){alert(<?php echo esc_attr( wp_json_encode( __( 'برای گارانتی، مشکل را دست‌کم در یک جمله توضیح دهید.', 'stocksystem' ) ) ); ?>);d.focus();return false;}this.querySelector('[type=submit]').disabled=true;">
 					<input type="hidden" name="action" value="stocksystem_after_sale">
 					<input type="hidden" name="order_id" value="<?php echo esc_attr( $order->get_id() ); ?>">
 					<?php wp_nonce_field( 'stocksystem_after_sale_' . $order->get_id(), 'after_sale_nonce' ); ?>
@@ -247,7 +250,8 @@ function stocksystem_render_after_sale_card( WC_Order $order ) {
 					</p>
 					<p>
 						<label for="after-sale-files"><?php esc_html_e( 'عکس از مشکل (اختیاری، حداکثر ۳ عکس، هرکدام ۵ مگابایت)', 'stocksystem' ); ?></label>
-						<input type="file" id="after-sale-files" name="files[]" accept="image/*" multiple>
+						<input type="file" id="after-sale-files" name="files[]" accept="image/*" multiple
+							onchange="var f=this.files,bad=f.length>3;for(var i=0;i<f.length;i++){if(f[i].size>5242880){bad=true;}}if(bad){alert(<?php echo esc_attr( wp_json_encode( __( 'حداکثر ۳ عکس، هرکدام تا ۵ مگابایت.', 'stocksystem' ) ) ); ?>);this.value='';}">
 						<small class="account-order-detail__muted"><?php esc_html_e( 'اگر ویدیو دارید، بعد از ثبت درخواست در واتساپ یا تلگرام برایمان بفرستید.', 'stocksystem' ); ?></small>
 					</p>
 					<label class="after-sale__agree">
@@ -272,6 +276,7 @@ function stocksystem_after_sale_error_text( $code ) {
 		'desc'    => __( 'برای گارانتی، مشکل را دست‌کم در یک جمله توضیح دهید.', 'stocksystem' ),
 		'agree'   => __( 'تیک تأیید پایین فرم را بزنید.', 'stocksystem' ),
 		'file'    => __( 'یکی از عکس‌ها ذخیره نشد (فقط تصویر تا ۵ مگابایت). دوباره تلاش کنید.', 'stocksystem' ),
+		'big'     => __( 'حجم عکس‌ها زیاد بود و فرم نرسید. عکس کوچک‌تر یا کمتری انتخاب کنید (هرکدام حداکثر ۵ مگابایت).', 'stocksystem' ),
 	);
 	return $texts[ $code ] ?? __( 'ثبت درخواست انجام نشد. دوباره تلاش کنید.', 'stocksystem' );
 }
@@ -298,6 +303,13 @@ function stocksystem_after_sale_files_from_post() {
 }
 
 function stocksystem_handle_after_sale_submit() {
+	// Photos bigger than the server's post_max_size arrive as an empty POST.
+	if ( empty( $_POST ) ) {
+		$back = wp_get_referer();
+		wp_safe_redirect( add_query_arg( 'after_sale', 'big', $back ? $back : wc_get_account_endpoint_url( 'orders' ) ) . '#after-sale' );
+		exit;
+	}
+
 	$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
 	$order    = $order_id ? wc_get_order( $order_id ) : null;
 
@@ -335,6 +347,12 @@ function stocksystem_handle_after_sale_submit() {
 	foreach ( stocksystem_after_sale_files_from_post() as $n => $file ) {
 		$stored = stocksystem_store_receipt_file( $file, 'after-sale-' . $order->get_id() . '-' . $n );
 		if ( is_wp_error( $stored ) ) {
+			foreach ( $files as $done ) {
+				$path = stocksystem_receipt_path( $done );
+				if ( $path ) {
+					wp_delete_file( $path );
+				}
+			}
 			$back( 'file' );
 		}
 		$files[] = $stored;
@@ -383,6 +401,13 @@ function stocksystem_handle_after_sale_submit() {
 	$back( 'sent' );
 }
 add_action( 'admin_post_stocksystem_after_sale', 'stocksystem_handle_after_sale_submit' );
+
+/** Session ran out while the form was open: back to the login page. */
+function stocksystem_after_sale_logged_out() {
+	wp_safe_redirect( wc_get_page_permalink( 'myaccount' ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_stocksystem_after_sale', 'stocksystem_after_sale_logged_out' );
 
 /* -------------------------------------------------------------------------
  * Staff side

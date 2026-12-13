@@ -470,10 +470,30 @@ function stocksystem_render_shipment_meta_box( $post_or_order ) {
 			<?php endforeach; ?>
 		</select>
 	</p>
-	<?php if ( '' !== $tracking ) : ?>
-		<p><?php esc_html_e( 'کد رهگیری ثبت‌شده:', 'stocksystem' ); ?> <code dir="ltr"><?php echo esc_html( $tracking ); ?></code></p>
-	<?php endif; ?>
-	<p class="description"><?php esc_html_e( 'قبل از «تحویل به پیک/پست» انتخاب کن تا در پیامک ارسال بیاید. کد رهگیری را خود شرکت حمل مستقیم برای مشتری پیامک می‌کند.', 'stocksystem' ); ?></p>
+	<p class="description"><?php esc_html_e( 'شرکت حمل در پیامک «ارسال شد» می‌آید. کد رهگیری را معمولاً خود شرکت حمل برای مشتری پیامک می‌کند.', 'stocksystem' ); ?></p>
+	<details <?php echo '' !== $tracking ? 'open' : ''; ?> style="margin:8px 0">
+		<summary style="cursor:pointer"><?php esc_html_e( 'کد به مشتری نرسید؟ ارسال دستی کد رهگیری', 'stocksystem' ); ?></summary>
+		<p style="margin:8px 0 6px">
+			<label for="ss-tracking"><?php esc_html_e( 'کد رهگیری', 'stocksystem' ); ?></label><br>
+			<input type="text" id="ss-tracking" name="stocksystem_tracking_code" value="<?php echo esc_attr( $tracking ); ?>" dir="ltr" style="width:100%">
+		</p>
+		<?php if ( stocksystem_sms_event_enabled( 'with_courier' ) ) : ?>
+			<?php
+			$send_url = wp_nonce_url( admin_url( 'admin-post.php?action=stocksystem_send_tracking&order=' . $order->get_id() ), 'stocksystem_send_tracking_' . $order->get_id() );
+			$sent_at  = (int) $order->get_meta( '_stocksystem_tracking_sent' );
+			?>
+			<a class="button" style="width:100%;text-align:center" href="<?php echo esc_url( $send_url ); ?>"
+				onclick="var t=document.getElementById('ss-tracking').value.trim(),c=document.getElementById('ss-carrier').value;if(!t){alert(<?php echo esc_attr( wp_json_encode( __( 'کد رهگیری را بنویس.', 'stocksystem' ) ) ); ?>);return false;}if(!confirm(<?php echo esc_attr( wp_json_encode( __( 'پیامک «ارسال شد» با این کد رهگیری برای مشتری فرستاده شود؟', 'stocksystem' ) ) ); ?>)){return false;}this.href+='&code='+encodeURIComponent(t)+'&carrier='+encodeURIComponent(c);"><?php esc_html_e( '📩 ارسال کد رهگیری با پیامک', 'stocksystem' ); ?></a>
+			<?php if ( $sent_at ) : ?>
+				<p class="description" style="margin:6px 0 0"><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'آخرین ارسال دستی: %s', 'stocksystem' ), stocksystem_jdate( 'j F، H:i', $sent_at ) ) ); ?></p>
+			<?php endif; ?>
+		<?php else : ?>
+			<p class="description"><?php esc_html_e( 'پیامک «ارسال شد» در تنظیمات پیامک فعال نیست؛ کد فقط در صفحهٔ سفارش مشتری نمایش داده می‌شود.', 'stocksystem' ); ?></p>
+		<?php endif; ?>
+		<?php if ( isset( $_GET['ss_tracking'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification ?>
+			<p style="margin:6px 0 0;color:<?php echo 'sent' === $_GET['ss_tracking'] ? '#008a20' : '#b32d2e'; // phpcs:ignore WordPress.Security.NonceVerification ?>"><?php echo esc_html( 'sent' === $_GET['ss_tracking'] ? __( 'پیامک در صف ارسال قرار گرفت ✓', 'stocksystem' ) : __( 'ارسال نشد؛ کد رهگیری خالی بود یا پیامک فعال نیست.', 'stocksystem' ) ); // phpcs:ignore WordPress.Security.NonceVerification ?></p>
+		<?php endif; ?>
+	</details>
 	<?php
 	do_action( 'stocksystem_shipment_box_after', $order );
 }
@@ -494,9 +514,50 @@ function stocksystem_save_shipment_meta( $order_id ) {
 
 	$carrier  = isset( $_POST['stocksystem_carrier'] ) ? sanitize_key( wp_unslash( $_POST['stocksystem_carrier'] ) ) : '';
 	$order->update_meta_data( STOCKSYSTEM_CARRIER_META, isset( stocksystem_carriers()[ $carrier ] ) ? $carrier : '' );
+	if ( isset( $_POST['stocksystem_tracking_code'] ) ) {
+		$order->update_meta_data( STOCKSYSTEM_TRACKING_META, sanitize_text_field( stocksystem_to_latin_digits( wp_unslash( $_POST['stocksystem_tracking_code'] ) ) ) );
+	}
 	$order->save_meta_data();
 }
 add_action( 'woocommerce_process_shop_order_meta', 'stocksystem_save_shipment_meta', 30 );
+
+/**
+ * Manual «send the tracking code» for when the carrier's own SMS never
+ * arrived: saves the code (and carrier) and re-sends the «ارسال شد» SMS,
+ * whose last variable is the tracking code. Status is left alone.
+ */
+function stocksystem_send_tracking_code() {
+	$order_id = isset( $_GET['order'] ) ? absint( $_GET['order'] ) : 0;
+	if ( ! current_user_can( 'edit_shop_orders' ) || ! check_admin_referer( 'stocksystem_send_tracking_' . $order_id ) ) {
+		wp_die( esc_html__( 'دسترسی ندارید.', 'stocksystem' ), 403 );
+	}
+	$order = wc_get_order( $order_id );
+	if ( ! $order ) {
+		wp_die( esc_html__( 'سفارش پیدا نشد.', 'stocksystem' ) );
+	}
+
+	$code    = isset( $_GET['code'] ) ? trim( sanitize_text_field( stocksystem_to_latin_digits( wp_unslash( $_GET['code'] ) ) ) ) : '';
+	$carrier = isset( $_GET['carrier'] ) ? sanitize_key( wp_unslash( $_GET['carrier'] ) ) : '';
+	$result  = 'fail';
+
+	if ( '' !== $code && stocksystem_sms_event_enabled( 'with_courier' ) ) {
+		$order->update_meta_data( STOCKSYSTEM_TRACKING_META, $code );
+		if ( isset( stocksystem_carriers()[ $carrier ] ) ) {
+			$order->update_meta_data( STOCKSYSTEM_CARRIER_META, $carrier );
+		}
+		// Clear the once-per-order guard so the SMS goes again.
+		$order->delete_meta_data( '_stocksystem_sms_with_courier' );
+		$order->update_meta_data( '_stocksystem_tracking_sent', time() );
+		$order->save();
+		$order->add_order_note( sprintf( /* translators: %s: tracking code */ __( 'کد رهگیری %s به‌صورت دستی برای مشتری پیامک شد.', 'stocksystem' ), $code ) );
+		stocksystem_sms_queue( 'with_courier', $order->get_id() );
+		$result = 'sent';
+	}
+
+	wp_safe_redirect( add_query_arg( 'ss_tracking', $result, $order->get_edit_order_url() ) . '#stocksystem-shipment' );
+	exit;
+}
+add_action( 'admin_post_stocksystem_send_tracking', 'stocksystem_send_tracking_code' );
 
 /** Carrier + tracking code for the customer's order page, or ''. */
 function stocksystem_order_shipment_line( WC_Order $order ) {
