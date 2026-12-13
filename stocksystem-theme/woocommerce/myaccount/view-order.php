@@ -146,7 +146,11 @@ $has_shipping   = $order->has_shipping_address() && $order->get_formatted_shippi
 			<?php endif; ?>
 			<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( stocksystem_order_shipping_text( $order ) ); ?></span></span>
 			<?php foreach ( $order->get_fees() as $fee ) : ?>
-				<span><span><?php echo esc_html( $fee->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( $fee->get_total() ) ); ?></span></span>
+				<?php if ( (float) $fee->get_total() < 0 ) : ?>
+					<span class="checkout-summary__discount"><span><?php echo esc_html( $fee->get_name() ); ?></span><span>−<?php echo wp_kses_post( wc_price( abs( (float) $fee->get_total() ) ) ); ?></span></span>
+				<?php else : ?>
+					<span><span><?php echo esc_html( $fee->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( $fee->get_total() ) ); ?></span></span>
+				<?php endif; ?>
 			<?php endforeach; ?>
 			<span class="order-tracking-result__total"><span><?php echo $order->is_paid() ? esc_html__( 'پرداخت‌شده', 'stocksystem' ) : esc_html__( 'مبلغ سفارش', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></span></span>
 		</section>

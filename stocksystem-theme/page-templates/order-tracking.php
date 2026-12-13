@@ -24,7 +24,7 @@ $lookup_error = '';
 if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash( $_POST['stocksystem_track_nonce'] ), 'stocksystem_track_order' ) ) {
 	$order_number = sanitize_text_field( wp_unslash( $_POST['order_number'] ?? '' ) );
 	$phone        = stocksystem_normalize_phone( $_POST['phone'] ?? '' );
-	$order_id     = (int) preg_replace( '/\D/', '', $order_number );
+	$order_id     = (int) preg_replace( '/\D/', '', stocksystem_to_latin_digits( $order_number ) );
 
 	$candidate = $order_id ? wc_get_order( $order_id ) : false;
 
@@ -46,10 +46,10 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 			<form method="post">
 				<?php wp_nonce_field( 'stocksystem_track_order', 'stocksystem_track_nonce' ); ?>
 				<label for="track-order-number"><?php esc_html_e( 'شمارهٔ سفارش', 'stocksystem' ); ?></label>
-				<input type="text" id="track-order-number" name="order_number" class="ltr" placeholder="SS-48121" required value="<?php echo esc_attr( wp_unslash( $_POST['order_number'] ?? '' ) ); ?>">
+				<input type="text" id="track-order-number" name="order_number" class="ltr" placeholder="1069" required value="<?php echo esc_attr( wp_unslash( $_POST['order_number'] ?? '' ) ); ?>">
 
 				<label for="track-order-phone"><?php esc_html_e( 'شمارهٔ موبایل', 'stocksystem' ); ?></label>
-				<input type="tel" id="track-order-phone" name="phone" class="ltr" placeholder="09xx xxx xxxx" required pattern="09[0-9]{9}" value="<?php echo esc_attr( wp_unslash( $_POST['phone'] ?? '' ) ); ?>">
+				<input type="tel" id="track-order-phone" name="phone" class="ltr" placeholder="09xx xxx xxxx" required pattern="[0۰][9۹][0-9۰-۹]{9}" value="<?php echo esc_attr( wp_unslash( $_POST['phone'] ?? '' ) ); ?>">
 
 				<button type="submit" class="btn btn--dark btn--block"><?php esc_html_e( 'پیگیری', 'stocksystem' ); ?></button>
 
@@ -122,6 +122,13 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 							<span class="checkout-summary__discount"><span><?php esc_html_e( 'تخفیف', 'stocksystem' ); ?></span><span>−<?php echo wp_kses_post( wc_price( $order->get_total_discount() ) ); ?></span></span>
 						<?php endif; ?>
 						<span><span><?php esc_html_e( 'ارسال', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( stocksystem_order_shipping_text( $order ) ); ?></span></span>
+						<?php foreach ( $order->get_fees() as $fee ) : ?>
+							<?php if ( (float) $fee->get_total() < 0 ) : ?>
+								<span class="checkout-summary__discount"><span><?php echo esc_html( $fee->get_name() ); ?></span><span>−<?php echo wp_kses_post( wc_price( abs( (float) $fee->get_total() ) ) ); ?></span></span>
+							<?php else : ?>
+								<span><span><?php echo esc_html( $fee->get_name() ); ?></span><span><?php echo wp_kses_post( wc_price( $fee->get_total() ) ); ?></span></span>
+							<?php endif; ?>
+						<?php endforeach; ?>
 						<span class="order-tracking-result__total"><span><?php echo $order->is_paid() ? esc_html__( 'پرداخت‌شده', 'stocksystem' ) : esc_html__( 'مبلغ سفارش', 'stocksystem' ); ?></span><span><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></span></span>
 					</div>
 

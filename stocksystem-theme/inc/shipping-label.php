@@ -235,7 +235,11 @@ function stocksystem_print_labels() {
 	$sender   = stocksystem_label_sender();
 	$note     = trim( (string) stocksystem_opt( 'payx', 'label_note' ) );
 	$carriers = function_exists( 'stocksystem_carriers' ) ? stocksystem_carriers() : array();
-	$logo     = stocksystem_logo_url();
+	// The light lockup (dark wordmark, teal mark, transparent background):
+	// the site logo is the dark-background version, which printed as a
+	// black slab. An uploaded custom logo still wins.
+	$custom   = function_exists( 'stocksystem_opt_image' ) ? stocksystem_opt_image( 'look', 'logo', 'full' ) : '';
+	$logo     = $custom ? $custom : STOCKSYSTEM_URI . '/assets/images/logo-lockup-light.webp';
 	// Type scales with the paper (A5 is the design size), but never below 0.82 so
 	// a 10×15 thermal label stays readable.
 	$scale    = max( 0.82, $sizes[ $size ][2] / 148 );
@@ -268,7 +272,7 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 .sheet { width: <?php echo (int) $sizes[ $size ][2]; ?>mm; min-height: <?php echo 'a6' === $size ? '150mm' : ( 'a4' === $size ? '297mm' : '210mm' ); ?>; margin: 16px auto; padding: calc(8mm * var(--u)); background: #fff; display: flex; flex-direction: column; gap: calc(3.2mm * var(--u)); page-break-after: always; break-after: page; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
 .sheet:last-child { page-break-after: auto; break-after: auto; }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 4mm; padding-bottom: calc(3mm * var(--u)); border-bottom: calc(.8mm * var(--u)) solid var(--line); }
-.head img { height: calc(13mm * var(--u)); width: auto; filter: grayscale(1) contrast(1.4); }
+.head img { height: calc(10mm * var(--u)); width: auto; max-width: 60%; }
 .order { text-align: left; }
 .order b { display: block; font-size: calc(22pt * var(--u)); font-weight: 800; direction: ltr; letter-spacing: .5px; }
 .order span { font-size: calc(9pt * var(--u)); color: var(--mute); }
@@ -304,6 +308,9 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 	<?php foreach ( $sizes as $key => $info ) : ?>
 		<a class="<?php echo $key === $size ? 'is-on' : ''; ?>" href="<?php echo esc_url( stocksystem_label_url( $order_ids, $key ) ); ?>"><?php echo esc_html( $info[0] ); ?></a>
 	<?php endforeach; ?>
+	<?php if ( function_exists( 'stocksystem_thanks_url' ) ) : ?>
+		<a href="<?php echo esc_url( stocksystem_thanks_url( $order_ids ) ); ?>"><?php esc_html_e( '💌 برگهٔ تشکر داخل بسته', 'stocksystem' ); ?></a>
+	<?php endif; ?>
 	<button type="button" onclick="window.print()"><?php esc_html_e( '🖨 چاپ', 'stocksystem' ); ?></button>
 </div>
 
@@ -321,7 +328,7 @@ html, body { margin: 0; background: #e9eceb; color: var(--ink); font-family: 'Pe
 			<img src="<?php echo esc_url( $logo ); ?>" alt="">
 			<div class="order">
 				<span><?php esc_html_e( 'شمارهٔ سفارش', 'stocksystem' ); ?></span>
-				<b><?php echo esc_html( $order->get_order_number() ); ?></b>
+				<b><?php echo esc_html( stocksystem_to_persian_digits( $order->get_order_number() ) ); ?></b>
 				<?php if ( $created ) : ?>
 					<span><?php echo esc_html( stocksystem_jdate( 'j F Y', $created->getTimestamp() ) ); ?></span>
 				<?php endif; ?>

@@ -44,7 +44,7 @@ $notify_result = isset( $_GET['notify_me'] ) ? sanitize_key( wp_unslash( $_GET['
 			id="notify-me-phone"
 			name="phone"
 			class="ltr"
-			pattern="09[0-9]{9}"
+			pattern="[0۰][9۹][0-9۰-۹]{9}"
 			placeholder="09xx xxx xxxx"
 			required
 		>

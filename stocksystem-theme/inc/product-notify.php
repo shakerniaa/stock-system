@@ -20,7 +20,7 @@ function stocksystem_handle_notify_me_submission() {
 	}
 
 	$product_id = ! empty( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
-	$phone      = ! empty( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
+	$phone      = ! empty( $_POST['phone'] ) ? stocksystem_normalize_phone( sanitize_text_field( wp_unslash( $_POST['phone'] ) ) ) : '';
 	$redirect   = ! empty( $_POST['_wp_http_referer'] ) ? wp_unslash( $_POST['_wp_http_referer'] ) : home_url( '/' );
 
 	if ( $product_id && preg_match( '/^09\d{9}$/', $phone ) ) {

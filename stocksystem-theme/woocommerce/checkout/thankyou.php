@@ -74,8 +74,8 @@ $shop_url  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink(
 				</span>
 			</span>
 			<span class="order-confirmation-banner__number">
-				<span class="ltr">ORDER NO.</span>
-				<span class="ltr"><?php echo esc_html( $order->get_order_number() ); ?></span>
+				<span><?php esc_html_e( 'شمارهٔ سفارش', 'stocksystem' ); ?></span>
+				<span class="ltr"><?php echo esc_html( stocksystem_to_persian_digits( $order->get_order_number() ) ); ?></span>
 			</span>
 		</div>
 

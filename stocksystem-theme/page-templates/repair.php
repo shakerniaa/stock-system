@@ -110,7 +110,7 @@ $submit_status = isset( $_GET['repair_request'] ) ? sanitize_key( wp_unslash( $_
 				</label>
 				<label>
 					<span><?php esc_html_e( 'شمارهٔ موبایل', 'stocksystem' ); ?></span>
-					<input type="tel" name="phone" class="ltr" pattern="09[0-9]{9}" placeholder="09xxxxxxxxx" required>
+					<input type="tel" name="phone" class="ltr" pattern="[0۰][9۹][0-9۰-۹]{9}" placeholder="09xxxxxxxxx" required>
 				</label>
 				<label>
 					<span><?php esc_html_e( 'مدل دستگاه', 'stocksystem' ); ?></span>

@@ -59,19 +59,11 @@ function stocksystem_add_order_statuses( $order_statuses ) {
 }
 add_filter( 'wc_order_statuses', 'stocksystem_add_order_statuses' );
 
-/**
- * "SS-48121" style order numbers (12 Checkout Flow.dc.html /
- * 16 Shop Pages.dc.html both show this prefix) — display only, the
- * real order ID underneath is unchanged so lookups stay simple.
+/*
+ * Order numbers are the plain order ID (e.g. 1069). The design's «SS-»
+ * prefix was dropped on 2026-12-13 — customers found it awkward to read
+ * out and type; tracking still accepts «SS-1069» since it keeps digits only.
  */
-add_filter(
-	'woocommerce_order_number',
-	function ( $order_id, $order ) {
-		return 'SS-' . $order->get_id();
-	},
-	10,
-	2
-);
 
 /**
  * Timeline step data for template-parts/checkout/order-timeline.php.

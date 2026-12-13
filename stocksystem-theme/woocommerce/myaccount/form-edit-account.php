@@ -40,7 +40,7 @@ $otp_temp_password = get_user_meta( $user->ID, '_otp_temp_password', true );
 
 	<p class="form-row form-row-wide">
 		<label for="account_phone"><?php esc_html_e( 'شمارهٔ موبایل', 'stocksystem' ); ?></label>
-		<input type="tel" class="input-text ltr" name="account_phone" id="account_phone" autocomplete="tel" pattern="09[0-9]{9}" value="<?php echo esc_attr( get_user_meta( $user->ID, 'billing_phone', true ) ); ?>">
+		<input type="tel" class="input-text ltr" name="account_phone" id="account_phone" autocomplete="tel" pattern="[0۰][9۹][0-9۰-۹]{9}" value="<?php echo esc_attr( get_user_meta( $user->ID, 'billing_phone', true ) ); ?>">
 	</p>
 
 	<p class="form-row form-row-wide">
