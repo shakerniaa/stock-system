@@ -32,15 +32,139 @@ function stocksystem_archive_taxonomy_facets() {
 			'taxonomy' => 'product_grading',
 			'label'    => __( 'گرید ظاهری', 'stocksystem' ),
 		),
+		// Grouped by series: «Intel Core i5-1145G7» and «Intel Core i5
+		// نسل ۱۱» are both «Core i5»; the generation has its own facet.
 		'cpu'      => array(
-			'taxonomy' => function_exists( 'wc_attribute_taxonomy_name' ) ? wc_attribute_taxonomy_name( 'cpu' ) : 'pa_cpu',
-			'label'    => __( 'پردازنده', 'stocksystem' ),
+			'taxonomy' => 'pa_cpu',
+			'label'    => __( 'سری پردازنده', 'stocksystem' ),
+			'group'    => 'stocksystem_cpu_series',
+		),
+		'cpu_gen'  => array(
+			'taxonomy' => 'pa_cpu-gen',
+			'label'    => __( 'نسل پردازنده', 'stocksystem' ),
+			'sort'     => 'number',
 		),
 		'ram'      => array(
-			'taxonomy' => function_exists( 'wc_attribute_taxonomy_name' ) ? wc_attribute_taxonomy_name( 'ram' ) : 'pa_ram',
+			'taxonomy' => 'pa_ram',
 			'label'    => __( 'حافظهٔ RAM', 'stocksystem' ),
+			'sort'     => 'number',
 		),
 	);
+}
+
+/**
+ * Series a CPU belongs to, for the «سری پردازنده» filter.
+ */
+function stocksystem_cpu_series( $name ) {
+	$name = html_entity_decode( (string) $name, ENT_QUOTES, 'UTF-8' );
+	$map  = array(
+		'/Core\s*2\s*Duo/i'        => 'Intel Core 2 Duo',
+		'/Core\s*Ultra\s*([579])/i' => 'Intel Core Ultra %s',
+		'/Core\s*i([3579])/i'       => 'Intel Core i%s',
+		'/Xeon/i'                    => 'Intel Xeon',
+		'/Celeron/i'                 => 'Intel Celeron',
+		'/Pentium/i'                 => 'Intel Pentium',
+		'/Ryzen\s*([3579])/i'       => 'AMD Ryzen %s',
+		'/Apple\s*M(\d)/i'         => 'Apple M%s',
+	);
+	foreach ( $map as $pattern => $label ) {
+		if ( preg_match( $pattern, $name, $m ) ) {
+			return isset( $m[1] ) ? sprintf( $label, $m[1] ) : $label;
+		}
+	}
+	return trim( $name );
+}
+
+/** First number in a label («۱۶ گیگابایت» → 16, «نسل ۶ و ۷» → 6). */
+function stocksystem_facet_number( $label ) {
+	return preg_match( '/\d+/', stocksystem_to_latin_digits( (string) $label ), $m ) ? (int) $m[0] : PHP_INT_MAX;
+}
+
+/**
+ * Checkbox options of a facet: value => [ label, term_ids[] ]. Values that
+ * are written differently but mean the same («8GB», «۸ گیگابایت») become
+ * one option, as do CPUs of one series.
+ */
+function stocksystem_facet_options( $param, array $facet ) {
+	static $cache = array();
+	if ( isset( $cache[ $param ] ) ) {
+		return $cache[ $param ];
+	}
+	$cache[ $param ] = array();
+	if ( ! taxonomy_exists( $facet['taxonomy'] ) ) {
+		return array();
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => $facet['taxonomy'],
+			'hide_empty' => false,
+		)
+	);
+	if ( is_wp_error( $terms ) ) {
+		return array();
+	}
+
+	$options = array();
+	foreach ( $terms as $term ) {
+		if ( ! empty( $facet['group'] ) ) {
+			$label = call_user_func( $facet['group'], $term->name );
+		} elseif ( function_exists( 'stocksystem_attr_canonical_name' ) && 0 === strpos( $facet['taxonomy'], 'pa_' ) ) {
+			$label = stocksystem_attr_canonical_name( $facet['taxonomy'], $term->name );
+		} else {
+			$label = $term->name;
+		}
+		$key = mb_strtolower( $label );
+		if ( ! isset( $options[ $key ] ) ) {
+			// Plain facets keep the term slug (old links still work).
+			$value           = empty( $facet['group'] ) ? $term->slug : sanitize_title( $label );
+			$options[ $key ] = array(
+				'value' => $value,
+				'label' => $label,
+				'terms' => array(),
+			);
+		}
+		$options[ $key ]['terms'][] = (int) $term->term_id;
+	}
+
+	if ( ! empty( $facet['sort'] ) && 'number' === $facet['sort'] ) {
+		uasort(
+			$options,
+			function ( $a, $b ) {
+				return stocksystem_facet_number( $a['label'] ) <=> stocksystem_facet_number( $b['label'] ) ?: strcmp( $a['label'], $b['label'] );
+			}
+		);
+	} elseif ( ! empty( $facet['group'] ) ) {
+		uasort(
+			$options,
+			function ( $a, $b ) {
+				return strnatcasecmp( $a['label'], $b['label'] );
+			}
+		);
+	}
+
+	$cache[ $param ] = array_values( $options );
+	return $cache[ $param ];
+}
+
+/** Term ids behind the values checked in ?$param[] (old term slugs too). */
+function stocksystem_facet_selected_terms( $param, array $facet ) {
+	if ( empty( $_GET[ $param ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		return array();
+	}
+	$values = array_map( 'sanitize_title', (array) wp_unslash( $_GET[ $param ] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+	$ids    = array();
+	foreach ( stocksystem_facet_options( $param, $facet ) as $option ) {
+		if ( in_array( $option['value'], $values, true ) ) {
+			$ids = array_merge( $ids, $option['terms'] );
+		}
+	}
+	foreach ( $values as $slug ) {
+		$term = get_term_by( 'slug', $slug, $facet['taxonomy'] );
+		if ( $term ) {
+			$ids[] = (int) $term->term_id;
+		}
+	}
+	return array_values( array_unique( $ids ) );
 }
 
 /**
@@ -48,14 +172,15 @@ function stocksystem_archive_taxonomy_facets() {
  * search) being browsed. WordPress' stored term count is unreliable for the
  * brand taxonomy, and a per-category count is what a filter should show.
  */
-function stocksystem_facet_term_count( $term ) {
+function stocksystem_facet_term_count( $term, $term_ids = null ) {
 	static $cache = array();
+	$term_ids = $term_ids ? array_map( 'intval', (array) $term_ids ) : array( (int) $term->term_id );
 
 	// The archive being browsed (category, brand or tag) narrows the counts.
 	$scope_tax = is_tax( array( 'product_cat', 'product_brand', 'product_tag' ) ) ? get_queried_object()->taxonomy : '';
 	$scope     = $scope_tax ? (int) get_queried_object_id() : 0;
 	$search    = is_search() ? get_search_query( false ) : '';
-	$key       = $term->term_id . ':' . $scope_tax . ':' . $scope . ':' . $search;
+	$key       = implode( ',', $term_ids ) . ':' . $scope_tax . ':' . $scope . ':' . $search;
 
 	if ( isset( $cache[ $key ] ) ) {
 		return $cache[ $key ];
@@ -65,7 +190,7 @@ function stocksystem_facet_term_count( $term ) {
 		array(
 			'taxonomy' => $term->taxonomy,
 			'field'    => 'term_id',
-			'terms'    => array( $term->term_id ),
+			'terms'    => $term_ids,
 		),
 	);
 
@@ -121,12 +246,15 @@ function stocksystem_apply_archive_filters( $query ) {
 			continue;
 		}
 
-		$values = array_map( 'sanitize_title', (array) wp_unslash( $_GET[ $param ] ) );
+		$ids = stocksystem_facet_selected_terms( $param, $facet );
+		if ( ! $ids ) {
+			continue;
+		}
 
 		$tax_query[] = array(
 			'taxonomy' => $facet['taxonomy'],
-			'field'    => 'slug',
-			'terms'    => $values,
+			'field'    => 'term_id',
+			'terms'    => $ids,
 		);
 	}
 
@@ -232,13 +360,24 @@ function stocksystem_active_filter_chips() {
 			continue;
 		}
 
+		$options = stocksystem_facet_options( $param, $facet );
 		foreach ( (array) wp_unslash( $_GET[ $param ] ) as $slug ) {
-			$term = get_term_by( 'slug', sanitize_title( $slug ), $facet['taxonomy'] );
-			if ( ! $term ) {
+			$label = '';
+			foreach ( $options as $option ) {
+				if ( $option['value'] === sanitize_title( $slug ) ) {
+					$label = $option['label'];
+					break;
+				}
+			}
+			if ( '' === $label ) {
+				$term  = get_term_by( 'slug', sanitize_title( $slug ), $facet['taxonomy'] );
+				$label = $term ? $term->name : '';
+			}
+			if ( '' === $label ) {
 				continue;
 			}
 			$chips[] = array(
-				'label'      => $term->name,
+				'label'      => $label,
 				'remove_url' => stocksystem_filter_remove_url( $param, $slug ),
 			);
 		}

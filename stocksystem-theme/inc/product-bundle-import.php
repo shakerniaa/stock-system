@@ -508,7 +508,16 @@ function stocksystem_bundle_term_id( $taxonomy, $name, $create ) {
 		return 0;
 	}
 
-	$term = get_term_by( 'name', $name, $taxonomy );
+	if ( 0 === strpos( $taxonomy, 'pa_' ) && function_exists( 'stocksystem_attr_canonical_name' ) ) {
+		// «8GB» finds the existing «۸ گیگابایت» instead of making a twin.
+		$name = stocksystem_attr_canonical_name( $taxonomy, $name );
+		$term = stocksystem_attr_find_equivalent( $taxonomy, $name );
+	} else {
+		$term = null;
+	}
+	if ( ! $term ) {
+		$term = get_term_by( 'name', $name, $taxonomy );
+	}
 	if ( ! $term ) {
 		$term = get_term_by( 'slug', sanitize_title( $name ), $taxonomy );
 	}

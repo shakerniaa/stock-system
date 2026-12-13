@@ -130,7 +130,7 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 				<?php if ( $is_hardware_config ) : ?>
 					<div class="configurator__meta">
 						<span class="configurator__stock-line" data-upgraded-text="<?php esc_attr_e( 'ارتقا در کارگاه انجام می‌شود · موجود', 'stocksystem' ); ?>"></span>
-						<span class="configurator__lead-line" data-upgraded-text="<?php esc_attr_e( 'آماده‌سازی ۱ تا ۲ روز کاری', 'stocksystem' ); ?>" data-default-text="<?php esc_attr_e( 'ارسال در همان روز کاری', 'stocksystem' ); ?>"></span>
+						<?php // Preparation time is shown once for the whole product, above the configurator (inc/lead-time.php). ?>
 					</div>
 				<?php endif; ?>
 			</div>

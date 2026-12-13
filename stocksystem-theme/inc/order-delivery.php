@@ -6,7 +6,7 @@
  *  1. The customer taps «سفارش را تحویل گرفتم» on their order page or the
  *     tracking page.
  *  2. Nobody does anything: N days after it was handed to the carrier
- *     (setting, default 7) it completes on its own.
+ *     (setting, default 5) it completes on its own.
  * The owner's «✓ مشتری تحویل گرفت» button still works too. Whichever comes
  * first sets the completion date, which starts the warranty/return clock.
  *
@@ -30,7 +30,7 @@ function stocksystem_delivery_admin_fields( $pages ) {
 			'auto_complete_days' => array(
 				'type'    => 'text',
 				'label'   => __( 'تکمیل خودکار بعد از (روز)', 'stocksystem' ),
-				'default' => '7',
+				'default' => '5',
 			),
 		),
 	);
@@ -40,7 +40,7 @@ add_filter( 'stocksystem_admin_pages', 'stocksystem_delivery_admin_fields', 33 )
 
 function stocksystem_auto_complete_days() {
 	$raw = stocksystem_opt( 'payx', 'auto_complete_days' );
-	$raw = ( null === $raw || '' === $raw ) ? '7' : (string) $raw;
+	$raw = ( null === $raw || '' === $raw ) ? '5' : (string) $raw;
 	return max( 0, (int) stocksystem_to_latin_digits( $raw ) );
 }
 

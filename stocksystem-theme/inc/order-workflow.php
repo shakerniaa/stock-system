@@ -113,6 +113,11 @@ function stocksystem_render_workflow_box( $post_or_order ) {
 		<?php endif; ?>
 
 		<p class="ss-flow__now"><?php esc_html_e( 'الان:', 'stocksystem' ); ?> <b><?php echo esc_html( wc_get_order_status_name( $status ) ); ?></b></p>
+		<?php
+		if ( function_exists( 'stocksystem_render_order_lead_box' ) && in_array( $status, array( 'pending', 'on-hold', 'processing', 'qc-packing' ), true ) ) {
+			stocksystem_render_order_lead_box( $order );
+		}
+		?>
 
 		<?php
 		switch ( $status ) {

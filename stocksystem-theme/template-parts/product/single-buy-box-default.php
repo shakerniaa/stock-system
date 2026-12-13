@@ -32,6 +32,12 @@ $product = ! empty( $args['product'] ) ? $args['product'] : $GLOBALS['product'];
 	</span>
 <?php endif; ?>
 
+<?php
+if ( function_exists( 'stocksystem_render_lead_time' ) ) {
+	stocksystem_render_lead_time( $product );
+}
+?>
+
 <?php woocommerce_template_single_add_to_cart(); ?>
 
 <a class="btn btn--outline btn--block buy-box__consult" href="tel:<?php echo esc_attr( stocksystem_business( 'phone' ) ); ?>">
