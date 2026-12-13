@@ -43,6 +43,12 @@ function stocksystem_lead_admin_fields( $pages ) {
 		'title'  => __( 'زمان آماده‌سازی و ارسال محصولات', 'stocksystem' ),
 		'help'   => __( 'وضعیت هر محصول را در صفحهٔ محصول (زبانهٔ «حمل و نقل») یا از لیست محصولات (ویرایش سریع/گروهی) تعیین کن. این متن‌ها به مشتری نشان داده می‌شوند؛ «حداکثر روز کاری» برای محاسبهٔ مهلت ارسال در پنل سفارش است.', 'stocksystem' ),
 		'fields' => array(
+			'lead_default'      => array(
+				'type'    => 'select',
+				'label'   => __( 'وضعیت پیش‌فرض محصولات', 'stocksystem' ),
+				'options' => stocksystem_lead_states(),
+				'default' => 'delayed',
+			),
 			'lead_ready_text'   => array(
 				'type'    => 'text',
 				'label'   => __( 'متن «آماده ارسال»', 'stocksystem' ),
@@ -100,11 +106,17 @@ function stocksystem_lead_days( $state ) {
 function stocksystem_product_lead( $product ) {
 	$product = $product instanceof WC_Product ? $product : wc_get_product( $product );
 	if ( ! $product ) {
-		return 'ready';
+		return stocksystem_lead_default();
 	}
 	$id    = $product->get_parent_id() ? $product->get_parent_id() : $product->get_id();
 	$state = (string) get_post_meta( $id, STOCKSYSTEM_LEAD_META, true );
-	return isset( stocksystem_lead_states()[ $state ] ) ? $state : 'ready';
+	return isset( stocksystem_lead_states()[ $state ] ) ? $state : stocksystem_lead_default();
+}
+
+/** State of products nobody has set yet («ارسال با تأخیر» unless changed). */
+function stocksystem_lead_default() {
+	$state = (string) stocksystem_opt( 'payx', 'lead_default' );
+	return isset( stocksystem_lead_states()[ $state ] ) ? $state : 'delayed';
 }
 
 /** Slowest of several states. */
@@ -359,7 +371,7 @@ add_action( 'manage_shop_order_posts_custom_column', 'stocksystem_lead_order_col
 
 function stocksystem_lead_product_field() {
 	global $product_object;
-	$value = $product_object ? stocksystem_product_lead( $product_object ) : 'ready';
+	$value = $product_object ? stocksystem_product_lead( $product_object ) : stocksystem_lead_default();
 	echo '<div class="options_group">';
 	woocommerce_wp_select(
 		array(
@@ -458,7 +470,7 @@ function stocksystem_lead_quick_edit_js() {
 	jQuery(function ($) {
 		$('#the-list').on('click', '.editinline', function () {
 			var id = $(this).closest('tr').attr('id').replace('post-', '');
-			var lead = $('#post-' + id + ' .ss-lead').data('lead') || 'ready';
+			var lead = $('#post-' + id + ' .ss-lead').data('lead') || '<?php echo esc_js( stocksystem_lead_default() ); ?>';
 			setTimeout(function () { $('#edit-' + id + ' .ss-lead-select').val(lead); }, 50);
 		});
 	});
@@ -487,11 +499,11 @@ function stocksystem_lead_product_filter_query( $query ) {
 	}
 	$state = sanitize_key( wp_unslash( $_GET['ss_lead'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 	$meta  = (array) $query->get( 'meta_query' );
-	if ( 'ready' === $state ) {
+	if ( stocksystem_lead_default() === $state ) {
 		$meta[] = array(
 			'relation' => 'OR',
 			array( 'key' => STOCKSYSTEM_LEAD_META, 'compare' => 'NOT EXISTS' ),
-			array( 'key' => STOCKSYSTEM_LEAD_META, 'value' => 'ready' ),
+			array( 'key' => STOCKSYSTEM_LEAD_META, 'value' => $state ),
 		);
 	} else {
 		$meta[] = array( 'key' => STOCKSYSTEM_LEAD_META, 'value' => $state );

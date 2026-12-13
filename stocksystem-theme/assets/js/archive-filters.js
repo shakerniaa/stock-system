@@ -23,6 +23,16 @@
 			return;
 		}
 
+		// Empty price boxes must not be sent: WooCommerce reads an empty
+		// max_price as «price ≤ 0» and every product disappears.
+		form.addEventListener( 'submit', function () {
+			form.querySelectorAll( 'input[type="number"], input[type="text"]' ).forEach( function ( input ) {
+				if ( '' === input.value.trim() ) {
+					input.disabled = true;
+				}
+			} );
+		} );
+
 		form.querySelectorAll( 'input[type="checkbox"], input[type="radio"]' ).forEach( function ( input ) {
 			input.addEventListener( 'change', function () {
 				form.requestSubmit ? form.requestSubmit() : form.submit();

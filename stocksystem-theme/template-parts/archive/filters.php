@@ -59,7 +59,7 @@ $exclude           = ! empty( $args['exclude'] ) ? (array) $args['exclude'] : ar
 					<input
 						type="checkbox"
 						name="<?php echo esc_attr( $param ); ?>[]"
-						value="<?php echo esc_attr( $option['value'] ); ?>"
+						value="<?php echo esc_attr( rawurldecode( $option['value'] ) ); ?>"
 						<?php checked( in_array( $option['value'], $checked_values, true ) ); ?>
 					>
 					<span class="archive-filters__checkbox-box" aria-hidden="true">

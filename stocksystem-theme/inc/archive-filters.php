@@ -223,6 +223,19 @@ function stocksystem_facet_term_count( $term, $term_ids = null ) {
 }
 
 /**
+ * An empty «از/تا» price box arrives as min_price=&max_price=; WooCommerce
+ * treats the empty max as 0 and filters out every product. Drop empties.
+ */
+function stocksystem_drop_empty_price_params() {
+	foreach ( array( 'min_price', 'max_price' ) as $key ) {
+		if ( isset( $_GET[ $key ] ) && '' === trim( (string) wp_unslash( $_GET[ $key ] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			unset( $_GET[ $key ], $_REQUEST[ $key ] );
+		}
+	}
+}
+add_action( 'init', 'stocksystem_drop_empty_price_params', 0 );
+
+/**
  * Applies the sidebar's checkbox/toggle facets to the main archive query.
  * Price range is left to WooCommerce's own WC_Query::price_filter(),
  * which already reads min_price/max_price unconditionally.
