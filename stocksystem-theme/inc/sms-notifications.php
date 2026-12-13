@@ -75,9 +75,9 @@ function stocksystem_sms_events() {
 		'with_courier'      => array(
 			'to'       => 'customer',
 			'body'     => 604468,
-			'label'    => __( 'ارسال شد (با کد رهگیری)', 'stocksystem' ),
+			'label'    => __( 'ارسال شد', 'stocksystem' ),
 			'template' => __( 'استوک سیستم 🚚 {0} عزیز، سفارش {1} با {2} ارسال شد. کد رهگیری: {3} - هزینهٔ ارسال موقع تحویل پرداخت میشه.', 'stocksystem' ),
-			'sample'   => array( 'علی', '1234', 'تیپاکس', '123456789' ),
+			'sample'   => array( 'علی', '1234', 'تیپاکس', 'توسط شرکت حمل پیامک می‌شود' ),
 		),
 		'completed'         => array(
 			'to'       => 'customer',
@@ -325,7 +325,10 @@ function stocksystem_sms_order_args( $event, WC_Order $order ) {
 				$name,
 				$number,
 				isset( $carriers[ $carrier ] ) ? $carriers[ $carrier ] : __( 'پست/باربری', 'stocksystem' ),
-				'' !== $tracking ? $tracking : __( 'به‌زودی اعلام می‌شود', 'stocksystem' ),
+				// The carrier texts the code to the customer itself; the approved
+				// pattern still has a slot for it, so it reads «کد رهگیری: توسط
+				// شرکت حمل پیامک می‌شود» unless an old order has one on file.
+				'' !== $tracking ? $tracking : __( 'توسط شرکت حمل پیامک می‌شود', 'stocksystem' ),
 			);
 
 		case 'admin_new_order':
@@ -467,11 +470,10 @@ function stocksystem_render_shipment_meta_box( $post_or_order ) {
 			<?php endforeach; ?>
 		</select>
 	</p>
-	<p>
-		<label for="ss-tracking"><?php esc_html_e( 'کد رهگیری', 'stocksystem' ); ?></label><br>
-		<input type="text" id="ss-tracking" name="stocksystem_tracking_code" value="<?php echo esc_attr( $tracking ); ?>" dir="ltr" style="width:100%">
-	</p>
-	<p class="description"><?php esc_html_e( 'قبل از تغییر وضعیت به «تحویل به پیک/پست» پر کن تا در پیامک ارسال و صفحهٔ سفارش مشتری بیاید.', 'stocksystem' ); ?></p>
+	<?php if ( '' !== $tracking ) : ?>
+		<p><?php esc_html_e( 'کد رهگیری ثبت‌شده:', 'stocksystem' ); ?> <code dir="ltr"><?php echo esc_html( $tracking ); ?></code></p>
+	<?php endif; ?>
+	<p class="description"><?php esc_html_e( 'قبل از «تحویل به پیک/پست» انتخاب کن تا در پیامک ارسال بیاید. کد رهگیری را خود شرکت حمل مستقیم برای مشتری پیامک می‌کند.', 'stocksystem' ); ?></p>
 	<?php
 	do_action( 'stocksystem_shipment_box_after', $order );
 }
@@ -491,10 +493,7 @@ function stocksystem_save_shipment_meta( $order_id ) {
 	}
 
 	$carrier  = isset( $_POST['stocksystem_carrier'] ) ? sanitize_key( wp_unslash( $_POST['stocksystem_carrier'] ) ) : '';
-	$tracking = isset( $_POST['stocksystem_tracking_code'] ) ? sanitize_text_field( stocksystem_to_latin_digits( wp_unslash( $_POST['stocksystem_tracking_code'] ) ) ) : '';
-
 	$order->update_meta_data( STOCKSYSTEM_CARRIER_META, isset( stocksystem_carriers()[ $carrier ] ) ? $carrier : '' );
-	$order->update_meta_data( STOCKSYSTEM_TRACKING_META, $tracking );
 	$order->save_meta_data();
 }
 add_action( 'woocommerce_process_shop_order_meta', 'stocksystem_save_shipment_meta', 30 );

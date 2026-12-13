@@ -134,7 +134,7 @@ function stocksystem_general_faq_items_default() {
 		array(
 			'category' => 'shipping',
 			'question' => __( 'ارسال به شهرستان چند روز طول می‌کشد؟', 'stocksystem' ),
-			'answer'   => __( 'بسته به مقصد و روش ارسال (پست یا تیپاکس) معمولاً چند روز کاری. کد رهگیری مرسوله پس از ارسال برایتان پیامک می‌شود.', 'stocksystem' ),
+			'answer'   => __( 'بسته به مقصد و روش ارسال (پست یا تیپاکس) معمولاً چند روز کاری. کد رهگیری مرسوله را شرکت حمل مستقیم برایتان پیامک می‌کند.', 'stocksystem' ),
 		),
 		array(
 			'category' => 'repair',

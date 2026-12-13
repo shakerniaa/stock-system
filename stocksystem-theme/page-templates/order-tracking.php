@@ -57,7 +57,7 @@ if ( ! empty( $_POST['stocksystem_track_nonce'] ) && wp_verify_nonce( wp_unslash
 					<p class="order-tracking-form-panel__error"><?php echo esc_html( $lookup_error ); ?></p>
 				<?php endif; ?>
 
-				<p class="order-tracking-form-panel__hint"><?php esc_html_e( 'کد رهگیری پستی پس از تحویل به شرکت حمل، پیامک می‌شود.', 'stocksystem' ); ?></p>
+				<p class="order-tracking-form-panel__hint"><?php esc_html_e( 'کد رهگیری مرسوله را شرکت حمل (پست یا تیپاکس) مستقیم برایتان پیامک می‌کند.', 'stocksystem' ); ?></p>
 			</form>
 		</div>
 
