@@ -303,8 +303,11 @@ function stocksystem_print_thanks() {
 	$site      = wp_parse_url( home_url(), PHP_URL_HOST );
 	$logo      = STOCKSYSTEM_URI . '/assets/images/logo-lockup-light.webp';
 	$custom    = function_exists( 'stocksystem_opt_image' ) ? stocksystem_opt_image( 'look', 'logo', 'full' ) : '';
+	// Written out by hand: wc_price() on the live site puts the symbol before
+	// the number with «.» separators, which reads back-to-front in a sentence.
 	$money     = function ( $amount, $order ) {
-		return stocksystem_to_persian_digits( wp_strip_all_tags( wc_price( $amount, array( 'currency' => $order->get_currency() ) ) ) );
+		$symbol = html_entity_decode( get_woocommerce_currency_symbol( $order->get_currency() ), ENT_QUOTES, 'UTF-8' );
+		return stocksystem_to_persian_digits( number_format( (float) $amount, 0, '.', '٬' ) ) . ' ' . $symbol;
 	};
 	$order_ids = array_map(
 		function ( $o ) {
