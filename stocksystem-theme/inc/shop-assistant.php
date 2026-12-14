@@ -103,6 +103,8 @@ function stocksystem_guide_cpu_power( $cpu, $gen ) {
 		$level  = array( 1 => 6, 2 => 7, 3 => 8.5, 4 => 10, 5 => 11, 6 => 12, 7 => 12.5, 8 => 13.5 )[ $series ] ?? 9;
 	} elseif ( preg_match( '/\bm(\d)\b/i', $cpu, $m ) && false !== strpos( $cpu, 'apple' ) ) {
 		$level = 11 + (int) $m[1];
+	} elseif ( preg_match( '/core\s*2|celeron|pentium|atom/', $cpu ) ) {
+		$level = 2;
 	} else {
 		$level = stocksystem_guide_number( $gen );
 		if ( ! $level && preg_match( '/i[3579][\s-]*(\d{4,5})/', $cpu, $m ) ) {
@@ -144,7 +146,7 @@ function stocksystem_guide_catalog( $device ) {
 	if ( ! isset( $devices[ $device ] ) ) {
 		return array();
 	}
-	$key  = 'ss_guide_cat_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
+	$key  = 'ss_guide_cat3_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
 	$rows = get_transient( $key );
 	if ( is_array( $rows ) ) {
 		return $rows;
@@ -314,6 +316,7 @@ function stocksystem_guide_score( array $row, $usage, $device ) {
 	// Below this a machine isn't honestly fit for the job, whatever the price
 	// (an i7 4th gen ≈ 9.6, i5 8th gen ≈ 12, i7 11th gen ≈ 16.6).
 	$floor = array(
+		'office'      => 7.5,
 		'engineering' => 13,
 		'gaming'      => 12.5,
 		'graphic'     => 12,
