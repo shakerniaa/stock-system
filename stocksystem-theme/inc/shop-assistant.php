@@ -110,7 +110,7 @@ function stocksystem_guide_cpu_power( $cpu, $gen ) {
 		}
 	}
 	if ( ! $level ) {
-		$level = 7;
+		$level = 6; // Unknown generation: don't assume a recent one.
 	}
 
 	$tier = 5;
@@ -285,7 +285,7 @@ function stocksystem_guide_money_short( $amount ) {
 
 /** «۱۲۰,۰۰۰,۰۰۰ تومان» in the shop's own format. */
 function stocksystem_guide_money( $amount ) {
-	return trim( html_entity_decode( wp_strip_all_tags( wc_price( $amount ) ), ENT_QUOTES, 'UTF-8' ) );
+	return stocksystem_to_persian_digits( number_format( (float) $amount, 0, '', ',' ) ) . ' ' . __( 'تومان', 'stocksystem' );
 }
 
 /* -------------------------------------------------------------------------
@@ -301,6 +301,8 @@ function stocksystem_guide_money( $amount ) {
 function stocksystem_guide_score( array $row, $usage, $device ) {
 	$usages = stocksystem_guide_usages();
 	$tags   = isset( $usages[ $usage ] ) ? $usages[ $usage ]['tags'] : array();
+	// Workstation / gaming-class graphics vs a basic chip (MX, unnamed GeForce).
+	$gpu    = ! $row['dedicated'] ? 0 : ( preg_match( '/quadro|rtx|gtx|\b[at]\d{3,4}\b|radeon pro|firepro/i', $row['gpu'] ) ? 2 : 1 );
 	$match  = (bool) array_intersect( $tags, $row['tags'] );
 	$power  = $row['power'];
 	$ram    = $row['ram'];
@@ -314,7 +316,7 @@ function stocksystem_guide_score( array $row, $usage, $device ) {
 	$floor = array(
 		'engineering' => 13,
 		'gaming'      => 12.5,
-		'graphic'     => 11.5,
+		'graphic'     => 12,
 		'programming' => 11.5,
 	);
 	if ( isset( $floor[ $usage ] ) && $power < $floor[ $usage ] ) {
@@ -326,13 +328,13 @@ function stocksystem_guide_score( array $row, $usage, $device ) {
 			if ( ! $row['dedicated'] && 'desktop' !== $device ) {
 				return null;
 			}
-			return $power * 1.2 + min( $ram, 32 ) / 4 + ( $row['dedicated'] ? 6 : 0 ) + ( $match ? 3 : 0 );
+			return $power * 1.2 + min( $ram, 32 ) / 4 + array( 0, 2, 6 )[ $gpu ] + ( $match ? 3 : 0 );
 
 		case 'gaming':
 			if ( ! $row['dedicated'] ) {
 				return null;
 			}
-			$geforce = preg_match( '/rtx\s*[234]0|gtx/i', $row['gpu'] ) ? 4 : 0;
+			$geforce = preg_match( '/gtx|rtx\s*[234]0[5-9]0/i', $row['gpu'] ) ? 4 : ( 2 === $gpu ? 1 : -2 );
 			return $power + min( $ram, 32 ) / 4 + $geforce + ( $match ? 2 : 0 );
 
 		case 'graphic':
@@ -340,7 +342,7 @@ function stocksystem_guide_score( array $row, $usage, $device ) {
 				return null;
 			}
 			$screen = preg_match( '/2k|4k|uhd|qhd|retina|2256|2560|3840/i', $row['res'] ) ? 2 : ( preg_match( '/fhd|1920/i', $row['res'] ) ? 1 : 0 );
-			return min( $power, 18 ) + min( $ram, 32 ) / 4 + ( $row['dedicated'] ? 3 : 0 ) + $screen + ( $match ? 2 : 0 );
+			return min( $power, 18 ) + min( $ram, 32 ) / 4 + array( 0, 1, 3 )[ $gpu ] + $screen + ( $match ? 2 : 0 );
 
 		case 'programming':
 			if ( $ram && $ram < 8 ) {
@@ -438,7 +440,7 @@ function stocksystem_guide_card( array $row, $usage, $device, $top ) {
 	$spec = array();
 	if ( $row['cpu'] ) {
 		$cpu    = preg_replace( '/^(Intel|AMD)\s+/i', '', $row['cpu'] );
-		$spec[] = $cpu . ( $row['gen'] && false === stripos( $cpu, 'ryzen' ) && ! preg_match( '/\d{4}/', $cpu ) ? ' ' . $row['gen'] : '' );
+		$spec[] = $cpu . ( $row['gen'] && false === stripos( $cpu, 'ryzen' ) && ! preg_match( '/\d{4}|نسل/u', $cpu ) ? ' ' . $row['gen'] : '' );
 	}
 	if ( $row['ram'] ) {
 		$spec[] = sprintf( /* translators: %s: GB */ __( 'رم %s گیگ', 'stocksystem' ), stocksystem_to_persian_digits( (int) $row['ram'] ) );

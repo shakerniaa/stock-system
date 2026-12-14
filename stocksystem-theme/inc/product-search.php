@@ -498,7 +498,7 @@ function stocksystem_search_price_text( WC_Product $product ) {
 	if ( $min <= 0 ) {
 		return __( 'استعلام قیمت', 'stocksystem' );
 	}
-	$text = stocksystem_to_persian_digits( number_format( $min, 0, '.', '٬' ) ) . ' ' . html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' );
+	$text = stocksystem_to_persian_digits( number_format( $min, 0, '.', ',' ) ) . ' ' . html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' );
 	return $from ? sprintf( /* translators: %s: price */ __( 'از %s', 'stocksystem' ), $text ) : $text;
 }
 
