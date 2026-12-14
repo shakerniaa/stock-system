@@ -212,7 +212,16 @@ function stocksystem_facet_term_count( $term, $term_ids = null ) {
 	);
 
 	if ( $search ) {
-		$query_args['s'] = $search;
+		static $search_ids = array();
+		if ( ! isset( $search_ids[ $search ] ) ) {
+			$search_ids[ $search ] = function_exists( 'stocksystem_search_product_ids' ) ? stocksystem_search_product_ids( $search ) : null;
+		}
+		if ( null === $search_ids[ $search ] ) {
+			$query_args['s'] = $search;
+		} else {
+			// Same matching as the results (inc/product-search.php).
+			$query_args['post__in'] = $search_ids[ $search ] ? $search_ids[ $search ] : array( 0 );
+		}
 	}
 
 	$query = new WP_Query( $query_args );
