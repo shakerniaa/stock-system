@@ -96,6 +96,10 @@ do_action( 'woocommerce_before_single_product' );
 					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"></path><path d="M5 10h9a5 5 0 0 1 0 10h-3"></path></svg>
 					<?php esc_html_e( '۷ روز ضمانت بازگشت', 'stocksystem' ); ?>
 				</span>
+				<span class="buy-box__trust-item">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M8 20h8M12 16v4M8.5 10l2 2 4-4"></path></svg>
+					<?php esc_html_e( 'تست فنی کامل و برگهٔ سلامت، قبل از ارسال', 'stocksystem' ); ?>
+				</span>
 			</div>
 		</div>
 	</div>

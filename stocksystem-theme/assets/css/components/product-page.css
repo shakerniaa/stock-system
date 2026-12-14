@@ -1305,9 +1305,22 @@
 }
 
 /* Phone consult CTA under add-to-cart (03 Product.dc.html). */
-.buy-box__consult {
+.buy-box__consult-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--sp-8);
 	margin-top: var(--sp-10);
+}
+
+.buy-box__consult {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--sp-8);
 	height: 48px;
+	padding-inline: var(--sp-10);
+	font-size: var(--fs-14);
+	white-space: nowrap;
 }
 
 /* ---- Reviews tab ----

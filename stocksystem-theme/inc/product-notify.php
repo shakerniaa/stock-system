@@ -113,3 +113,54 @@ function stocksystem_handle_quote_request_submission() {
 }
 add_action( 'admin_post_stocksystem_quote_request', 'stocksystem_handle_quote_request_submission' );
 add_action( 'admin_post_nopriv_stocksystem_quote_request', 'stocksystem_handle_quote_request_submission' );
+
+/* -------------------------------------------------------------------------
+ * «موجود شد» SMS to everyone waiting
+ * ---------------------------------------------------------------------- */
+
+/**
+ * A product (or one of its configurations) is back in stock: text the
+ * waiting list in the background, then empty it. Kept as is while the
+ * «موجود شد» SMS isn't set up, so nobody is lost.
+ */
+function stocksystem_restock_queue( $product_id, $status, $product = null ) {
+	if ( 'instock' !== $status ) {
+		return;
+	}
+	$product = $product instanceof WC_Product ? $product : wc_get_product( $product_id );
+	$parent  = $product && $product->is_type( 'variation' ) ? $product->get_parent_id() : (int) $product_id;
+	if ( ! $parent || ! stocksystem_notify_subscriber_count( $parent ) || ! function_exists( 'stocksystem_sms_event_enabled' ) || ! stocksystem_sms_event_enabled( 'back_in_stock' ) ) {
+		return;
+	}
+	if ( function_exists( 'as_enqueue_async_action' ) ) {
+		if ( ! function_exists( 'as_has_scheduled_action' ) || ! as_has_scheduled_action( 'stocksystem_restock_send', array( $parent ), 'stocksystem-sms' ) ) {
+			as_enqueue_async_action( 'stocksystem_restock_send', array( $parent ), 'stocksystem-sms' );
+		}
+		return;
+	}
+	stocksystem_restock_send( $parent );
+}
+add_action( 'woocommerce_product_set_stock_status', 'stocksystem_restock_queue', 20, 3 );
+add_action( 'woocommerce_variation_set_stock_status', 'stocksystem_restock_queue', 20, 3 );
+
+function stocksystem_restock_send( $product_id ) {
+	$product = wc_get_product( $product_id );
+	if ( ! $product || ! $product->is_in_stock() || 'publish' !== $product->get_status() ) {
+		return;
+	}
+	$phones = get_post_meta( $product_id, '_notify_subscribers', true );
+	$phones = is_array( $phones ) ? $phones : array();
+	// Short, recognisable name: «HP EliteBook 840 G8» rather than the full title.
+	$name   = trim( preg_replace( '/^(لپ ?تاپ|تبلت|آیمک|مینی ?کیس|کیس)\s+(استوک\s+)?/u', '', html_entity_decode( $product->get_name(), ENT_QUOTES, 'UTF-8' ) ) );
+	$name   = mb_substr( preg_replace( '/\s*\|.*$/u', '', $name ), 0, 40 );
+	$sent   = 0;
+
+	foreach ( $phones as $phone ) {
+		if ( stocksystem_sms_send_direct( 'back_in_stock', $phone, array( $name ) ) ) {
+			$sent++;
+		}
+	}
+	delete_post_meta( $product_id, '_notify_subscribers' );
+	update_post_meta( $product_id, '_notify_last_sent', array( 'at' => time(), 'count' => $sent ) );
+}
+add_action( 'stocksystem_restock_send', 'stocksystem_restock_send' );

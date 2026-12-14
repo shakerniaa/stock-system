@@ -114,9 +114,59 @@ function stocksystem_sms_events() {
 			'template' => __( '❌ سفارش {0} مربوط به مشتری با نام {1} در استوک سیستم لغو شد.', 'stocksystem' ),
 			'sample'   => array( '1234', 'علی رضایی' ),
 		),
+		// Off until their patterns are registered and approved (empty code).
+		'back_in_stock'     => array(
+			'to'       => 'customer',
+			'body'     => '',
+			'label'    => __( 'موجود شد (خبرم کن)', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🔔 مشتری گرامی، محصول {0} که منتظرش بودی دوباره موجود شد؛ موجودی کالای استوک محدوده، برای خرید به سایت استوک سیستم سر بزن.', 'stocksystem' ),
+			'sample'   => array( 'HP EliteBook 840 G8' ),
+		),
+		'review_request'    => array(
+			'to'       => 'customer',
+			'body'     => '',
+			'label'    => __( 'درخواست نظر بعد از خرید', 'stocksystem' ),
+			'template' => __( 'استوک سیستم ⭐ {0} عزیز، امیدواریم از خرید سفارش {1} راضی باشی؛ اگه وقت کردی نظرت رو پایین صفحهٔ همون محصول در سایت استوک سیستم ثبت کن، به خریدارهای بعدی خیلی کمک می‌کنه.', 'stocksystem' ),
+			'sample'   => array( 'علی', '1234' ),
+		),
+		'cart_reminder'     => array(
+			'to'       => 'customer',
+			'body'     => '',
+			'label'    => __( 'یادآوری سبد خرید', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🛒 {0} عزیز، محصول {1} هنوز توی سبد خریدت منتظرته؛ موجودی کالای استوک محدوده و اگه سوالی داشتی کنارت هستیم.', 'stocksystem' ),
+			'sample'   => array( 'علی', 'Dell Latitude 5420' ),
+		),
+		'chat_reply'        => array(
+			'to'       => 'customer',
+			'body'     => '',
+			'label'    => __( 'پاسخ کارشناس در چت', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 💬 {0} عزیز، کارشناس ما به پیامت در چت سایت پاسخ داد؛ برای دیدنش دوباره سایت استوک سیستم رو باز کن.', 'stocksystem' ),
+			'sample'   => array( 'علی' ),
+		),
+		'admin_chat'        => array(
+			'to'       => 'admin',
+			'body'     => '',
+			'label'    => __( 'مدیر: پیام چت', 'stocksystem' ),
+			'template' => __( '💬 پیام جدید در چت آنلاین استوک سیستم از مشتری با نام {0} و شمارهٔ موبایل {1} رسید.', 'stocksystem' ),
+			'sample'   => array( 'علی', '09121234567' ),
+		),
 	);
 
 	return $events;
+}
+
+/**
+ * One message to one phone, outside the order flow (chat, restock,
+ * reminders). Returns true when the gateway accepted it.
+ */
+function stocksystem_sms_send_direct( $event, $phone, array $args ) {
+	$phone = stocksystem_normalize_phone( (string) $phone );
+	if ( ! stocksystem_sms_event_enabled( $event ) || ! stocksystem_is_valid_phone( $phone ) ) {
+		return false;
+	}
+	$result = stocksystem_melipayamak_send_pattern( $phone, $args, stocksystem_sms_event_body_id( $event ) );
+	stocksystem_sms_record( $phone, $result );
+	return ! is_wp_error( $result );
 }
 
 /** Template id for a message, 0 when it is off. */

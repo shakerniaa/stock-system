@@ -39,7 +39,8 @@ function stocksystem_review_opt( $key, $fallback = '' ) {
  * the customer has actually used it.
  */
 function stocksystem_schedule_review_request( $order_id ) {
-	if ( ! stocksystem_review_opt( 'enabled' ) ) {
+	$sms = function_exists( 'stocksystem_sms_event_enabled' ) && stocksystem_sms_event_enabled( 'review_request' );
+	if ( ! stocksystem_review_opt( 'enabled' ) && ! $sms ) {
 		return;
 	}
 
@@ -127,16 +128,28 @@ function stocksystem_send_review_request( $order_id ) {
 		return new WP_Error( 'no_order', __( 'سفارش پیدا نشد.', 'stocksystem' ) );
 	}
 
-	$email = $order->get_billing_email();
-
-	if ( ! is_email( $email ) ) {
-		return new WP_Error( 'no_email', __( 'این سفارش ایمیل ندارد.', 'stocksystem' ) );
-	}
-
+	$email    = $order->get_billing_email();
 	$products = stocksystem_review_request_products( $order );
 
 	if ( empty( $products ) ) {
 		return new WP_Error( 'nothing_to_ask', __( 'محصولی برای درخواست نظر باقی نمانده (یا قبلاً نظر داده شده).', 'stocksystem' ) );
+	}
+
+	// Most customers sign up with a mobile number only: ask by SMS.
+	$texted = false;
+	if ( function_exists( 'stocksystem_sms_send_direct' ) ) {
+		$first  = trim( $order->get_billing_first_name() );
+		$texted = stocksystem_sms_send_direct( 'review_request', $order->get_billing_phone(), array( '' !== $first ? $first : __( 'مشتری', 'stocksystem' ), $order->get_order_number() ) );
+	}
+
+	if ( ! is_email( $email ) ) {
+		if ( $texted ) {
+			$order->update_meta_data( STOCKSYSTEM_REVIEW_SENT_META, current_time( 'mysql' ) );
+			$order->save();
+			$order->add_order_note( __( 'درخواست ثبت نظر با پیامک برای مشتری فرستاده شد.', 'stocksystem' ) );
+			return true;
+		}
+		return new WP_Error( 'no_email', __( 'این سفارش ایمیل ندارد و پیامک «درخواست نظر» هم هنوز فعال نشده.', 'stocksystem' ) );
 	}
 
 	$name = $order->get_billing_first_name() ? $order->get_billing_first_name() : __( 'مشتری عزیز', 'stocksystem' );
@@ -172,7 +185,7 @@ function stocksystem_send_review_request( $order_id ) {
 		sprintf( /* translators: %s: shop name */ __( 'تجربه‌تان از خرید را با ما در میان بگذارید — %s', 'stocksystem' ), get_bloginfo( 'name' ) )
 	);
 
-	$sent = wp_mail( $email, $subject, implode( "\n", $lines ) );
+	$sent = wp_mail( $email, $subject, implode( "\n", $lines ) ) || $texted;
 
 	if ( ! $sent ) {
 		return new WP_Error( 'mail_failed', __( 'ارسال ایمیل انجام نشد.', 'stocksystem' ) );

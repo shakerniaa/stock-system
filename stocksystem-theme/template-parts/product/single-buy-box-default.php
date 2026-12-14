@@ -40,9 +40,16 @@ if ( function_exists( 'stocksystem_render_lead_time' ) ) {
 
 <?php woocommerce_template_single_add_to_cart(); ?>
 
-<a class="btn btn--outline btn--block buy-box__consult" href="tel:<?php echo esc_attr( stocksystem_business( 'phone' ) ); ?>">
-	<?php esc_html_e( 'استعلام تلفنی و مشاورهٔ خرید', 'stocksystem' ); ?>
-</a>
+<div class="buy-box__consult-row">
+	<button type="button" class="btn btn--outline buy-box__consult" data-ss-assist-open="support">
+		<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"></path></svg>
+		<?php esc_html_e( 'سؤال از کارشناس', 'stocksystem' ); ?>
+	</button>
+	<a class="btn btn--outline buy-box__consult" href="tel:<?php echo esc_attr( stocksystem_business( 'phone' ) ); ?>">
+		<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h4l2 4.5-2.5 1.5a10 10 0 0 0 4.5 4.5l1.5-2.5 4.5 2v4a1.5 1.5 0 0 1-1.7 1.5C10.8 19.8 4.2 13.2 3 6.2A1.5 1.5 0 0 1 4.5 5.5z"></path></svg>
+		<?php esc_html_e( 'تماس تلفنی', 'stocksystem' ); ?>
+	</a>
+</div>
 
 <div class="mobile-buy-bar" data-mobile-buy-bar>
 	<a class="mobile-buy-bar__call" href="tel:<?php echo esc_attr( stocksystem_business( 'phone' ) ); ?>" aria-label="<?php esc_attr_e( 'تماس برای مشاوره', 'stocksystem' ); ?>">

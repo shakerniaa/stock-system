@@ -328,6 +328,7 @@ function stocksystem_search_product_ids( $query ) {
 	}
 
 	$found = $full;
+	$GLOBALS['stocksystem_search_exact'] = (bool) $full;
 	if ( ! $found && count( $tokens ) > 1 ) {
 		// Nothing has every word: show the closest ones rather than nothing.
 		$best_count = $partial ? floor( max( $partial ) / 1000 ) : 0;
@@ -354,6 +355,9 @@ function stocksystem_search_pre_get_posts( $query ) {
 	$ids = stocksystem_search_product_ids( $query->get( 's' ) );
 	if ( null === $ids ) {
 		return;
+	}
+	if ( empty( $GLOBALS['stocksystem_search_exact'] ) && ! isset( $_GET['paged'] ) && ! get_query_var( 'paged' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		stocksystem_search_log_miss( $query->get( 's' ), count( $ids ) );
 	}
 	$query->set( 'ss_ranked_search', 1 );
 	$query->set( 'post__in', $ids ? $ids : array( 0 ) );
@@ -479,6 +483,7 @@ function stocksystem_search_suggest_flush() {
 }
 add_action( 'woocommerce_update_product', 'stocksystem_search_suggest_flush' );
 add_action( 'woocommerce_product_set_stock_status', 'stocksystem_search_suggest_flush' );
+add_action( 'woocommerce_variation_set_stock_status', 'stocksystem_search_suggest_flush' );
 
 /** «۴۵٬۰۰۰٬۰۰۰ تومان», or «از …» when the price depends on the configuration. */
 function stocksystem_search_price_text( WC_Product $product ) {
@@ -495,4 +500,80 @@ function stocksystem_search_price_text( WC_Product $product ) {
 	}
 	$text = stocksystem_to_persian_digits( number_format( $min, 0, '.', '٬' ) ) . ' ' . html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' );
 	return $from ? sprintf( /* translators: %s: price */ __( 'از %s', 'stocksystem' ), $text ) : $text;
+}
+
+/* -------------------------------------------------------------------------
+ * Searches that found nothing (or only a partial match)
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Logged so the owner sees what people look for and don't find — missing
+ * stock, or a word the search should learn (a synonym or misspelling).
+ */
+function stocksystem_search_log_miss( $query, $partial_count = 0 ) {
+	$norm = stocksystem_search_normalize( $query );
+	if ( mb_strlen( $norm ) < 2 || mb_strlen( $norm ) > 80 || ( isset( $_SERVER['HTTP_USER_AGENT'] ) && preg_match( '/bot|crawl|spider|slurp/i', sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) ) ) ) {
+		return;
+	}
+	$log = get_option( 'stocksystem_search_misses', array() );
+	$log = is_array( $log ) ? $log : array();
+	if ( ! isset( $log[ $norm ] ) ) {
+		$log[ $norm ] = array( 'q' => mb_substr( sanitize_text_field( $query ), 0, 80 ), 'n' => 0, 'p' => 0, 'at' => 0 );
+	}
+	$log[ $norm ]['n']++;
+	$log[ $norm ]['p']  = (int) $partial_count;
+	$log[ $norm ]['at'] = time();
+	if ( count( $log ) > 300 ) {
+		uasort( $log, function ( $a, $b ) { return $b['at'] <=> $a['at']; } );
+		$log = array_slice( $log, 0, 250, true );
+	}
+	update_option( 'stocksystem_search_misses', $log, false );
+}
+
+function stocksystem_search_misses_menu() {
+	add_submenu_page(
+		'edit.php?post_type=product',
+		__( 'جستجوهای بی‌نتیجه', 'stocksystem' ),
+		__( 'جستجوهای بی‌نتیجه', 'stocksystem' ),
+		'manage_woocommerce',
+		'stocksystem-search-misses',
+		'stocksystem_search_misses_page'
+	);
+}
+add_action( 'admin_menu', 'stocksystem_search_misses_menu', 60 );
+
+function stocksystem_search_misses_page() {
+	if ( isset( $_POST['ss_clear_misses'] ) && check_admin_referer( 'ss_clear_misses' ) ) {
+		delete_option( 'stocksystem_search_misses' );
+	}
+	$log = get_option( 'stocksystem_search_misses', array() );
+	$log = is_array( $log ) ? $log : array();
+	uasort( $log, function ( $a, $b ) { return array( $b['n'], $b['at'] ) <=> array( $a['n'], $a['at'] ); } );
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'جستجوهای بی‌نتیجه', 'stocksystem' ); ?></h1>
+		<p class="description"><?php esc_html_e( 'چیزهایی که مشتری‌ها در سایت جستجو کرده‌اند و محصولی با همهٔ کلمه‌هایشان پیدا نشده. اگر کالایی است که ندارید، نشانهٔ تقاضاست؛ اگر کالا را دارید ولی پیدا نشده (غلط املایی یا اسم دیگر)، بگویید تا به جستجو یاد بدهیم.', 'stocksystem' ); ?></p>
+		<?php if ( ! $log ) : ?>
+			<p><?php esc_html_e( 'فعلاً موردی ثبت نشده.', 'stocksystem' ); ?></p>
+		<?php else : ?>
+			<table class="widefat striped" style="max-width:760px">
+				<thead><tr><th><?php esc_html_e( 'جستجو', 'stocksystem' ); ?></th><th><?php esc_html_e( 'دفعات', 'stocksystem' ); ?></th><th><?php esc_html_e( 'نتیجه', 'stocksystem' ); ?></th><th><?php esc_html_e( 'آخرین بار', 'stocksystem' ); ?></th></tr></thead>
+				<tbody>
+				<?php foreach ( $log as $row ) : ?>
+					<tr>
+						<td><a href="<?php echo esc_url( add_query_arg( array( 's' => $row['q'], 'post_type' => 'product' ), home_url( '/' ) ) ); ?>" target="_blank"><?php echo esc_html( $row['q'] ); ?></a></td>
+						<td><?php echo esc_html( stocksystem_to_persian_digits( $row['n'] ) ); ?></td>
+						<td><?php echo $row['p'] ? esc_html( sprintf( /* translators: %s: count */ __( '%s نتیجهٔ نزدیک', 'stocksystem' ), stocksystem_to_persian_digits( $row['p'] ) ) ) : '<strong style="color:#b32d2e">' . esc_html__( 'هیچ', 'stocksystem' ) . '</strong>'; ?></td>
+						<td><?php echo esc_html( stocksystem_to_persian_digits( human_time_diff( $row['at'] ) ) . ' ' . __( 'پیش', 'stocksystem' ) ); ?></td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+			</table>
+			<form method="post" style="margin-top:12px">
+				<?php wp_nonce_field( 'ss_clear_misses' ); ?>
+				<button class="button" name="ss_clear_misses" value="1"><?php esc_html_e( 'پاک کردن فهرست', 'stocksystem' ); ?></button>
+			</form>
+		<?php endif; ?>
+	</div>
+	<?php
 }
