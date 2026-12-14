@@ -97,7 +97,7 @@ MODELS = [
          faq=[('Zebra ET51 برای چه کاری مناسب است؟', 'تبلت سازمانی برای انبارداری، فروش میدانی و اپلیکیشن‌های اندرویدی کسب‌وکار است.')]),
 
     dict(key='microsoft-surface-pro-6', photo='microsoft-surface-pro-6', brand='Microsoft', family='Surface',
-         kind='laptop', status='draft', market=None, supplier=74, price=89,  # no clean official photo yet
+         kind='laptop', status='publish', market=None, supplier=74, price=89,
          name_en='Microsoft Surface Pro 6', title='تبلت استوک Microsoft Surface Pro 6',
          kw='تبلت استوک', noun='تبلت', category='لپ‌تاپ',
          ram=_a.RAM8, ram_options=None, ssd=_a.SSD256, ssd_options=None,
