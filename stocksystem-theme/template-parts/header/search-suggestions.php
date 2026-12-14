@@ -9,8 +9,8 @@
  * mobile header search — each with its own id, since they can't share
  * one absolutely-positioned panel.
  *
- * TODO: wire assets/js/navigation.js fetch() to a REST route that queries
- * products/categories server-side — this only renders the empty shell.
+ * Filled by assets/js/navigation.js from the stocksystem/v1/search-suggest
+ * REST route (inc/product-search.php).
  *
  * @package StockSystem
  */
@@ -21,4 +21,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $id = ! empty( $args['id'] ) ? $args['id'] : 'search-suggestions';
 ?>
-<div id="<?php echo esc_attr( $id ); ?>" class="search-suggestions" role="listbox" hidden></div>
+<div id="<?php echo esc_attr( $id ); ?>" class="search-suggestions" role="listbox" data-endpoint="<?php echo esc_url( rest_url( 'stocksystem/v1/search-suggest' ) ); ?>" hidden></div>

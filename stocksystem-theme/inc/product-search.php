@@ -288,6 +288,9 @@ function stocksystem_search_product_ids( $query ) {
 		)
 	);
 
+	// One query for all the meta below instead of one per product.
+	update_meta_cache( 'post', $ids );
+
 	$weights = array( 't' => 10, 's' => 9, 'b' => 6, 'a' => 3 );
 	$full    = array();
 	$partial = array();
@@ -377,3 +380,119 @@ function stocksystem_search_title( $title ) {
 }
 add_filter( 'wpseo_title', 'stocksystem_search_title', 20 );
 add_filter( 'pre_get_document_title', 'stocksystem_search_title', 20 );
+
+/* -------------------------------------------------------------------------
+ * Live suggestions under the header search box
+ * ---------------------------------------------------------------------- */
+
+function stocksystem_search_suggest_route() {
+	register_rest_route(
+		'stocksystem/v1',
+		'/search-suggest',
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => 'stocksystem_search_suggest',
+			'args'                => array(
+				'q' => array(
+					'type'     => 'string',
+					'required' => true,
+				),
+			),
+		)
+	);
+}
+add_action( 'rest_api_init', 'stocksystem_search_suggest_route' );
+
+function stocksystem_search_suggest( WP_REST_Request $request ) {
+	$query = trim( mb_substr( sanitize_text_field( (string) $request->get_param( 'q' ) ), 0, 80 ) );
+	$key   = 'ss_sugg_' . md5( stocksystem_search_normalize( $query ) . '|' . (int) get_option( 'stocksystem_search_terms_rev', 0 ) . '|' . (int) get_option( 'stocksystem_suggest_rev', 0 ) );
+	$data  = '' !== $query ? get_transient( $key ) : array();
+
+	if ( false === $data ) {
+		$data   = array(
+			'categories' => array(),
+			'products'   => array(),
+			'total'      => 0,
+			'url'        => add_query_arg( array( 's' => $query, 'post_type' => 'product' ), home_url( '/' ) ),
+		);
+		$tokens = stocksystem_search_tokens( $query );
+
+		// Categories whose name has every word («لپ تاپ», «مانیتور»).
+		if ( $tokens ) {
+			$cats = get_terms(
+				array(
+					'taxonomy'   => 'product_cat',
+					'hide_empty' => true,
+				)
+			);
+			foreach ( is_wp_error( $cats ) ? array() : $cats as $cat ) {
+				if ( 'uncategorized' === $cat->slug ) {
+					continue;
+				}
+				$name = stocksystem_search_normalize( $cat->name );
+				$all  = true;
+				foreach ( $tokens as $alternatives ) {
+					if ( ! stocksystem_search_field_has( $name, $alternatives ) ) {
+						$all = false;
+						break;
+					}
+				}
+				if ( $all ) {
+					$data['categories'][] = array(
+						'name'  => $cat->name,
+						'url'   => get_term_link( $cat ),
+						'count' => stocksystem_to_persian_digits( $cat->count ),
+					);
+				}
+			}
+			$data['categories'] = array_slice( $data['categories'], 0, 3 );
+		}
+
+		$ids           = (array) stocksystem_search_product_ids( $query );
+		$data['total'] = count( $ids );
+		foreach ( array_slice( $ids, 0, 6 ) as $id ) {
+			$product = wc_get_product( $id );
+			if ( ! $product ) {
+				continue;
+			}
+			$image              = wp_get_attachment_image_url( $product->get_image_id(), 'thumbnail' );
+			$data['products'][] = array(
+				'name'  => html_entity_decode( $product->get_name(), ENT_QUOTES, 'UTF-8' ),
+				'url'   => $product->get_permalink(),
+				'image' => $image ? $image : wc_placeholder_img_src( 'thumbnail' ),
+				'price' => stocksystem_search_price_text( $product ),
+				'stock' => $product->is_in_stock(),
+			);
+		}
+		set_transient( $key, $data, 10 * MINUTE_IN_SECONDS );
+	}
+
+	$response = rest_ensure_response( $data );
+	$response->header( 'Cache-Control', 'public, max-age=300' );
+	return $response;
+}
+
+/** Price, stock or name changed: cached suggestions are stale. */
+function stocksystem_search_suggest_flush() {
+	update_option( 'stocksystem_suggest_rev', (int) get_option( 'stocksystem_suggest_rev', 0 ) + 1, false );
+}
+add_action( 'woocommerce_update_product', 'stocksystem_search_suggest_flush' );
+add_action( 'woocommerce_product_set_stock_status', 'stocksystem_search_suggest_flush' );
+
+/** «۴۵٬۰۰۰٬۰۰۰ تومان», or «از …» when the price depends on the configuration. */
+function stocksystem_search_price_text( WC_Product $product ) {
+	if ( $product->is_type( 'variable' ) ) {
+		$min  = (float) $product->get_variation_price( 'min', true );
+		$max  = (float) $product->get_variation_price( 'max', true );
+		$from = $min < $max;
+	} else {
+		$min  = (float) wc_get_price_to_display( $product );
+		$from = false;
+	}
+	if ( $min <= 0 ) {
+		return __( 'استعلام قیمت', 'stocksystem' );
+	}
+	$text = stocksystem_to_persian_digits( number_format( $min, 0, '.', '٬' ) ) . ' ' . html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' );
+	return $from ? sprintf( /* translators: %s: price */ __( 'از %s', 'stocksystem' ), $text ) : $text;
+}

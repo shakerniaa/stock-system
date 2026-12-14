@@ -267,41 +267,135 @@
 		}
 	}
 
-	/* ---- Search suggestions: activate from the 3rd character ---- */
+	/* ---- Search suggestions (stocksystem/v1/search-suggest) ---- */
 	function initSearchSuggestions() {
 		var inputs = document.querySelectorAll( '#site-search-input, #site-search-input-mobile' );
+		var cache = {};
+
+		function t( key, fallback ) {
+			return window.stocksystemT ? window.stocksystemT( key, fallback ) : fallback;
+		}
+
+		function esc( text ) {
+			var div = document.createElement( 'div' );
+			div.textContent = text == null ? '' : String( text );
+			return div.innerHTML;
+		}
+
+		function render( panel, data, query ) {
+			var html = '';
+			if ( data.categories && data.categories.length ) {
+				html += '<span class="search-suggestions__label">' + esc( t( 'search_categories', 'دسته‌ها' ) ) + '</span>';
+				data.categories.forEach( function ( cat ) {
+					html += '<a class="search-suggestions__item search-suggestions__item--cat" role="option" href="' + esc( cat.url ) + '">' +
+						'<span class="search-suggestions__name">' + esc( cat.name ) + '</span>' +
+						'<span class="search-suggestions__meta">' + esc( cat.count ) + ' ' + esc( t( 'search_items', 'کالا' ) ) + '</span></a>';
+				} );
+			}
+			if ( data.products && data.products.length ) {
+				html += '<span class="search-suggestions__label">' + esc( t( 'search_products', 'محصولات' ) ) + '</span>';
+				data.products.forEach( function ( p ) {
+					html += '<a class="search-suggestions__item search-suggestions__item--product" role="option" href="' + esc( p.url ) + '">' +
+						'<img src="' + esc( p.image ) + '" alt="" width="44" height="44" loading="lazy">' +
+						'<span class="search-suggestions__text"><span class="search-suggestions__name">' + esc( p.name ) + '</span>' +
+						'<span class="search-suggestions__meta">' + ( p.stock ? esc( p.price ) : esc( t( 'search_out', 'ناموجود' ) ) ) + '</span></span></a>';
+				} );
+			}
+			if ( ! html ) {
+				html = '<p class="search-suggestions__empty">' + esc( t( 'search_none', 'محصولی پیدا نشد؛ کلمهٔ دیگری امتحان کنید یا تماس بگیرید.' ) ) + '</p>';
+			} else if ( data.total > ( data.products || [] ).length ) {
+				html += '<a class="search-suggestions__view-all" href="' + esc( data.url ) + '">' +
+					esc( t( 'search_all', 'دیدن همهٔ نتایج' ) ) + ' (' + esc( String( data.total ).replace( /\d/g, function ( d ) { return '۰۱۲۳۴۵۶۷۸۹'[ d ]; } ) ) + ')</a>';
+			}
+			panel.innerHTML = html;
+			panel.dataset.query = query;
+		}
 
 		inputs.forEach( function ( input ) {
 			var panel = document.getElementById( input.getAttribute( 'aria-controls' ) );
-			if ( ! panel ) {
+			if ( ! panel || ! panel.dataset.endpoint || ! window.fetch ) {
 				return;
 			}
 
 			var debounceTimer = null;
+			var current = '';
+
+			function show( visible ) {
+				setHidden( panel, ! visible );
+				input.setAttribute( 'aria-expanded', visible ? 'true' : 'false' );
+			}
+
+			function items() {
+				return Array.prototype.slice.call( panel.querySelectorAll( 'a' ) );
+			}
 
 			input.addEventListener( 'input', function () {
 				window.clearTimeout( debounceTimer );
 				var query = input.value.trim();
+				current = query;
 
-				if ( query.length < 3 ) {
-					setHidden( panel, true );
-					input.setAttribute( 'aria-expanded', 'false' );
+				if ( query.length < 2 ) {
+					show( false );
 					return;
 				}
 
 				debounceTimer = window.setTimeout( function () {
-					// TODO: fetch(`/wp-json/stocksystem/v1/search-suggest?q=${query}`)
-					// and render results into `panel` once that REST route exists.
-					setHidden( panel, false );
-					input.setAttribute( 'aria-expanded', 'true' );
-				}, 200 );
+					if ( cache[ query ] ) {
+						render( panel, cache[ query ], query );
+						show( true );
+						return;
+					}
+					var url = panel.dataset.endpoint + ( panel.dataset.endpoint.indexOf( '?' ) > -1 ? '&' : '?' ) + 'q=' + encodeURIComponent( query );
+					fetch( url, { credentials: 'same-origin' } )
+						.then( function ( r ) { return r.ok ? r.json() : null; } )
+						.then( function ( data ) {
+							if ( ! data ) {
+								return;
+							}
+							cache[ query ] = data;
+							if ( query === current ) {
+								render( panel, data, query );
+								show( true );
+							}
+						} )
+						.catch( function () {} );
+				}, 220 );
 			} );
 
+			// Arrow keys move through the list, Enter opens, Escape closes.
+			input.addEventListener( 'keydown', function ( e ) {
+				var list = items();
+				if ( panel.hidden || ! list.length ) {
+					return;
+				}
+				var index = list.findIndex( function ( a ) { return 'true' === a.getAttribute( 'aria-selected' ); } );
+				if ( 'ArrowDown' === e.key || 'ArrowUp' === e.key ) {
+					e.preventDefault();
+					if ( index > -1 ) {
+						list[ index ].removeAttribute( 'aria-selected' );
+					}
+					index = 'ArrowDown' === e.key ? ( index + 1 ) % list.length : ( index <= 0 ? list.length - 1 : index - 1 );
+					list[ index ].setAttribute( 'aria-selected', 'true' );
+					list[ index ].scrollIntoView( { block: 'nearest' } );
+				} else if ( 'Enter' === e.key && index > -1 ) {
+					e.preventDefault();
+					window.location.href = list[ index ].href;
+				} else if ( 'Escape' === e.key ) {
+					show( false );
+				}
+			} );
+
+			input.addEventListener( 'focus', function () {
+				if ( panel.innerHTML && panel.dataset.query === input.value.trim() && input.value.trim().length >= 2 ) {
+					show( true );
+				}
+			} );
+
+			// Delay so a tap on a suggestion lands before the panel hides.
 			input.addEventListener( 'blur', function () {
 				window.setTimeout( function () {
-					setHidden( panel, true );
-					input.setAttribute( 'aria-expanded', 'false' );
-				}, 150 );
+					show( false );
+				}, 200 );
 			} );
 		} );
 	}
