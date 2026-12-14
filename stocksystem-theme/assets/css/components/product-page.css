@@ -1215,6 +1215,7 @@
 	/* Anything without its own slot (series links, the SEO plugin's
 	   related-articles box, other plugins' blocks) goes after the
 	   product, never above the gallery. */
+	.single-product-layout > *,
 	.single-product-layout__gallery-col > *,
 	.single-product-layout__buy-col > * {
 		order: 6;
