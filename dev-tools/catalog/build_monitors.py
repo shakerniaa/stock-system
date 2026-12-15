@@ -39,7 +39,7 @@ MONITORS = [
         faq=[('رزولوشن این مانیتور چند است؟', 'رزولوشن 1280×1024 با نسبت ۵:۴ است و Full HD نیست.')],
     ),
     dict(
-        key='hp-elitedisplay-e201', brand='HP', family='EliteDisplay', cost=8.5, price=13,
+        key='hp-elitedisplay-e201', brand='HP', family='EliteDisplay', cost=8.5, price=12.5,
         name_en='HP EliteDisplay E201', title='مانیتور استوک HP E201 | ۲۰ اینچ',
         size='۲۰ اینچ', size_text='۲۰ اینچ', resolution='1600×900 (HD+)', panel=None,
         response='۵ میلی‌ثانیه', ratio='۱۶:۹', speaker='ندارد', stand='قابل تنظیم ارتفاع و چرخش', color='مشکی',
