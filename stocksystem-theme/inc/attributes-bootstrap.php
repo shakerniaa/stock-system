@@ -237,7 +237,7 @@ function stocksystem_standard_attributes_catalog() {
 					'values' => array( 'پلاستیک', 'آلومینیوم', 'منیزیم-آلومینیوم', 'کربن‌فایبر' ),
 				),
 				array(
-					'label'  => __( 'نوع کاربری لپ‌تاپ', 'stocksystem' ),
+					'label'  => __( 'نوع کاربری', 'stocksystem' ),
 					'slug'   => 'device-type',
 					'values' => array( 'اداری/دانشجویی', 'گیمینگ', 'ورک‌استیشن', 'اولترابوک', 'تبدیل‌شونده ۲در۱' ),
 				),
