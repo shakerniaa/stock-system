@@ -53,7 +53,7 @@ def sff(key, model, cpu_en, cpu_fa, ram, storage, cost, price, intro_extra='', f
                + (['رم این مدل DDR4 است؛ هنگام سفارش می‌توانید رم ۸ یا ۱۶ گیگابایت را انتخاب کنید و قیمت به‌صورت خودکار تغییر می‌کند'] if ram == 4 else []),
         faq=[('رم و حافظهٔ این کیس قابل ارتقاست؟', 'بله؛ کیس‌های SFF اسلات رم و جای SSD یا هارد دارند. اگر ارتقا می‌خواهید پیش از خرید با ما مشورت کنید.')],
         photo=key,
-        **({'ram_options': {'۴ گیگابایت': 0, '۸ گیگابایت': 8 * M, '۱۶ گیگابایت': 18 * M}} if ram == 4 else {}),
+        **({'var_attrs': [('ram', {'۴ گیگابایت': 0, '۸ گیگابایت': 8 * M, '۱۶ گیگابایت': 18 * M})]} if ram == 4 else {}),
     )
 
 
@@ -143,17 +143,21 @@ PRODUCTS = [
     tiny('hp-elitedesk-705-g4-tiny-ryzen5', '705 G4', 'Ryzen 5 PRO', 32.5, 45, 'EliteDesk', 'آداپتور ۶۵ وات (۱۹٫۵ ولت ۳٫۳۳ آمپر) همراه دستگاه است'),
     tiny('hp-prodesk-600-g3-tiny-i5', '600 G3', 'Core i5 نسل ۷', 35.5, 49, 'ProDesk', 'آداپتور ۶۵ وات (۱۹٫۵ ولت ۳٫۳۳ آمپر) همراه دستگاه است'),
     dict(
-        key='lenovo-thinkcentre-tiny-amd-e2', kind='tiny', cat='کیس و مینی‌پی‌سی', brand='Lenovo', cost=4, price=11,
-        name='مینی‌کیس استوک Lenovo ThinkCentre Tiny | AMD E2 | بدون رم و حافظه',
+        # ECG sells the bare unit (no RAM, no storage) at 4M; we fit RAM + SSD ourselves:
+        # 4GB DDR4 SODIMM ~6M, 128GB SSD ~7M, adapter ~2.6M (Torob, 2026-12-15) -> base 28M.
+        key='lenovo-thinkcentre-tiny-amd-e2', kind='tiny', cat='کیس و مینی‌پی‌سی', brand='Lenovo', cost=4, price=28,
+        name='مینی‌کیس استوک Lenovo ThinkCentre Tiny | AMD E2 | رم ۴ | SSD 128',
         kw='مینی‌کیس استوک Lenovo ThinkCentre Tiny', en='Lenovo ThinkCentre Tiny AMD E2',
-        specs=[('مدل', 'Lenovo ThinkCentre Tiny (مینی‌کیس)'), ('پردازنده', 'AMD E2'), ('رم', 'ندارد (بدون رم)'), ('حافظه', 'ندارد (بدون SSD و هارد)'),
+        specs=[('مدل', 'Lenovo ThinkCentre Tiny (مینی‌کیس)'), ('پردازنده', 'AMD E2'), ('رم', '۴ گیگابایت DDR4 (قابل انتخاب ۸ گیگابایت)'),
+               ('حافظه', 'SSD ۱۲۸ گیگابایت (قابل انتخاب ۲۵۶ گیگابایت)'),
                ('گرافیک', 'یکپارچه (روی پردازنده)'), ('آداپتور برق', 'آداپتور ۶۵ وات همراه دستگاه است'), ('وضعیت', 'استوک، تست‌شده')],
-        intro=['مینی‌کیس Lenovo ThinkCentre Tiny با پردازندهٔ AMD E2 بدنه‌ای بسیار کوچک و کم‌مصرف دارد و برای ساخت یک سیستم اداری سبک یا کیوسک و نمایشگر تبلیغاتی مناسب است.',
-               'این دستگاه بدون رم و بدون حافظه عرضه می‌شود تا هر کسی رم و SSD دلخواهش را اضافه کند؛ پیش از خرید نوع رم سازگار (لپ‌تاپی SODIMM) را از ما بپرسید.'],
-        suits=['سیستم اداری و حسابداری سبک', 'کیوسک، نمایشگر تبلیغاتی و پذیرش', 'کسی که خودش رم و SSD می‌خرد و قیمت پایه می‌خواهد'],
-        before=['دستگاه بدون رم و حافظه است و تا اضافه‌کردن آن‌ها روشن نمی‌شود و ویندوز ندارد', 'پردازندهٔ AMD E2 برای کارهای سنگین مناسب نیست', 'مانیتور، کیبورد و موس همراه آن نیست'],
-        faq=[('چه رمی لازم دارد؟', 'مینی‌کیس‌ها رم لپ‌تاپی (SODIMM) می‌گیرند؛ نوع دقیق (DDR3L یا DDR4) را با ذکر مدل از ما بپرسید تا قطعهٔ سازگار را همراه سفارش بدهید.')],
+        intro=['مینی‌کیس Lenovo ThinkCentre Tiny با پردازندهٔ AMD E2 بدنه‌ای بسیار کوچک و کم‌مصرف دارد و برای سیستم اداری سبک، پذیرش، کیوسک و نمایشگر تبلیغاتی مناسب است.',
+               'این دستگاه با رم ۴ گیگابایت DDR4 و SSD ۱۲۸ گیگابایت آماده تحویل است و هنگام سفارش می‌توانید رم ۸ گیگابایت یا SSD ۲۵۶ گیگابایت را انتخاب کنید.'],
+        suits=['سیستم اداری و حسابداری سبک', 'کیوسک، نمایشگر تبلیغاتی و پذیرش', 'کسی که یک مینی‌پی‌سی ارزان و کم‌مصرف می‌خواهد'],
+        before=['پردازندهٔ AMD E2 برای کارهای سنگین و چندکاره‌ٔ زیاد مناسب نیست', 'مانیتور، کیبورد و موس همراه آن نیست'],
+        faq=[('رم و SSD این دستگاه چه نوعی است؟', 'رم لپ‌تاپی (SODIMM) از نوع DDR4 و SSD کوچک M.2؛ قبل از ارسال نصب و تست می‌شود.')],
         photo='lenovo-thinkcentre-tiny-amd-e2',
+        var_attrs=[('ram', {'۴ گیگابایت': 0, '۸ گیگابایت': 7 * M}), ('ذخیرهسازی', {'128GB SSD': 0, '256GB SSD': 5 * M})],
     ),
     # ------------------------------------------------------------ workstations
     z4('hp-z4-g4-w2223-rtx-a2000', 'W-2223', 'RTX A2000 ۶ گیگابایت', 110, 125),
@@ -265,9 +269,10 @@ def build(out_dir):
             'category': m['cat'], **({'brand': m['brand']} if m.get('brand') else {}),
             'tags': [t for t in (m.get('brand'), m['kind']) if t],
             'short_description': f'<p>{esc(short)}</p>', 'description': page(m),
-            'attributes': ([{'slug': 'ram', 'values': list(m['ram_options']), 'variation': True}] if m.get('ram_options') else []),
+            'attributes': [{'slug': sl, 'values': list(vals), 'variation': True} for sl, vals in m.get('var_attrs', [])],
             'base_price': int(round(m['price'] * M)),
-            **({'price_deltas': {'ram': m['ram_options']}, 'default_attributes': {'ram': '۴ گیگابایت'}} if m.get('ram_options') else {}),
+            **({'price_deltas': {sl: vals for sl, vals in m['var_attrs']},
+                'default_attributes': {sl: next(iter(vals)) for sl, vals in m['var_attrs']}} if m.get('var_attrs') else {}),
             'images': images,
             'supplier': {'name': SUPPLIER, 'price': int(round(m['cost'] * M))},
             'seo': {'title': title if len(title) <= 70 else f'قیمت و خرید {m["kw"]}',
