@@ -27,7 +27,7 @@ CONDITION = 'گرید A؛ یعنی بدنه در حد نو است و دستگا�
 
 MONITORS = [
     dict(
-        key='hp-elitedisplay-e190i', brand='HP', family='EliteDisplay', cost=6, price=10,
+        key='hp-elitedisplay-e190i', brand='HP', family='EliteDisplay', cost=6, price=11.5,
         name_en='HP EliteDisplay E190i', title='مانیتور استوک HP E190i | ۱۹ اینچ IPS',
         size='۱۹ اینچ', size_text='۱۸٫۹ اینچ (معروف به ۱۹ اینچ)', resolution='1280×1024 (SXGA)', panel='IPS',
         response='۸ میلی‌ثانیه', ratio='۵:۴', speaker='ندارد', stand='قابل تنظیم ارتفاع', color='مشکی/نقره‌ای',
@@ -39,7 +39,7 @@ MONITORS = [
         faq=[('رزولوشن این مانیتور چند است؟', 'رزولوشن 1280×1024 با نسبت ۵:۴ است و Full HD نیست.')],
     ),
     dict(
-        key='hp-elitedisplay-e201', brand='HP', family='EliteDisplay', cost=8.5, price=12.5,
+        key='hp-elitedisplay-e201', brand='HP', family='EliteDisplay', cost=8.5, price=13,
         name_en='HP EliteDisplay E201', title='مانیتور استوک HP E201 | ۲۰ اینچ',
         size='۲۰ اینچ', size_text='۲۰ اینچ', resolution='1600×900 (HD+)', panel=None,
         response='۵ میلی‌ثانیه', ratio='۱۶:۹', speaker='ندارد', stand='قابل تنظیم ارتفاع و چرخش', color='مشکی',
@@ -51,7 +51,7 @@ MONITORS = [
         faq=[('بلندگو دارد؟', 'خیر؛ برای صدا باید بلندگوی جدا وصل کنید.')],
     ),
     dict(
-        key='dell-p2214h', brand='Dell', family='Professional', cost=11, price=14.5,
+        key='dell-p2214h', brand='Dell', family='Professional', cost=11, price=15.5,
         name_en='Dell Professional P2214H', title='مانیتور استوک Dell P2214H | ۲۲ اینچ Full HD IPS',
         size='۲۲ اینچ', size_text='۲۱٫۵ اینچ (معروف به ۲۲ اینچ)', resolution='1920×1080 (Full HD)', panel='IPS',
         response='۸ میلی‌ثانیه', ratio='۱۶:۹', speaker='ندارد', stand='قابل تنظیم ارتفاع، چرخش و Pivot', color='مشکی',
@@ -63,7 +63,7 @@ MONITORS = [
         faq=[('پنل این مانیتور IPS است؟', 'بله؛ Dell P2214H پنل IPS با زاویهٔ دید ۱۷۸ درجه دارد.')],
     ),
     dict(
-        key='dell-p2219h', brand='Dell', family='Professional', cost=13.5, price=18,
+        key='dell-p2219h', brand='Dell', family='Professional', cost=13.5, price=19.5,
         name_en='Dell P2219H', title='مانیتور استوک Dell P2219H | ۲۲ اینچ Full HD IPS فریم‌لس',
         size='۲۲ اینچ', size_text='۲۱٫۵ اینچ (معروف به ۲۲ اینچ)', resolution='1920×1080 (Full HD)', panel='IPS',
         response='۵ میلی‌ثانیه (حالت Fast)', ratio='۱۶:۹', speaker='ندارد', stand='قابل تنظیم ارتفاع، چرخش و Pivot', color='مشکی',
@@ -75,7 +75,7 @@ MONITORS = [
         faq=[('ورودی HDMI دارد؟', 'بله؛ علاوه بر HDMI، ورودی DisplayPort و VGA هم دارد.')],
     ),
     dict(
-        key='acer-b246hl', brand='Acer', family='B6', cost=12.8, price=16,
+        key='acer-b246hl', brand='Acer', family='B6', cost=12.8, price=16.5,
         name_en='Acer B246HL', title='مانیتور استوک Acer B246HL | ۲۴ اینچ Full HD اسپیکردار',
         size='۲۴ اینچ', size_text='۲۴ اینچ', resolution='1920×1080 (Full HD)', panel='TN',
         response='۵ میلی‌ثانیه', ratio='۱۶:۹', speaker='دارد', stand='قابل تنظیم ارتفاع', color='مشکی',
@@ -88,7 +88,7 @@ MONITORS = [
              ('HDMI دارد؟', 'خیر؛ ورودی‌های آن VGA و DVI است.')],
     ),
     dict(
-        key='samsung-s22e450d', brand='Samsung', family='S22E450D', cost=10, price=13.5,
+        key='samsung-s22e450d', brand='Samsung', family='S22E450D', cost=10, price=14,
         name_en='Samsung S22E450D', title='مانیتور استوک Samsung S22E450D | ۲۲ اینچ Full HD',
         size='۲۲ اینچ', size_text='۲۱٫۵ اینچ (معروف به ۲۲ اینچ)', resolution='1920×1080 (Full HD)', panel='TN',
         response='۵ میلی‌ثانیه', ratio='۱۶:۹', speaker='ندارد', stand='قابل تنظیم ارتفاع و زاویه', color='مشکی',
