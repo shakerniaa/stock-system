@@ -17,7 +17,7 @@
  * products.json:
  * {
  *   "products": [{
- *     "mode": "upsert" | "price",          // "price" = only re-price an existing product
+ *     "mode": "upsert" | "price" | "patch" | "attrs", // "price" = only re-price; "attrs" = only add spec attributes
  *     "match": { "id": 38 } | { "sku": "…" },
  *     "sku", "name", "slug", "status",
  *     "short_description", "description",  // HTML
@@ -203,7 +203,7 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 	$mode  = isset( $item['mode'] ) ? $item['mode'] : 'upsert';
 	$found = stocksystem_bundle_find_product( $item );
 
-	if ( 'price' === $mode || 'patch' === $mode ) {
+	if ( 'price' === $mode || 'patch' === $mode || 'attrs' === $mode ) {
 		if ( ! $found ) {
 			$row['result'] = __( 'پیدا نشد — تغییری داده نشد', 'stocksystem' );
 			return $row;
@@ -213,6 +213,9 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 
 		if ( 'patch' === $mode ) {
 			return stocksystem_bundle_patch_text( $found, $item, $row );
+		}
+		if ( 'attrs' === $mode ) {
+			return stocksystem_bundle_merge_attributes( $found, $item, $row );
 		}
 
 		// Upgrade surcharges can change without the base price changing.
@@ -754,3 +757,43 @@ function stocksystem_bundle_import_image( ZipArchive $zip, array $image, $produc
 
 	return (int) $attachment_id;
 }
+
+/**
+ * mode "attrs": adds spec attributes (CPU, generation, GPU, usage…) to an
+ * existing product without touching its price, text, images or variations.
+ * An attribute the product already has is kept as it is — so RAM/storage
+ * variation attributes stay intact — unless the item sets "replace": true
+ * (never for a variation attribute).
+ */
+function stocksystem_bundle_merge_attributes( WC_Product $product, array $item, array $row ) {
+	list( $new ) = stocksystem_bundle_build_attributes( (array) ( $item['attributes'] ?? array() ) );
+	$current     = $product->get_attributes();
+	$replace     = ! empty( $item['replace'] );
+	$added       = array();
+	$position    = count( $current );
+
+	foreach ( $new as $attribute ) {
+		$key = sanitize_title( $attribute->get_name() );
+		if ( isset( $current[ $key ] ) ) {
+			if ( ! $replace || $current[ $key ]->get_variation() ) {
+				continue;
+			}
+			$attribute->set_position( $current[ $key ]->get_position() );
+		} else {
+			$attribute->set_position( $position++ );
+		}
+		$attribute->set_variation( false );
+		$current[ $key ] = $attribute;
+		$added[]         = wc_attribute_label( $attribute->get_name() );
+	}
+
+	if ( $added ) {
+		$product->set_attributes( $current );
+		$product->save();
+		$row['result'] = sprintf( /* translators: %s: attribute labels */ __( 'ویژگی‌ها افزوده شد: %s', 'stocksystem' ), implode( '، ', $added ) );
+	} else {
+		$row['result'] = __( 'ویژگی تازه‌ای نبود', 'stocksystem' );
+	}
+	return $row;
+}
+

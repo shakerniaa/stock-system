@@ -225,6 +225,96 @@ for p in PRODUCTS:
     p['photo'] = PHOTO_OF.get(p['key'], p['photo'])
 
 
+# ------------------------------------------------------------ spec attributes
+# Taxonomy attributes the shop's filters and «مشاورهٔ خرید» assistant read.
+# Only facts that are certain; an unknown GPU model is left out.
+OFFICE = ['اداری/دانشجویی', 'حسابداری', 'وب گردی']
+ENGINEERING = ['ورک‌استیشن', 'مهندسی', 'نقشه کشی', 'طراحی گرافیک']
+CPU = {  # key: (pa_cpu, pa_cpu-gen or None)
+    'hp-elitedesk-705-g4-sff-a10': ('AMD A10', None),
+    'hp-elitedesk-705-g3-sff-a6': ('AMD A6', None),
+    'hp-prodesk-600-g2-sff-i5': ('Intel Core i5', 'نسل ۶'),
+    'hp-prodesk-400-g4-sff-i5': ('Intel Core i5', 'نسل ۶'),
+    'hp-elitedesk-800-g4-sff-i5': ('Intel Core i5', 'نسل ۸'),
+    'hp-elitedesk-800-g5-sff-i5': ('Intel Core i5', 'نسل ۹'),
+    'hp-prodesk-400-g7-sff-i5': ('Intel Core i5', 'نسل ۱۰'),
+    'hp-elitedesk-800-g6-sff-i5': ('Intel Core i5', 'نسل ۱۰'),
+    'hp-elitedesk-705-g4-tiny-ryzen5': ('AMD Ryzen 5 PRO', 'Ryzen 2000'),
+    'hp-prodesk-600-g3-tiny-i5': ('Intel Core i5', 'نسل ۷'),
+    'lenovo-thinkcentre-tiny-amd-e2': ('AMD E2', None),
+    # Xeon W-2100 = Skylake (7th-gen era), W-2200 = Cascade Lake (10th-gen era)
+    'hp-z4-g4-w2223-rtx-a2000': ('Intel Xeon W-2223', 'نسل ۱۰'),
+    'hp-z4-g4-w2123-quadro-p2200': ('Intel Xeon W-2123', 'نسل ۷'),
+    'hp-z4-g4-w2235-radeon-pro-mxrt8700': ('Intel Xeon W-2235', 'نسل ۱۰'),
+    'dell-optiplex-5250-aio-i5-6th': ('Intel Core i5', 'نسل ۶'),
+    'dell-optiplex-7440-aio-i5-6th': ('Intel Core i5', 'نسل ۶'),
+    'dell-optiplex-5250-aio-i5-7th': ('Intel Core i5', 'نسل ۷'),
+    'hp-eliteone-600-g2-aio-i5-6th': ('Intel Core i5', 'نسل ۶'),
+    'hp-proone-400-g3-aio-i5-7th-touch': ('Intel Core i5', 'نسل ۷'),
+    'dell-optiplex-5480-aio-i5-10th': ('Intel Core i5', 'نسل ۱۰'),
+    'dell-optiplex-7400-aio-i5-12th': ('Intel Core i5', 'نسل ۱۲'),
+    'apple-imac-21-5-2012-i5': ('Intel Core i5', 'نسل ۳'),
+    'apple-imac-21-5-2014-i5': ('Intel Core i5', 'نسل ۴'),
+    'apple-imac-21-5-2017-i5': ('Intel Core i5', 'نسل ۷'),
+    'apple-imac-27-2013-i5': ('Intel Core i5', 'نسل ۴'),
+}
+GPU = {  # dedicated cards: key -> model name (None = dedicated, model not certain)
+    'hp-z4-g4-w2223-rtx-a2000': 'NVIDIA RTX A2000 6GB',
+    'hp-z4-g4-w2123-quadro-p2200': 'NVIDIA Quadro P2200 5GB',
+    'hp-z4-g4-w2235-radeon-pro-mxrt8700': 'AMD Radeon Pro (Barco MXRT-8700) 16GB',
+    'dell-optiplex-7400-aio-i5-12th': None,
+    'apple-imac-21-5-2012-i5': None,   # every 21.5" 2012 iMac: GeForce GT 640M/650M
+    'apple-imac-27-2013-i5': None,     # every 27" 2013 iMac: GeForce GT 755M/775M/780M
+}
+GPU_UNKNOWN = {'apple-imac-21-5-2017-i5'}  # sold with Iris Plus or Radeon Pro: don't guess
+GPU_INTEGRATED = {'apple-imac-21-5-2014-i5': 'Intel HD Graphics 5000'}
+SIZE_OF = {'hp-eliteone-600-g2-aio-i5-6th': '۲۱٫۵ اینچ'}  # ProOne 600 G2 is 21.5" only
+STORAGE = {'هارد ۵۰۰ گیگابایت': '500GB HDD', 'هارد ۱ ترابایت': '1TB HDD',
+           'SSD ۲۵۶ گیگابایت': '256GB SSD', 'SSD ۲۴۰ گیگابایت': '240GB SSD'}
+SIZE = {'21.5': '۲۱٫۵ اینچ', '27': '۲۷ اینچ'}
+
+
+def spec_attrs(m):
+    """[(slug, [values])] for a model; [] for parts."""
+    if m['kind'] == 'part':
+        return []
+    spec = dict(m['specs'])
+    cpu, gen = CPU[m['key']]
+    out = [('cpu', [cpu])]
+    if gen:
+        out.append(('cpu-gen', [gen]))
+    if not any(sl == 'ram' for sl, _ in m.get('var_attrs', [])):
+        out.append(('ram', [spec['رم'].split(' (')[0].replace(' DDR4', '')]))
+    if not any(sl == 'ذخیرهسازی' for sl, _ in m.get('var_attrs', [])) and spec.get('حافظه') in STORAGE:
+        out.append(('ذخیرهسازی', [STORAGE[spec['حافظه']]]))
+    if m['key'] in GPU:
+        out.append(('gpu-type', ['مجزا (Dedicated)']))
+        if GPU[m['key']]:
+            out.append(('gpu', [GPU[m['key']]]))
+    elif m['key'] not in GPU_UNKNOWN:
+        out.append(('gpu-type', ['یکپارچه (Integrated)']))
+        if m['key'] in GPU_INTEGRATED:
+            out.append(('gpu', [GPU_INTEGRATED[m['key']]]))
+    screen = spec.get('نمایشگر', '')
+    size = next((v for k, v in SIZE.items() if screen.startswith(fa(k).replace('.', '٫')) or screen.startswith(k + ' ') or screen == fa(k) + ' اینچ'), None)
+    if not size and screen:
+        size = screen.split(' اینچ')[0] + ' اینچ'
+    size = SIZE_OF.get(m['key'], size)
+    if size:
+        out.append(('size', [size]))
+    if spec.get('نمایشگر', '').find('لمسی') >= 0:
+        out.append(('touchscreen', ['دارد']))
+    out.append(('form-factor', [{'desktop': 'SFF', 'tiny': 'Micro/Mini PC', 'tower': 'Mini Tower'}[m['kind']]]) if m['kind'] in ('desktop', 'tiny', 'tower') else None)
+    out = [x for x in out if x]
+    if m['kind'] == 'tower':
+        out.append(('device-type', ENGINEERING))
+    elif m['key'] == 'dell-optiplex-7400-aio-i5-12th':
+        out.append(('device-type', OFFICE + ['طراحی گرافیک']))
+    else:
+        out.append(('device-type', OFFICE))
+    return out
+
+
 def photos_for(prefix):
     d = os.path.join(HERE, 'out', 'photos')
     fs = sorted(f for f in os.listdir(d) if f.startswith(prefix + '-') and f[len(prefix) + 1:-5].isdigit())
@@ -270,7 +360,8 @@ def build(out_dir):
             'category': m['cat'], **({'brand': m['brand']} if m.get('brand') else {}),
             'tags': [t for t in (m.get('brand'), m['kind']) if t],
             'short_description': f'<p>{esc(short)}</p>', 'description': page(m),
-            'attributes': [{'slug': sl, 'values': list(vals), 'variation': True} for sl, vals in m.get('var_attrs', [])],
+            'attributes': [{'slug': sl, 'values': list(vals), 'variation': True} for sl, vals in m.get('var_attrs', [])]
+                          + [{'slug': sl, 'values': vals} for sl, vals in spec_attrs(m)],
             'base_price': int(round(m['price'] * M)),
             **({'price_deltas': {sl: vals for sl, vals in m['var_attrs']},
                 'default_attributes': {sl: next(iter(vals)) for sl, vals in m['var_attrs']}} if m.get('var_attrs') else {}),

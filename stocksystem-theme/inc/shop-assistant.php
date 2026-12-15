@@ -103,8 +103,10 @@ function stocksystem_guide_cpu_power( $cpu, $gen ) {
 		$level  = array( 1 => 6, 2 => 7, 3 => 8.5, 4 => 10, 5 => 11, 6 => 12, 7 => 12.5, 8 => 13.5 )[ $series ] ?? 9;
 	} elseif ( preg_match( '/\bm(\d)\b/i', $cpu, $m ) && false !== strpos( $cpu, 'apple' ) ) {
 		$level = 11 + (int) $m[1];
-	} elseif ( preg_match( '/core\s*2|celeron|pentium|atom/', $cpu ) ) {
+	} elseif ( preg_match( '/core\s*2|celeron|pentium|atom|amd\s*e\d/', $cpu ) ) {
 		$level = 2;
+	} elseif ( preg_match( '/amd\s*a\d{1,2}\b/', $cpu ) ) {
+		$level = 4; // A6/A10/A12 APUs: roughly a 4th-gen Core i3.
 	} else {
 		$level = stocksystem_guide_number( $gen );
 		if ( ! $level && preg_match( '/i[3579][\s-]*(\d{4,5})/', $cpu, $m ) ) {
@@ -120,7 +122,7 @@ function stocksystem_guide_cpu_power( $cpu, $gen ) {
 		$tier = (int) ( $m[1] ?: ( $m[2] ?: $m[3] ) );
 	} elseif ( false !== strpos( $cpu, 'xeon' ) ) {
 		$tier = 7;
-	} elseif ( preg_match( '/celeron|pentium|atom|m3/', $cpu ) ) {
+	} elseif ( preg_match( '/celeron|pentium|atom|m3|amd\s*[ae]\d/', $cpu ) ) {
 		$tier = 2;
 	}
 
@@ -146,7 +148,7 @@ function stocksystem_guide_catalog( $device ) {
 	if ( ! isset( $devices[ $device ] ) ) {
 		return array();
 	}
-	$key  = 'ss_guide_cat3_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
+	$key  = 'ss_guide_cat4_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
 	$rows = get_transient( $key );
 	if ( is_array( $rows ) ) {
 		return $rows;
