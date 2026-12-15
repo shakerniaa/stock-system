@@ -119,7 +119,7 @@ function stocksystem_sms_events() {
 			'to'       => 'customer',
 			'body'     => '',
 			'label'    => __( 'موجود شد (خبرم کن)', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🔔 مشتری گرامی، محصول {0} که منتظرش بودی دوباره موجود شد؛ موجودی کالای استوک محدوده، برای خرید به سایت استوک سیستم سر بزن.', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🔔 مشتری گرامی، محصول {0} که درخواست اطلاع از موجود شدنش را ثبت کرده بودی، دوباره در سایت استوک سیستم موجود شد.', 'stocksystem' ),
 			'sample'   => array( 'HP EliteBook 840 G8' ),
 		),
 		'review_request'    => array(
@@ -133,7 +133,7 @@ function stocksystem_sms_events() {
 			'to'       => 'customer',
 			'body'     => '',
 			'label'    => __( 'یادآوری سبد خرید', 'stocksystem' ),
-			'template' => __( 'استوک سیستم 🛒 {0} عزیز، محصول {1} هنوز توی سبد خریدت منتظرته؛ موجودی کالای استوک محدوده و اگه سوالی داشتی کنارت هستیم.', 'stocksystem' ),
+			'template' => __( 'استوک سیستم 🛒 {0} عزیز، محصول {1} هنوز در سبد خرید حساب کاربری‌ات در سایت استوک سیستم باقی مانده است.', 'stocksystem' ),
 			'sample'   => array( 'علی', 'Dell Latitude 5420' ),
 		),
 		'chat_reply'        => array(
