@@ -33,6 +33,12 @@
 	var lastPicks = [];
 	var pollTimer = null;
 	var after = parseInt( store.get( AFTER_KEY ) || '0', 10 ) || 0;
+	var SAVE_KEY = 'ss_chat_log_v1';
+	var SAVE_TTL = 12 * 3600000; // a conversation is kept for 12 hours
+	var step = '';               // which buttons are showing (rebuilt after reload)
+	var stepArg = null;
+	var historyShown = false;    // the expert conversation is already in the log
+	var saveTimer = null;
 
 	/* ---------- helpers ---------- */
 
@@ -89,8 +95,77 @@
 		el.innerHTML = html;
 		log.appendChild( el );
 		scrollDown();
+		save();
 		return el;
 	}
+
+	/* ---------- keeping the conversation across reloads/pages ---------- */
+
+	function save() {
+		window.clearTimeout( saveTimer );
+		saveTimer = window.setTimeout( saveNow, 120 );
+	}
+
+	function saveNow() {
+		if ( ! log || ! hello ) {
+			return;
+		}
+		var copy = log.cloneNode( true );
+		Array.prototype.forEach.call( copy.querySelectorAll( '.ss-chat__chips, .ss-chat__typing' ), function ( el ) {
+			el.remove();
+		} );
+		try {
+			window.localStorage.setItem( SAVE_KEY, JSON.stringify( {
+				at: Date.now(),
+				html: copy.innerHTML,
+				state: state,
+				mode: mode,
+				picks: lastPicks,
+				step: step,
+				arg: stepArg,
+				history: historyShown,
+				phone: cfg.phone || '',
+				open: !! ( panel && ! panel.hidden && ! inlineHost ),
+				pending: pendingText
+			} ) );
+		} catch ( e ) {}
+	}
+
+	function loadSaved() {
+		var saved = null;
+		try {
+			saved = JSON.parse( window.localStorage.getItem( SAVE_KEY ) || 'null' );
+		} catch ( e ) {}
+		if ( ! saved || ! saved.html || Date.now() - saved.at > SAVE_TTL ) {
+			return null;
+		}
+		return saved;
+	}
+
+	function forget() {
+		store.del( SAVE_KEY );
+	}
+
+	function restore( saved ) {
+		log.innerHTML = saved.html;
+		state = saved.state || state;
+		mode = saved.mode || 'guide';
+		lastPicks = saved.picks || [];
+		historyShown = !! saved.history;
+		pendingText = saved.pending || '';
+		if ( saved.phone && ! cfg.phone ) {
+			cfg.phone = saved.phone;
+		}
+		setPlaceholder();
+		if ( saved.step ) {
+			showStep( saved.step, saved.arg );
+		}
+		scrollDown();
+		if ( mode === 'support' ) {
+			startPolling( true );
+		}
+	}
+
 
 	function user( text ) {
 		bubble( 'ss-chat__msg--me', esc( text ).replace( /\n/g, '<br>' ) );
@@ -110,8 +185,11 @@
 				if ( extra.cards && extra.cards.length ) {
 					cards( extra.cards );
 				}
-				if ( extra.chips && extra.chips.length ) {
-					chips( extra.chips );
+				if ( extra.step ) {
+					showStep( extra.step, extra.arg );
+				} else {
+					step = '';
+					save();
 				}
 				resolve();
 			}, extra.fast ? 250 : 450 + Math.min( 500, ( html || '' ).length * 4 ) );
@@ -151,6 +229,97 @@
 		scrollDown();
 	}
 
+	/** Following a link out of the chat: don't reopen the window on the next page. */
+	function leaving() {
+		if ( panel && ! inlineHost ) {
+			panel.hidden = true;
+		}
+		saveNow();
+	}
+
+	/** Shows a named set of buttons (so it can be rebuilt after a reload). */
+	function showStep( name, arg ) {
+		step = name;
+		stepArg = arg === undefined ? null : arg;
+		var list = stepChips( name, stepArg );
+		if ( list.length ) {
+			chips( list );
+		}
+		save();
+	}
+
+	function stepChips( name, arg ) {
+		var support = hello && hello.support && hello.support.enabled;
+		var list = [];
+		switch ( name ) {
+			case 'greet':
+				list = ( hello.devices || [] ).map( function ( d ) {
+					return { label: d.label, run: function () { setDevice( d.key ); } };
+				} );
+				if ( store.get( TOKEN_KEY ) ) {
+					list.unshift( { label: '💬 ادامهٔ گفتگو با کارشناس', primary: true, run: startSupport } );
+				} else if ( support ) {
+					list.push( supportChip() );
+				}
+				return list;
+			case 'usage':
+				return ( hello.usages || [] ).filter( function ( u ) {
+					return state.device === 'laptop' || u.key !== 'gaming';
+				} ).map( function ( u ) {
+					return { label: u.label, run: function () { state.usage = u.key; next(); } };
+				} );
+			case 'budget':
+				var device = deviceInfo( state.device );
+				return ( device ? device.budgets : [] ).map( function ( b ) {
+					return { label: b.label, run: function () { state.budget = b.max; next(); } };
+				} );
+			case 'results':
+				arg = arg || {};
+				if ( arg.cheapest ) {
+					list.push( { label: '💸 ارزان‌تر', run: function () { state.budget = Math.max( 1, arg.cheapest - 1 ); recommend(); } } );
+				}
+				if ( state.budget ) {
+					list.push( { label: '🚀 قوی‌تر', run: function () { state.budget = Math.round( state.budget * 1.35 ); recommend(); } } );
+				}
+				if ( state.device !== 'tablet' ) {
+					list.push( { label: state.brand ? '🏷️ همهٔ برندها' : '🏷️ برند خاص', run: chooseBrand } );
+				}
+				if ( arg.more && arg.all_url ) {
+					list.push( { label: 'همهٔ گزینه‌ها (' + fa( arg.more ) + ')', href: arg.all_url } );
+				}
+				list.push( { label: '↺ از اول', run: restart } );
+				if ( support ) {
+					list.push( supportChip() );
+				}
+				return list;
+			case 'brand':
+				return [ [ 'hp', 'HP' ], [ 'dell', 'Dell' ], [ 'lenovo', 'Lenovo' ], [ 'microsoft', 'Surface' ], [ 'apple', 'Apple' ] ].map( function ( b ) {
+					return { label: b[ 1 ], run: function () { state.brand = b[ 0 ]; recommend(); } };
+				} );
+			case 'support-offer':
+				var asked = arg && arg.text ? arg.text : '';
+				if ( support ) {
+					list.push( { label: '💬 صحبت با کارشناس', primary: true, run: function () { startSupport( asked ); } } );
+				}
+				if ( cfg.tracking && /سفارش|پیگیری|رهگیری|ارسال|نرسید/.test( asked ) ) {
+					list.push( { label: '📦 پیگیری سفارش', href: cfg.tracking } );
+				}
+				list.push( { label: 'نه، کمک برای انتخاب', run: next } );
+				return list;
+			case 'found':
+				list = [ { label: 'همهٔ نتایج', href: arg && arg.all_url }, { label: 'کمک برای انتخاب', run: next } ];
+				if ( support ) {
+					list.push( supportChip() );
+				}
+				return list;
+			case 'unknown':
+				return [ { label: 'کمک برای انتخاب', run: next } ].concat( support ? [ supportChip() ] : [] );
+			case 'failed':
+				return [ { label: '↺ دوباره', run: restart } ];
+		}
+		return list;
+	}
+
 	function cards( list ) {
 		var wrap = document.createElement( 'div' );
 		wrap.className = 'ss-chat__cards';
@@ -167,6 +336,7 @@
 		} ).join( '' );
 		log.appendChild( wrap );
 		scrollDown();
+		save();
 	}
 
 	/* ---------- guide flow ---------- */
@@ -196,15 +366,7 @@
 	}
 
 	function greet() {
-		var list = ( hello.devices || [] ).map( function ( d ) {
-			return { label: d.label, run: function () { setDevice( d.key ); } };
-		} );
-		if ( store.get( TOKEN_KEY ) ) {
-			list.unshift( { label: '💬 ادامهٔ گفتگو با کارشناس', primary: true, run: startSupport } );
-		} else if ( hello.support && hello.support.enabled ) {
-			list.push( supportChip() );
-		}
-		return bot( 'سلام 👋 من دستیار خرید استوک سیستم هستم.<br>بگید دنبال چه دستگاهی هستید تا از بین کالاهای <b>موجود</b>، بهترین گزینه را با قیمت دقیق پیشنهاد بدم. می‌تونید سؤالتون رو هم همین پایین بنویسید.', { chips: list } );
+		return bot( 'سلام 👋 من دستیار خرید استوک سیستم هستم.<br>بگید دنبال چه دستگاهی هستید تا از بین کالاهای <b>موجود</b>، بهترین گزینه را با قیمت دقیق پیشنهاد بدم. می‌تونید سؤالتون رو هم همین پایین بنویسید.', { step: 'greet' } );
 	}
 
 	function setDevice( key ) {
@@ -218,21 +380,10 @@
 			state.device = 'laptop';
 		}
 		if ( ! state.usage && state.device !== 'tablet' ) {
-			return bot( 'برای چه کاری می‌خواهید؟', {
-				chips: ( hello.usages || [] ).filter( function ( u ) {
-					return state.device === 'laptop' || ( u.key !== 'gaming' );
-				} ).map( function ( u ) {
-					return { label: u.label, run: function () { state.usage = u.key; next(); } };
-				} )
-			} );
+			return bot( 'برای چه کاری می‌خواهید؟', { step: 'usage' } );
 		}
 		if ( state.budget === null ) {
-			var device = deviceInfo( state.device );
-			return bot( 'بودجه‌تون حدوداً چقدره؟ <small>(یا عددش رو بنویسید؛ مثلاً «۹۵ میلیون»)</small>', {
-				chips: ( device ? device.budgets : [] ).map( function ( b ) {
-					return { label: b.label, run: function () { state.budget = b.max; next(); } };
-				} )
-			} );
+			return bot( 'بودجه‌تون حدوداً چقدره؟ <small>(یا عددش رو بنویسید؛ مثلاً «۹۵ میلیون»)</small>', { step: 'budget' } );
 		}
 		return recommend();
 	}
@@ -263,29 +414,16 @@
 			} else {
 				text = 'برای این ترکیب کالای موجودی پیدا نکردم 😕 بودجه یا نوع کار را تغییر بدید، یا با کارشناس صحبت کنید تا موجودی بعدی را خبرتان کنیم.';
 			}
-			var follow = [];
-			if ( lastPicks.length > 1 ) {
-				var cheapest = Math.min.apply( null, lastPicks.map( function ( p ) { return p.amount; } ) );
-				follow.push( { label: '💸 ارزان‌تر', run: function () { state.budget = Math.max( 1, cheapest - 1 ); recommend(); } } );
-			}
-			if ( state.budget ) {
-				follow.push( { label: '🚀 قوی‌تر', run: function () { state.budget = Math.round( state.budget * 1.35 ); recommend(); } } );
-			}
-			if ( state.device !== 'tablet' ) {
-				follow.push( { label: state.brand ? '🏷️ همهٔ برندها' : '🏷️ برند خاص', run: chooseBrand } );
-			}
-			if ( data.more && data.all_url ) {
-				follow.push( { label: 'همهٔ گزینه‌ها (' + fa( data.more + lastPicks.length ) + ')', href: data.all_url } );
-			}
-			follow.push( { label: '↺ از اول', run: restart } );
-			if ( hello.support && hello.support.enabled ) {
-				follow.push( supportChip() );
-			}
+			var arg = {
+				cheapest: lastPicks.length > 1 ? Math.min.apply( null, lastPicks.map( function ( p ) { return p.amount; } ) ) : 0,
+				more: data.more ? data.more + lastPicks.length : 0,
+				all_url: data.all_url || ''
+			};
 			if ( ! lastPicks.length ) {
-				return bot( text, { chips: follow } );
+				return bot( text, { step: 'results', arg: arg } );
 			}
 			return bot( text, { cards: lastPicks } ).then( function () {
-				return bot( 'روی هر کدام بزنید، با همین مشخصاتِ انتخاب‌شده باز می‌شود. سؤالی داشتید بپرسید 🙂', { fast: true, chips: follow } );
+				return bot( 'روی هر کدام بزنید، با همین مشخصاتِ انتخاب‌شده باز می‌شود. سؤالی داشتید بپرسید 🙂', { fast: true, step: 'results', arg: arg } );
 			} );
 		} ).catch( failed );
 	}
@@ -295,22 +433,19 @@
 			state.brand = '';
 			return recommend();
 		}
-		return bot( 'کدام برند؟', {
-			chips: [ [ 'hp', 'HP' ], [ 'dell', 'Dell' ], [ 'lenovo', 'Lenovo' ], [ 'microsoft', 'Surface' ], [ 'apple', 'Apple' ] ].map( function ( b ) {
-				return { label: b[ 1 ], run: function () { state.brand = b[ 0 ]; recommend(); } };
-			} )
-		} );
+		return bot( 'کدام برند؟', { step: 'brand' } );
 	}
 
 	function restart() {
 		state = { device: '', usage: '', budget: null, brand: '' };
+		lastPicks = [];
 		mode = 'guide';
 		setPlaceholder();
 		greet();
 	}
 
 	function failed() {
-		bot( 'ارتباط برقرار نشد 😕 لطفاً دوباره امتحان کنید.', { chips: [ { label: '↺ دوباره', run: restart } ] } );
+		bot( 'ارتباط برقرار نشد 😕 لطفاً دوباره امتحان کنید.', { step: 'failed' } );
 	}
 
 	/** Typed text in guide mode: let the server work out what it means. */
@@ -329,15 +464,7 @@
 			}
 
 			if ( r.support ) {
-				var list = [];
-				if ( hello.support && hello.support.enabled ) {
-					list.push( { label: '💬 صحبت با کارشناس', primary: true, run: function () { startSupport( text ); } } );
-				}
-				if ( cfg.tracking && /سفارش|پیگیری|رهگیری|ارسال|نرسید/.test( text ) ) {
-					list.push( { label: '📦 پیگیری سفارش', href: cfg.tracking } );
-				}
-				list.push( { label: 'نه، کمک برای انتخاب', run: next } );
-				return bot( 'این سؤال را بهتر است کارشناس ما جواب بدهد. همین‌جا وصلتان می‌کنم 👇', { chips: list } );
+				return bot( 'این سؤال را بهتر است کارشناس ما جواب بدهد. همین‌جا وصلتان می‌کنم 👇', { step: 'support-offer', arg: { text: text } } );
 			}
 			if ( knew ) {
 				return next();
@@ -346,15 +473,9 @@
 				return greet();
 			}
 			if ( r.products && r.products.length ) {
-				var more = [ { label: 'همهٔ نتایج', href: r.all_url }, { label: 'کمک برای انتخاب', run: next } ];
-				if ( hello.support && hello.support.enabled ) {
-					more.push( supportChip() );
-				}
-				return bot( 'این‌ها را پیدا کردم:', { cards: r.products, chips: more } );
+				return bot( 'این‌ها را پیدا کردم:', { cards: r.products, step: 'found', arg: { all_url: r.all_url } } );
 			}
-			return bot( 'متوجه نشدم 🙂 مثلاً بنویسید «لپ‌تاپ برای اتوکد تا ۱۲۰ میلیون»، یا سؤالتان را از کارشناس بپرسید.', {
-				chips: [ { label: 'کمک برای انتخاب', run: next } ].concat( hello.support && hello.support.enabled ? [ supportChip() ] : [] )
-			} );
+			return bot( 'متوجه نشدم 🙂 مثلاً بنویسید «لپ‌تاپ برای اتوکد تا ۱۲۰ میلیون»، یا سؤالتان را از کارشناس بپرسید.', { step: 'unknown' } );
 		} ).catch( failed );
 	}
 
@@ -381,6 +502,16 @@
 		if ( store.get( TOKEN_KEY ) ) {
 			mode = 'support';
 			setPlaceholder();
+			if ( historyShown ) {
+				save();
+				return bot( 'پیامتان را بنویسید ✍️', { fast: true } ).then( function () {
+					if ( pendingText ) {
+						sendSupport( pendingText );
+						pendingText = '';
+					}
+					startPolling( true );
+				} );
+			}
 			return api( 'chat/poll?after=0&open=1' ).then( function ( data ) {
 				( data.messages || [] ).forEach( function ( m ) {
 					if ( m.from === 'c' ) {
@@ -391,6 +522,7 @@
 					after = Math.max( after, m.id );
 				} );
 				store.set( AFTER_KEY, String( after ) );
+				historyShown = true;
 			} ).catch( function () {} ).then( function () {
 				return bot( 'گفتگوی قبلی‌تان همین است؛ پیامتان را بنویسید ✍️', { fast: true } );
 			} ).then( function () {
@@ -445,6 +577,7 @@
 		return request.then( function ( data ) {
 			if ( data.token ) {
 				store.set( TOKEN_KEY, data.token );
+				historyShown = true;
 				bot( 'پیامتان رسید ✅ ' + esc( hello && hello.support ? hello.support.text : '' ) + '. همین پنجره را باز بگذارید؛ جواب همین‌جا می‌آید.', { fast: true } );
 			}
 			showShop( data.messages || [] );
@@ -454,6 +587,7 @@
 				store.del( TOKEN_KEY );
 				store.del( AFTER_KEY );
 				after = 0;
+				historyShown = false;
 				return sendSupport( text );
 			}
 			bot( esc( err.message || 'پیام ارسال نشد.' ), { fast: true } );
@@ -531,6 +665,7 @@
 		if ( ! input ) {
 			return;
 		}
+		save();
 		input.placeholder = mode === 'phone' ? 'شمارهٔ موبایل، مثلاً ۰۹۱۲۳۴۵۶۷۸۹' : ( mode === 'support' ? 'پیام به کارشناس…' : 'سؤال یا نیازتان را بنویسید…' );
 		input.inputMode = mode === 'phone' ? 'tel' : 'text';
 	}
@@ -578,6 +713,12 @@
 		log = panel.querySelector( '.ss-chat__log' );
 		input = panel.querySelector( 'input' );
 		statusEl = panel.querySelector( '[data-ss-status]' );
+		// Any link out of the chat (cards, «همهٔ گزینه‌ها», also restored ones).
+		log.addEventListener( 'click', function ( e ) {
+			if ( e.target.closest( 'a[href]' ) ) {
+				leaving();
+			}
+		} );
 		panel.querySelector( 'form' ).addEventListener( 'submit', onSubmit );
 		var close = panel.querySelector( '[data-ss-close]' );
 		if ( close ) {
@@ -609,6 +750,14 @@
 			}
 			// Deep links for Instagram: /guide/?usage=engineering&budget=120
 			var params = new URLSearchParams( window.location.search );
+			var saved = loadSaved();
+			if ( saved && ! params.get( 'usage' ) ) {
+				restore( saved );
+				if ( intent === 'support' && mode === 'guide' && hello.support && hello.support.enabled ) {
+					return startSupport();
+				}
+				return;
+			}
 			if ( params.get( 'usage' ) && usageInfo( params.get( 'usage' ) ) ) {
 				state.device = params.get( 'device' ) && deviceInfo( params.get( 'device' ) ) ? params.get( 'device' ) : 'laptop';
 				state.usage = params.get( 'usage' );
@@ -644,6 +793,7 @@
 		badge( 0 );
 		store.set( 'ss_teaser_at', String( Date.now() ) );
 		begin( intent );
+		save();
 		if ( mode === 'support' || store.get( TOKEN_KEY ) ) {
 			startPolling( true );
 		}
@@ -656,6 +806,7 @@
 		panel.hidden = true;
 		document.documentElement.classList.remove( 'ss-chat-open' );
 		root.querySelector( '[data-ss-open]' ).setAttribute( 'aria-expanded', 'false' );
+		saveNow();
 		startPolling( false );
 	}
 
@@ -705,7 +856,11 @@
 		}
 	}
 
-	if ( store.get( TOKEN_KEY ) ) {
+	// Reloaded (or moved to another page) with the chat open: reopen it as it was.
+	var previous = loadSaved();
+	if ( previous && previous.open ) {
+		openPanel();
+	} else if ( store.get( TOKEN_KEY ) ) {
 		startPolling( false );
 	}
 }() );
