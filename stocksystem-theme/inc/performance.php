@@ -206,3 +206,45 @@ function stocksystem_get_option( $name ) {
 
 	return $value;
 }
+
+/* -------------------------------------------------------------------------
+ * Cached template parts
+ * ---------------------------------------------------------------------- */
+
+/**
+ * Prints a template part whose HTML is the same on every page and for every
+ * visitor (the mega menu: ~45 queries), from a transient. The key changes
+ * whenever a product/stock (stocksystem_suggest_rev) or a category, brand or
+ * menu (stocksystem_nav_rev) changes, so it is never stale for long; it also
+ * expires after 6 hours.
+ */
+function stocksystem_cached_part( $slug ) {
+	if ( is_customize_preview() ) {
+		get_template_part( $slug );
+		return;
+	}
+	// Template files' mtimes: a theme update rebuilds it (the version constant is fixed live).
+	$code = @filemtime( get_theme_file_path( $slug . '.php' ) ) . '.' . @filemtime( get_theme_file_path( 'inc/nav-data.php' ) ) . '.' . @filemtime( get_theme_file_path( 'template-parts/header/mega-menu-pane.php' ) );
+	$key  = 'ss_part_' . md5( $slug . '|' . $code . '|' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '|' . (int) get_option( 'stocksystem_nav_rev', 0 ) . '|' . home_url() );
+	$html = get_transient( $key );
+	if ( false === $html ) {
+		ob_start();
+		get_template_part( $slug );
+		$html = ob_get_clean();
+		set_transient( $key, $html, 6 * HOUR_IN_SECONDS );
+	}
+	echo $html; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped when rendered.
+}
+
+function stocksystem_nav_rev_bump() {
+	update_option( 'stocksystem_nav_rev', (int) get_option( 'stocksystem_nav_rev', 0 ) + 1, false );
+}
+add_action( 'created_term', 'stocksystem_nav_rev_bump' );
+add_action( 'edited_term', 'stocksystem_nav_rev_bump' );
+add_action( 'delete_term', 'stocksystem_nav_rev_bump' );
+add_action( 'wp_update_nav_menu', 'stocksystem_nav_rev_bump' );
+add_action( 'customize_save_after', 'stocksystem_nav_rev_bump' );
+add_action( 'woocommerce_new_product', 'stocksystem_nav_rev_bump' );
+add_action( 'before_delete_post', 'stocksystem_nav_rev_bump' );
+add_action( 'trashed_post', 'stocksystem_nav_rev_bump' );
+

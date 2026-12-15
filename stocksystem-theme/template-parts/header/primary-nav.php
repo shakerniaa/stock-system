@@ -54,5 +54,5 @@ $shop_url    = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalin
 		</ul>
 	</div>
 
-	<?php get_template_part( 'template-parts/header/mega-menu' ); ?>
+	<?php stocksystem_cached_part( 'template-parts/header/mega-menu' ); ?>
 </nav>
