@@ -49,9 +49,11 @@ def sff(key, model, cpu_en, cpu_fa, ram, storage, cost, price, intro_extra='', f
                'کامپیوتری بادوام و کم‌صدا که در ادارات و شرکت‌ها بسیار استفاده می‌شود.' + intro_extra,
                f'این دستگاه با {fa(ram)} گیگابایت رم و {storage} عرضه می‌شود و برای کار اداری، حسابداری، آموزش و استفادهٔ خانگی مناسب است.'],
         suits=['ادارات، شرکت‌ها و فروشگاه‌ها برای کار روزانه و حسابداری', 'آموزش آنلاین و استفادهٔ خانگی', 'کسی که کامپیوتر کم‌جا و کم‌مصرف می‌خواهد'],
-        before=['برای بازی‌های سنگین و رندر سه‌بعدی طراحی نشده است', 'مانیتور، کیبورد و موس جزو بستهٔ این کیس نیست؛ در صورت نیاز از ما بپرسید'],
+        before=['برای بازی‌های سنگین و رندر سه‌بعدی طراحی نشده است', 'مانیتور، کیبورد و موس جزو بستهٔ این کیس نیست؛ در صورت نیاز از ما بپرسید']
+               + (['رم این مدل DDR4 است؛ هنگام سفارش می‌توانید رم ۸ یا ۱۶ گیگابایت را انتخاب کنید و قیمت به‌صورت خودکار تغییر می‌کند'] if ram == 4 else []),
         faq=[('رم و حافظهٔ این کیس قابل ارتقاست؟', 'بله؛ کیس‌های SFF اسلات رم و جای SSD یا هارد دارند. اگر ارتقا می‌خواهید پیش از خرید با ما مشورت کنید.')],
         photo=key,
+        **({'ram_options': {'۴ گیگابایت': 0, '۸ گیگابایت': 8 * M, '۱۶ گیگابایت': 18 * M}} if ram == 4 else {}),
     )
 
 
@@ -138,7 +140,7 @@ PRODUCTS = [
     sff('hp-prodesk-400-g7-sff-i5', '400 G7', 'i5', 'Core i5 نسل ۱۰', 8, 'هارد ۵۰۰ گیگابایت', 79.5, 88, family='ProDesk'),
     sff('hp-elitedesk-800-g6-sff-i5', '800 G6', 'i5', 'Core i5 نسل ۱۰', 8, 'SSD ۲۵۶ گیگابایت', 79.5, 90),
     # ------------------------------------------------------------ tiny
-    tiny('hp-elitedesk-705-g4-tiny-ryzen5', '705 G4', 'Ryzen 5 PRO', 32.5, 41, 'EliteDesk', 'همراه دستگاه نیست (بدون آداپتور)'),
+    tiny('hp-elitedesk-705-g4-tiny-ryzen5', '705 G4', 'Ryzen 5 PRO', 32.5, 45, 'EliteDesk', 'آداپتور ۶۵ وات (۱۹٫۵ ولت ۳٫۳۳ آمپر) همراه دستگاه است'),
     tiny('hp-prodesk-600-g3-tiny-i5', '600 G3', 'Core i5 نسل ۷', 35.5, 45, 'ProDesk', 'طبق موجودی؛ پیش از خرید بپرسید'),
     # ------------------------------------------------------------ workstations
     z4('hp-z4-g4-w2223-rtx-a2000', 'W-2223', 'RTX A2000 ۶ گیگابایت', 110, 125),
@@ -148,9 +150,9 @@ PRODUCTS = [
     aio('dell-optiplex-5250-aio-i5-6th', 'Dell', 'OptiPlex', '5250', 'Core i5 نسل ۶', 8, 'SSD ۲۵۶ گیگابایت', 47, 58, '۲۱٫۵ اینچ Full HD', extras=[('درایو DVD', 'ندارد')], photo='dell-optiplex-5250-aio'),
     aio('dell-optiplex-7440-aio-i5-6th', 'Dell', 'OptiPlex', '7440', 'Core i5 نسل ۶', 8, 'SSD ۲۵۶ گیگابایت', 50, 62, '۲۳ اینچ Full HD', photo='dell-optiplex-7440-aio'),
     aio('dell-optiplex-5250-aio-i5-7th', 'Dell', 'OptiPlex', '5250', 'Core i5 نسل ۷', 8, 'SSD ۲۵۶ گیگابایت', 52, 63, '۲۱٫۵ اینچ Full HD', photo='dell-optiplex-5250-aio'),
-    aio('hp-eliteone-600-g2-aio-i5-6th', 'HP', 'EliteOne', '600 G2', 'Core i5 نسل ۶', 8, 'SSD ۲۴۰ گیگابایت', 52, 64),
-    aio('hp-proone-400-g3-aio-i5-7th-touch', 'HP', 'ProOne', '400 G3', 'Core i5 نسل ۷', 8, 'SSD ۲۵۶ گیگابایت', 57, 68, '۲۰ اینچ لمسی',
-        extras=[('آداپتور برق', 'همراه دستگاه نیست')], photo='hp-proone-400-g3-aio'),
+    aio('hp-eliteone-600-g2-aio-i5-6th', 'HP', 'ProOne', '600 G2', 'Core i5 نسل ۶', 8, 'SSD ۲۴۰ گیگابایت', 52, 64),
+    aio('hp-proone-400-g3-aio-i5-7th-touch', 'HP', 'ProOne', '400 G3', 'Core i5 نسل ۷', 8, 'SSD ۲۵۶ گیگابایت', 57, 73, '۲۰ اینچ لمسی',
+        extras=[('آداپتور برق', 'آداپتور ۹۰ وات (۱۹٫۵ ولت ۴٫۶۲ آمپر) همراه دستگاه است')], photo='hp-proone-400-g3-aio'),
     aio('dell-optiplex-5480-aio-i5-10th', 'Dell', 'OptiPlex', '5480', 'Core i5 نسل ۱۰', 8, 'SSD ۲۵۶ گیگابایت', 99, 115, '۲۳٫۸ اینچ Full HD', photo='dell-optiplex-5480-aio'),
     aio('dell-optiplex-7400-aio-i5-12th', 'Dell', 'OptiPlex', '7400', 'Core i5 نسل ۱۲', 8, 'SSD ۲۵۶ گیگابایت', 160, 175, '۲۳٫۸ اینچ Full HD',
         extras=[('کارت گرافیک', 'مجزا ۴ گیگابایت')], photo='dell-optiplex-7400-aio'),
@@ -181,6 +183,17 @@ PRODUCTS = [
 
 # photos on disk for some keys use a shared prefix
 PHOTO_OF = {
+    'hp-elitedesk-800-g4-sff-i5': 'ecg-800-g4',
+    'hp-elitedesk-800-g6-sff-i5': 'ecg-800-g6',
+    'hp-prodesk-400-g7-sff-i5': 'ecg-400-g7',
+    'hp-z4-g4-w2223-rtx-a2000': 'ecg-z4',
+    'hp-z4-g4-w2123-quadro-p2200': 'ecg-z4',
+    'hp-z4-g4-w2235-radeon-pro-mxrt8700': 'ecg-z4',
+    'hp-eliteone-600-g2-aio-i5-6th': 'ecg-eone600',
+    'apple-imac-27-2013-i5': 'ecg-imac27',
+    'part-hdd-500-pc': 'ecg-hdd500',
+    'part-vga-2gb-ddr3': 'ecg-vga',
+    'part-mouse-apple': 'ecg-mouse',
     'hp-elitedesk-705-g4-sff-a10': 'hp-705-g4-sff',
     'hp-elitedesk-705-g3-sff-a6': 'hp-705-g3-sff',
     'hp-prodesk-600-g2-sff-i5': 'hp-600-g2-sff',
@@ -238,7 +251,9 @@ def build(out_dir):
             'category': m['cat'], **({'brand': m['brand']} if m.get('brand') else {}),
             'tags': [t for t in (m.get('brand'), m['kind']) if t],
             'short_description': f'<p>{esc(short)}</p>', 'description': page(m),
-            'attributes': [], 'base_price': int(round(m['price'] * M)),
+            'attributes': ([{'slug': 'ram', 'values': list(m['ram_options']), 'variation': True}] if m.get('ram_options') else []),
+            'base_price': int(round(m['price'] * M)),
+            **({'price_deltas': {'ram': m['ram_options']}, 'default_attributes': {'ram': '۴ گیگابایت'}} if m.get('ram_options') else {}),
             'images': images,
             'supplier': {'name': SUPPLIER, 'price': int(round(m['cost'] * M))},
             'seo': {'title': title if len(title) <= 70 else f'قیمت و خرید {m["kw"]}',
