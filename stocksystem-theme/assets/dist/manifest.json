@@ -1,5 +1,5 @@
 {
- "built": "2026-12-10T07:01:09.485Z",
+ "built": "2026-12-15T09:43:15.629Z",
  "global_css": [
   "fonts.css",
   "tokens.css",
@@ -33,6 +33,7 @@
  "css": {
   "components/about.css": "css/about.min.css",
   "components/account.css": "css/account.min.css",
+  "components/assistant.css": "css/assistant.min.css",
   "components/checkout.css": "css/checkout.min.css",
   "components/error-404.css": "css/error-404.min.css",
   "components/grading.css": "css/grading.min.css",
@@ -44,6 +45,7 @@
  },
  "js": {
   "account-nav.js": "js/account-nav.min.js",
+  "assistant.js": "js/assistant.min.js",
   "cart.js": "js/cart.min.js",
   "checkout.js": "js/checkout.min.js",
   "faq-filter.js": "js/faq-filter.min.js",

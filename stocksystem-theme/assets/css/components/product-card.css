@@ -46,6 +46,9 @@
 	justify-content: center;
 	max-width: 100%;
 	max-height: 100%;
+	/* The photo is a square taller than this box; without a clip it spilled
+	   over the title below (visible on monitors, whose photos fill the frame). */
+	overflow: hidden;
 }
 
 .product-card__image {
