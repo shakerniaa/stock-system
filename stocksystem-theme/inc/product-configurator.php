@@ -217,7 +217,12 @@ function stocksystem_is_hardware_configurator_product( WC_Product_Variable $prod
 	$has_storage = false;
 
 	foreach ( array_keys( $product->get_variation_attributes() ) as $attribute_name ) {
-		$slug = sanitize_title( $attribute_name );
+		// The shop's storage attribute is Persian (pa_ذخیره‌سازی), so match
+		// the decoded name too, not only Latin slugs.
+		$slug = rawurldecode( sanitize_title( $attribute_name ) );
+		if ( false !== strpos( $slug, 'ذخیره' ) ) {
+			$has_storage = true;
+		}
 		if ( false !== strpos( $slug, 'ram' ) ) {
 			$has_ram = true;
 		}

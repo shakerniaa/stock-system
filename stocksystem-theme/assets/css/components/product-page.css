@@ -1761,3 +1761,50 @@
 .buy-box__lead svg { flex: none; }
 .buy-box__lead--delayed,
 .buy-box__lead--agreed { color: var(--c-text-2); }
+
+/* ---- Upgrade by phone (inc/upgrade-on-call.php) ----
+   A locked RAM/storage upgrade: call/chat instead of price and buy button. */
+.configurator.is-upgrade-call .woocommerce-variation-add-to-cart,
+.configurator.is-upgrade-call .configurator__addon-total {
+	display: none;
+}
+
+.upgrade-call {
+	padding: var(--sp-12);
+	border: 1px solid var(--c-border, #e5e7eb);
+	border-radius: var(--radius-md, 12px);
+	background: var(--c-surface-2, #f8fafc);
+}
+
+.upgrade-call__text {
+	margin: 0 0 var(--sp-10);
+	font-size: var(--fs-14);
+	line-height: 1.8;
+}
+
+.upgrade-call__actions {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--sp-8);
+}
+
+.upgrade-call__btn {
+	height: 44px;
+	font-size: var(--fs-14);
+}
+
+.upgrade-owner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--sp-8);
+	margin-top: var(--sp-10);
+	padding: var(--sp-10);
+	border: 1px dashed var(--c-border, #cbd5e1);
+	border-radius: var(--radius-md, 12px);
+	font-size: var(--fs-13, 13px);
+}
+
+.upgrade-owner__price {
+	font-weight: 700;
+}

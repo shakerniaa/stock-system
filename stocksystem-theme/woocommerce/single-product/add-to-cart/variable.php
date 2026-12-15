@@ -66,6 +66,8 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 										<?php
 										if ( ! $option['available'] ) {
 											esc_html_e( 'ناموجود', 'stocksystem' );
+										} elseif ( stocksystem_upgrade_tile_locked( $product, $option ) ) {
+											esc_html_e( 'تماس بگیرید', 'stocksystem' );
 										} elseif ( $option['delta'] > 0 ) {
 											echo '+' . esc_html( stocksystem_format_number( $option['delta'] ) );
 										} else {
@@ -120,6 +122,8 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 						</div>
 					</div>
 				<?php endif; ?>
+
+				<?php stocksystem_upgrade_owner_box( $product ); ?>
 
 				<button type="button" class="configurator__reset reset_variations"><?php esc_html_e( 'پاک کردن انتخاب‌ها', 'stocksystem' ); ?></button>
 			</div>

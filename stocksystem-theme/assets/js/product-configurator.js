@@ -141,7 +141,7 @@
 
 			var upgraded = basePrice > 0 && variation.display_price > basePrice;
 
-			if ( ! variation.is_in_stock ) {
+			if ( ! variation.is_in_stock || variation.ss_call ) {
 				$stockLine.text( '' );
 				$leadLine.text( '' );
 				return;
@@ -187,14 +187,47 @@
 			$summary.find( '.woocommerce-variation-price' ).addClass( 'skeleton' );
 		} );
 
+		// Owner-only box (inc/upgrade-on-call.php): price of the chosen
+		// setup and a 3-day buying link for the customer.
+		var $owner = $form.find( '[data-upgrade-owner]' );
+
+		function ownerLink() {
+			var url = new URL( $owner.data( 'url' ), window.location.href );
+			$form.find( '.variations select' ).each( function () {
+				if ( this.value ) {
+					url.searchParams.set( this.name, this.value );
+				}
+			} );
+			url.searchParams.set( 'ss_up', $owner.data( 'token' ) );
+			return url.toString();
+		}
+
+		$owner.find( '[data-upgrade-owner-copy]' ).on( 'click', function () {
+			var $btn = $( this );
+			var link = ownerLink();
+			var done = function () {
+				var label = $btn.data( 'label' ) || $btn.text();
+				$btn.data( 'label', label ).text( $btn.data( 'done' ) );
+				setTimeout( function () { $btn.text( label ); }, 2000 );
+			};
+			if ( navigator.clipboard && window.isSecureContext ) {
+				navigator.clipboard.writeText( link ).then( done, function () { window.prompt( '', link ); } );
+			} else {
+				window.prompt( '', link );
+			}
+		} );
+
 		$form.on( 'found_variation', function ( event, variation ) {
 			lastVariation = variation;
+			$form.toggleClass( 'is-upgrade-call', !! variation.ss_call );
+			$owner.find( '[data-upgrade-owner-price]' ).text( variation.display_price ? formatToman( variation.display_price ) + ' تومان' : '' );
 			$summary.find( '.woocommerce-variation-price' ).removeClass( 'skeleton' );
 			renderMeta( variation );
 		} );
 
 		$form.on( 'reset_data hide_variation', function () {
 			lastVariation = null;
+			$form.removeClass( 'is-upgrade-call' );
 			$summary.find( '.woocommerce-variation-price' ).removeClass( 'skeleton' );
 			renderMeta( null );
 		} );

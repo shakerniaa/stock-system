@@ -148,7 +148,7 @@ function stocksystem_guide_catalog( $device ) {
 	if ( ! isset( $devices[ $device ] ) ) {
 		return array();
 	}
-	$key  = 'ss_guide_cat4_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
+	$key  = 'ss_guide_cat5_' . $device . '_' . (int) get_option( 'stocksystem_suggest_rev', 0 ) . '_' . (int) get_option( 'stocksystem_search_terms_rev', 0 );
 	$rows = get_transient( $key );
 	if ( is_array( $rows ) ) {
 		return $rows;
