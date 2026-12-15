@@ -230,7 +230,10 @@ function stocksystem_melipayamak_send_pattern( $to, $args, $body_id ) {
 				';',
 				array_map(
 					function ( $arg ) {
-						return str_replace( ';', ' ', stocksystem_to_latin_digits( (string) $arg ) );
+						$arg = str_replace( ';', ' ', stocksystem_to_latin_digits( (string) $arg ) );
+						// "100.000.000" reads as a web address to Melipayamak's link
+						// check (code -10); group digits with commas instead.
+						return preg_replace( '/(?<=\d)\.(?=\d)/', ',', $arg );
 					},
 					(array) $args
 				)

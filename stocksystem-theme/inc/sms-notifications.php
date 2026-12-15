@@ -361,7 +361,10 @@ function stocksystem_sms_order_args( $event, WC_Order $order ) {
 	$full   = trim( $order->get_formatted_billing_full_name() );
 	$full   = '' !== $full ? $full : $order->get_billing_phone();
 	$number = $order->get_order_number();
-	$total  = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( wc_price( $order->get_total(), array( 'currency' => $order->get_currency() ) ) ), ENT_QUOTES, 'UTF-8' ) ) );
+	// Formatted here, not with wc_price(): on the live site Persian WooCommerce
+	// groups digits with dots («۱۰۲.۰۰۰.۰۰۰»), which Melipayamak rejects as a
+	// link (code -10) — the new-order SMS was never sent because of it.
+	$total  = stocksystem_format_number( $order->get_total() ) . ' ' . __( 'تومان', 'stocksystem' );
 
 	switch ( $event ) {
 		case 'order_received':
