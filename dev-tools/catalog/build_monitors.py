@@ -23,8 +23,7 @@ def fa(t): return str(t).translate(FA)
 def esc(t): return html.escape(str(t), quote=True)
 
 
-CONDITION = ('گرید B: روی بدنه یا قاب ممکن است خط‌وخش جزئی وجود داشته باشد، اما دستگاه کاملاً سالم است و '
-             'ایراد عملکردی ندارد.')
+CONDITION = 'گرید A؛ یعنی بدنه در حد نو است و دستگاه کاملاً سالم است.'
 
 MONITORS = [
     dict(
@@ -119,7 +118,7 @@ def description(m):
     name, kw = m['name_en'], f'مانیتور استوک {m["name_en"]}'
     o = [f'<h2>بررسی {esc(kw)}</h2>', f'<p>{esc(m["intro"])}</p>',
          f'<p>این مانیتور کارکرده (استوک) است و وضعیت ظاهری آن <strong>{esc(CONDITION)}</strong> '
-         'عکس‌های محصول تصویر رسمی سازنده برای همین مدل است؛ دستگاه ارسالی ممکن است خط‌وخش جزئی داشته باشد.</p>',
+         'عکس‌های محصول تصویر رسمی سازنده برای همین مدل است.</p>',
          '<h3>نقاط قوت و محدودیت‌ها</h3>',
          '<p><strong>نقاط قوت:</strong></p><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in m['facts']) + '</ul>',
          '<p><strong>محدودیت‌ها:</strong></p><ul>' + ''.join(f'<li>{esc(x)}</li>' for x in m['cons']) + '</ul>',
@@ -131,7 +130,7 @@ def description(m):
     if m['panel']: rows.append(('نوع پنل', m['panel']))
     rows += [('زمان پاسخ', m['response']), ('نسبت تصویر', m['ratio']), ('بلندگوی داخلی', m['speaker']),
              ('پایه', m['stand']), ('ورودی‌ها و درگاه‌ها', '، '.join(m['ports'])), ('رنگ', m['color']),
-             ('وضعیت ظاهری', 'گرید B (خط‌وخش جزئی، کاملاً سالم)')]
+             ('وضعیت ظاهری', 'گرید A (در حد نو)')]
     o.append('<table><tbody>' + ''.join(f'<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>' for k, v in rows) + '</tbody></table>')
     o += ['<h3>پیش از ارسال چه چیزهایی بررسی می‌شود؟</h3>',
           '<ul>' + ''.join(f'<li>{esc(x)}</li>' for x in ['پیکسل سوخته، لکه و یکنواختی نور صفحه', 'تمام ورودی‌های تصویر و کابل‌های همراه',
@@ -141,8 +140,8 @@ def description(m):
           'هزینهٔ ارسال به‌صورت پس‌کرایه هنگام تحویل پرداخت می‌شود. معنای دقیق گریدهای ظاهری را در صفحهٔ '
           '<a href="/stock-condition/">وضعیت کالای استوک</a> و پاسخ پرسش‌های رایج را در <a href="/faq/">سوالات متداول</a> ببینید.</p>',
           f'<h3>پرسش‌های متداول دربارهٔ {esc(name)}</h3>']
-    faq = list(m['faq']) + [('مانیتور استوک گرید B یعنی چه؟',
-                             'یعنی دستگاه کارکرده است و ممکن است خط‌وخش جزئی ظاهری داشته باشد، اما کاملاً سالم است و تصویر و ورودی‌های آن ایراد ندارد.')]
+    faq = list(m['faq']) + [('مانیتور استوک گرید A یعنی چه؟',
+                             'یعنی دستگاه کارکرده است و ظاهر آن در حد نو است؛ تصویر و ورودی‌های آن هم سالم است.')]
     for q, a in faq: o.append(f'<h4>{esc(q)}</h4><p>{esc(a)}</p>')
     return '\n'.join(o)
 
@@ -166,11 +165,11 @@ def build(out_dir):
         products.append({
             'mode': 'upsert', 'sku': 'SS-' + m['key'].upper(), 'name': m['title'],
             'status': 'publish' if images else 'draft', 'category': 'مانیتور', 'brand': m['brand'],
-            'tags': [m['brand'], m['family'], 'مانیتور'], 'grade': 'b',
-            'short_description': f'<p>{esc(m["intro"].split("؛")[0].rstrip("."))}.</p><p>{esc(" · ".join(bits))} — گرید B (خط‌وخش جزئی، کاملاً سالم)، تست‌شده پیش از ارسال، ارسال به سراسر ایران.</p>',
+            'tags': [m['brand'], m['family'], 'مانیتور'], 'grade': 'a',
+            'short_description': f'<p>{esc(m["intro"].split("؛")[0].rstrip("."))}.</p><p>{esc(" · ".join(bits))} — گرید A، تست‌شده پیش از ارسال، ارسال به سراسر ایران.</p>',
             'description': description(m), 'attributes': attrs(m), 'base_price': int(m['price'] * M),
             'price_deltas': {}, 'default_attributes': {}, 'images': images,
-            'seo': {'title': title, 'desc': f'قیمت و خرید {kw} با {m["size_text"]}، {m["resolution"]}؛ گرید B، خط‌وخش جزئی و کاملاً سالم، تست‌شده و ارسال به سراسر ایران.',
+            'seo': {'title': title, 'desc': f'قیمت و خرید {kw} با {m["size_text"]}، {m["resolution"]}؛ گرید A، تست‌شده و ارسال به سراسر ایران.',
                     'focus': kw, 'related': [f'قیمت {m["name_en"]}', f'خرید {m["name_en"]}', f'{m["name_en"]} کارکرده'],
                     'synonyms': f'{kw}، {m["name_en"]} استوک'},
             'supplier': {'name': SUPPLIER_NAME, 'price': int(m['cost'] * M)},
