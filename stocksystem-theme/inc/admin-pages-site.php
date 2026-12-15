@@ -185,6 +185,7 @@ function stocksystem_admin_pages_site() {
 						'bing_verify'   => array( 'type' => 'text', 'label' => __( 'کد تأیید Bing', 'stocksystem' ), 'allow_empty' => true, 'default' => '' ),
 						'ga4'           => array( 'type' => 'text', 'label' => __( 'شناسهٔ گوگل‌آنالیتیکس (مثل G-XXXXXXXXXX)', 'stocksystem' ), 'allow_empty' => true, 'default' => '' ),
 						'gtm'           => array( 'type' => 'text', 'label' => __( 'شناسهٔ Google Tag Manager (مثل GTM-XXXXXXX)', 'stocksystem' ), 'allow_empty' => true, 'default' => '' ),
+						'clarity'       => array( 'type' => 'text', 'label' => __( 'شناسهٔ پروژهٔ Microsoft Clarity (فیلم جلسه‌ها و نقشهٔ کلیک)', 'stocksystem' ), 'allow_empty' => true, 'default' => 'ztfsbakcf5', 'help' => __( 'خالی کنید تا غیرفعال شود. چیزهایی که مشتری تایپ می‌کند، پیام‌های چت با کارشناس و صفحه‌های حساب و سفارش در فیلم‌ها پوشانده می‌شوند.', 'stocksystem' ) ),
 					),
 				),
 				array(

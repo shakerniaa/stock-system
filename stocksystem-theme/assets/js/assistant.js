@@ -92,6 +92,9 @@
 	function bubble( cls, html ) {
 		var el = document.createElement( 'div' );
 		el.className = 'ss-chat__msg ' + cls;
+		if ( /--me|--shop/.test( cls ) ) {
+			el.setAttribute( 'data-clarity-mask', 'true' ); // the customer's own words stay out of recordings
+		}
 		el.innerHTML = html;
 		log.appendChild( el );
 		scrollDown();
@@ -712,6 +715,7 @@
 		( host || document.body ).appendChild( panel );
 		log = panel.querySelector( '.ss-chat__log' );
 		input = panel.querySelector( 'input' );
+		input.setAttribute( 'data-clarity-mask', 'true' );
 		statusEl = panel.querySelector( '[data-ss-status]' );
 		// Any link out of the chat (cards, «همهٔ گزینه‌ها», also restored ones).
 		log.addEventListener( 'click', function ( e ) {

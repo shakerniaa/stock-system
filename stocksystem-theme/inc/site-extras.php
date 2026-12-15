@@ -283,6 +283,38 @@ function stocksystem_print_head_codes() {
 }
 add_action( 'wp_head', 'stocksystem_print_head_codes', 3 );
 
+/**
+ * Microsoft Clarity (session recordings, heatmaps). Loaded after the page
+ * has finished loading so it never slows the first paint. Personal parts of
+ * the page are marked data-clarity-mask first: account and order pages,
+ * checkout details; the chat marks the customer's and the expert's messages
+ * itself (assets/js/assistant.js). Inputs are masked by Clarity's default.
+ */
+function stocksystem_print_clarity() {
+	$id = strtolower( preg_replace( '/[^A-Za-z0-9]/', '', (string) stocksystem_opt( 'seo', 'clarity' ) ) );
+	if ( '' === $id || ! stocksystem_tracking_enabled() ) {
+		return;
+	}
+	?>
+<script>
+(function(w,d,id){
+	function mask(){
+		var s='.woocommerce-MyAccount-content,.woocommerce-order,.woocommerce-order-details,.woocommerce-customer-details,.woocommerce-billing-fields,.woocommerce-shipping-fields,.woocommerce-checkout-review-order,.woocommerce-order-tracking,address';
+		Array.prototype.forEach.call(d.querySelectorAll(s),function(el){el.setAttribute('data-clarity-mask','true');});
+	}
+	function load(){
+		mask();
+		w.clarity=w.clarity||function(){(w.clarity.q=w.clarity.q||[]).push(arguments);};
+		var t=d.createElement('script');t.async=1;t.src='https://www.clarity.ms/tag/'+id;
+		d.head.appendChild(t);
+	}
+	if(d.readyState==='complete'){setTimeout(load,1500);}else{w.addEventListener('load',function(){setTimeout(load,1500);});}
+})(window,document,<?php echo wp_json_encode( $id ); ?>);
+</script>
+	<?php
+}
+add_action( 'wp_footer', 'stocksystem_print_clarity', 99 );
+
 function stocksystem_print_gtm_noscript() {
 	$gtm = preg_replace( '/[^A-Za-z0-9\-]/', '', stocksystem_opt( 'seo', 'gtm' ) );
 
