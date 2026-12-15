@@ -227,7 +227,16 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 			}
 		}
 
-		return stocksystem_bundle_apply_price( $found->get_id(), $item, $row, __( 'قیمت به‌روز شد', 'stocksystem' ) );
+		$row = stocksystem_bundle_apply_price( $found->get_id(), $item, $row, __( 'قیمت به‌روز شد', 'stocksystem' ) );
+
+		// A new supplier quote can ride along with a price update.
+		if ( ! empty( $item['supplier']['name'] ) && ! empty( $item['supplier']['price'] ) ) {
+			$supplier_id = stocksystem_find_or_create_supplier( $item['supplier']['name'] );
+			if ( $supplier_id ) {
+				stocksystem_record_supplier_quote_if_changed( $found->get_id(), $supplier_id, (int) $item['supplier']['price'], 'bundle' );
+			}
+		}
+		return $row;
 	}
 
 	if ( '' === $name ) {
