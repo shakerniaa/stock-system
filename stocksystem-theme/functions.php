@@ -83,6 +83,7 @@ require STOCKSYSTEM_DIR . '/inc/attribute-normalize.php';
 require STOCKSYSTEM_DIR . '/inc/lead-time.php';
 require STOCKSYSTEM_DIR . '/inc/product-search.php';
 require STOCKSYSTEM_DIR . '/inc/shop-assistant.php';
+require STOCKSYSTEM_DIR . '/inc/student-laptops.php';
 require STOCKSYSTEM_DIR . '/inc/live-chat.php';
 require STOCKSYSTEM_DIR . '/inc/cart-reminder.php';
 require STOCKSYSTEM_DIR . '/inc/order-admin-emails.php';

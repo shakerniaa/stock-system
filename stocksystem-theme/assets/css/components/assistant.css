@@ -566,3 +566,12 @@ body:has(.ss-assist--right) .ss-chat:not(.ss-chat--inline) {
 		display: none;
 	}
 }
+
+.guide-page__majors {
+	margin-top: var(--sp-16);
+}
+
+.guide-page__majors a {
+	color: var(--c-teal-700);
+	font-weight: 700;
+}

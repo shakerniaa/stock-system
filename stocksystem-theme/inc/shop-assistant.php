@@ -371,7 +371,13 @@ function stocksystem_guide_recommend( array $args ) {
 	$usage   = isset( $args['usage'] ) ? $args['usage'] : 'office';
 	$budget  = isset( $args['budget'] ) ? (float) $args['budget'] : 0;
 	$brand   = isset( $args['brand'] ) ? mb_strtolower( (string) $args['brand'] ) : '';
-	$catalog = stocksystem_guide_catalog( $device );
+	$exclude = isset( $args['exclude'] ) ? array_map( 'intval', (array) $args['exclude'] ) : array();
+	$catalog = array_filter(
+		stocksystem_guide_catalog( $device ),
+		function ( $row ) use ( $exclude ) {
+			return ! in_array( (int) $row['id'], $exclude, true );
+		}
+	);
 	$note    = '';
 
 	$pick = function ( $limit_budget ) use ( $catalog, $usage, $device, $brand ) {

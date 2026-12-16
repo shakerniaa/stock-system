@@ -33,6 +33,10 @@ get_header();
 				<li><?php esc_html_e( 'برای هر پیشنهاد، دلیلش را به زبان ساده می‌گوید', 'stocksystem' ); ?></li>
 				<li><?php esc_html_e( 'هر وقت خواستید، مستقیم با کارشناس صحبت کنید', 'stocksystem' ); ?></li>
 			</ul>
+			<?php $majors_url = function_exists( 'stocksystem_majors_url' ) ? stocksystem_majors_url() : ''; ?>
+			<?php if ( $majors_url ) : ?>
+				<p class="guide-page__majors"><a href="<?php echo esc_url( $majors_url ); ?>"><?php esc_html_e( 'دانشجو هستید؟ لپ‌تاپ مناسب رشته‌تان را ببینید ←', 'stocksystem' ); ?></a></p>
+			<?php endif; ?>
 		</div>
 		<div id="ss-guide-inline"></div>
 	</div>

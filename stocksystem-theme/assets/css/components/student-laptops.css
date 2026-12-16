@@ -1,0 +1,228 @@
+/* «لپ‌تاپ مناسب هر رشته» — page-templates/student-laptops.php */
+
+.majors {
+	padding-block: var(--sp-24) var(--sp-48);
+}
+
+.majors__intro h1 {
+	margin: 0 0 var(--sp-12);
+	font-size: var(--fs-32);
+	line-height: 1.5;
+}
+
+.majors__intro p {
+	max-width: 760px;
+	color: var(--c-text-2);
+	line-height: 2;
+	margin: 0;
+}
+
+.majors__nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--sp-8);
+	margin-top: var(--sp-20);
+}
+
+.majors__nav a {
+	padding: var(--sp-8) var(--sp-14);
+	border: 1px solid var(--c-line);
+	border-radius: var(--radius-pill);
+	background: var(--c-paper);
+	color: var(--c-text);
+	font-size: var(--fs-14);
+	text-decoration: none;
+	transition: var(--transition-hover);
+}
+
+.majors__nav a:hover {
+	border-color: var(--c-teal-500);
+	color: var(--c-teal-700);
+}
+
+.majors__section {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: var(--sp-32);
+	align-items: start;
+	margin-top: var(--sp-40);
+	padding-top: var(--sp-32);
+	border-top: 1px solid var(--c-line-soft);
+	scroll-margin-top: 90px;
+}
+
+.majors__text h2 {
+	margin: 0 0 var(--sp-6);
+	font-size: var(--fs-24);
+	line-height: 1.6;
+}
+
+.majors__also {
+	margin: 0 0 var(--sp-12);
+	color: var(--c-text-3);
+	font-size: var(--fs-13-5);
+}
+
+.majors__apps {
+	margin: 0 0 var(--sp-12);
+	line-height: 1.9;
+	font-size: var(--fs-14-5);
+}
+
+.majors__need {
+	margin: 0 0 var(--sp-20);
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: var(--sp-8);
+}
+
+.majors__need li {
+	display: flex;
+	gap: var(--sp-10);
+	line-height: 1.9;
+	font-size: var(--fs-14-5);
+}
+
+.majors__need li::before {
+	content: "✓";
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	margin-top: 4px;
+	border-radius: 50%;
+	background: var(--c-teal-050);
+	color: var(--c-teal-700);
+	font-weight: 700;
+	font-size: 12px;
+}
+
+.majors__picks {
+	display: grid;
+	gap: var(--sp-12);
+}
+
+.majors__note {
+	margin: 0;
+	padding: var(--sp-12) var(--sp-16);
+	border-radius: var(--radius-card);
+	background: var(--c-paper-alt);
+	color: var(--c-text-2);
+	line-height: 1.9;
+}
+
+.majors-pick {
+	display: flex;
+	gap: var(--sp-16);
+	align-items: center;
+	padding: var(--sp-12);
+	border: 1px solid var(--c-line);
+	border-radius: var(--radius-card);
+	background: var(--c-paper);
+	color: var(--c-text);
+	text-decoration: none;
+	transition: var(--transition-hover);
+}
+
+.majors-pick:hover {
+	border-color: var(--c-teal-500);
+	box-shadow: var(--shadow-panel);
+}
+
+.majors-pick__media {
+	flex: none;
+	width: 120px;
+	height: 120px;
+	display: grid;
+	place-items: center;
+	background: #fff;
+	border-radius: var(--radius-input);
+}
+
+.majors-pick__media img {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}
+
+.majors-pick__body {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.majors-pick__badge {
+	justify-self: start;
+	padding: 2px var(--sp-8);
+	border-radius: var(--radius-pill);
+	background: var(--c-teal-050);
+	color: var(--c-teal-700);
+	font-size: var(--fs-12);
+	font-weight: 700;
+}
+
+.majors-pick__name {
+	font-weight: 700;
+	line-height: 1.7;
+}
+
+.majors-pick__spec {
+	color: var(--c-text-2);
+	font-size: var(--fs-13-5);
+}
+
+.majors-pick__why {
+	color: var(--c-text-3);
+	font-size: var(--fs-13);
+	line-height: 1.8;
+}
+
+.majors-pick__price {
+	margin-top: 2px;
+	font-weight: 700;
+	color: var(--c-teal-700);
+}
+
+.majors__faq {
+	margin-top: var(--sp-48);
+}
+
+@media (max-width: 899px) {
+	.majors {
+		padding-block: var(--sp-12) var(--sp-32);
+	}
+
+	.majors__intro h1 {
+		font-size: var(--fs-24);
+	}
+
+	.majors__nav {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		padding-bottom: 4px;
+		scrollbar-width: none;
+	}
+
+	.majors__nav a {
+		flex: none;
+	}
+
+	.majors__section {
+		grid-template-columns: 1fr;
+		gap: var(--sp-16);
+		margin-top: var(--sp-24);
+		padding-top: var(--sp-24);
+		scroll-margin-top: 70px;
+	}
+
+	.majors__text h2 {
+		font-size: var(--fs-20);
+	}
+
+	.majors-pick__media {
+		width: 92px;
+		height: 92px;
+	}
+}
