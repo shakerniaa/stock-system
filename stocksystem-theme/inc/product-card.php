@@ -365,7 +365,16 @@ function stocksystem_card_option_chips( WC_Product_Variable $product ) {
 		foreach ( $found['cpu'] as $name ) {
 			$models[] = preg_match( '/\b(i[3579]|ryzen\s*[3579]|xeon)\b/i', $name, $m ) ? preg_replace( array( '/^ryzen\s*/', '/^xeon$/' ), array( 'Ryzen ', 'Xeon' ), strtolower( $m[1] ) ) : $name;
 		}
-		$models  = array_values( array_unique( $models ) );
+		$models = array_values( array_unique( $models ) );
+		// Two processors of one family (i7-6820HQ / i7-7820HQ) would both
+		// read «i7»: then name the models.
+		if ( count( $models ) < count( $found['cpu'] ) ) {
+			$models = array();
+			foreach ( $found['cpu'] as $name ) {
+				$models[] = preg_match( '/\b(i[3579]-\w+|xeon\s+[\w-]+|ryzen\s*[3579]\s+\w+)/i', $name, $m ) ? $m[1] : $name;
+			}
+			$models = array_values( array_unique( $models ) );
+		}
 		$chips[] = 'پردازنده ' . implode( ' و ', array_slice( $models, 0, 3 ) );
 	}
 
