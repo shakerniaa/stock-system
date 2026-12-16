@@ -363,7 +363,7 @@ function stocksystem_card_option_chips( WC_Product_Variable $product ) {
 	if ( ! empty( $found['cpu'] ) ) {
 		$models = array();
 		foreach ( $found['cpu'] as $name ) {
-			$models[] = preg_match( '/\b(i[3579]|ryzen\s*[3579]|xeon)\b/i', $name, $m ) ? preg_replace_callback( '/^ryzen\s*/i', fn() => 'Ryzen ', strtolower( $m[1] ) ) : $name;
+			$models[] = preg_match( '/\b(i[3579]|ryzen\s*[3579]|xeon)\b/i', $name, $m ) ? preg_replace( array( '/^ryzen\s*/', '/^xeon$/' ), array( 'Ryzen ', 'Xeon' ), strtolower( $m[1] ) ) : $name;
 		}
 		$models  = array_values( array_unique( $models ) );
 		$chips[] = 'پردازنده ' . implode( ' و ', array_slice( $models, 0, 3 ) );
