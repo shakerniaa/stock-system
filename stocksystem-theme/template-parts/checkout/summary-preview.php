@@ -26,7 +26,7 @@ $cart = WC()->cart;
 					<span class="checkout-summary-preview__item-name"><?php echo esc_html( $product->get_name() ); ?></span>
 					<?php $picked = stocksystem_variation_option_names( $product ); ?>
 					<?php if ( $picked ) : ?>
-						<span class="checkout-summary-preview__item-options"><?php echo esc_html( implode( ' · ', $picked ) ); ?></span>
+						<span class="checkout-summary-preview__item-options"><?php echo implode( ' · ', array_map( fn( $v ) => '<bdi>' . esc_html( $v ) . '</bdi>', $picked ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- each value escaped; <bdi> keeps Latin and Persian values from swapping places. ?></span>
 					<?php endif; ?>
 					<span class="checkout-summary-preview__item-meta">
 						<?php echo esc_html( stocksystem_to_persian_digits( $cart_item['quantity'] ) ); ?> <?php esc_html_e( 'عدد', 'stocksystem' ); ?> ·
