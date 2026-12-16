@@ -72,7 +72,8 @@ function stocksystem_majors_richness( array $row, $usage ) {
 	}
 
 	$light = $row['size'] > 0 && $row['size'] <= 13.5 ? 1.5 : ( $row['size'] > 0 && $row['size'] <= 14 ? 1 : 0 );
-	$work  = in_array( 'ورک‌استیشن', $row['tags'], true ) || 2 === $gpu;
+	// Tags aren't always filled in: the model line tells a workstation too.
+	$work  = in_array( 'ورک‌استیشن', $row['tags'], true ) || 2 === $gpu || preg_match( '/precision|zbook|thinkpad\s*p\d/i', $row['name'] );
 	// Past a 10th–11th gen i5 more CPU doesn't help office work; a heavy
 	// workstation is the wrong way to spend more on it.
 	return min( $row['power'], 15 ) + min( $row['ram'], 16 ) / 4 + $big + $sharp + $light
