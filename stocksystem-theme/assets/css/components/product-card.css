@@ -29,11 +29,13 @@
 
 .product-card__media {
 	position: relative;
-	height: 190px;
+	height: 230px;
 	flex: 0 0 auto;
 	box-sizing: border-box;
-	/* top strip is reserved for the badges/heart so they don't sit on the photo */
-	padding: 46px var(--sp-16) var(--sp-12);
+	/* The photo uses the whole frame; badges/heart float over its corners,
+	   which are white space on product photos. (A reserved top strip left
+	   the square photos at ~half the card width.) */
+	padding: var(--sp-8);
 	background: var(--c-paper-alt);
 	display: flex;
 	align-items: center;
@@ -427,8 +429,8 @@
 	}
 
 	.product-card__media {
-		height: 156px;
-		padding: 40px var(--sp-8) var(--sp-8);
+		height: 180px;
+		padding: var(--sp-4);
 	}
 
 	.product-card__body {
