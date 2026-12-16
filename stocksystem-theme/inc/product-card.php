@@ -282,3 +282,104 @@ function stocksystem_variable_has_price_range( WC_Product_Variable $product ) {
 
 	return $max > $min;
 }
+
+/**
+ * One chip per option type, always in the same order, so every card reads
+ * alike (owner, 2026-12-16: some cards listed RAM sizes, others drives —
+ * whichever axis happened to be first): «رم ۸ تا ۱۶ گیگ», «هارد ۲۵۶ گیگ تا ۱ ترا»,
+ * «پردازنده i5 و i7».
+ *
+ * @return string[]
+ */
+function stocksystem_card_option_chips( WC_Product_Variable $product ) {
+	$found = array();
+
+	foreach ( $product->get_variation_attributes() as $taxonomy => $values ) {
+		$slug = rawurldecode( sanitize_title( $taxonomy ) );
+		if ( false !== strpos( $slug, 'ram' ) ) {
+			$type = 'ram';
+		} elseif ( preg_match( '/ذخیره|storage|disk|ssd|hdd/u', $slug ) ) {
+			$type = 'storage';
+		} elseif ( false !== strpos( $slug, 'cpu' ) ) {
+			$type = 'cpu';
+		} else {
+			continue;
+		}
+
+		$names = array();
+		foreach ( $values as $value ) {
+			$term    = taxonomy_exists( $taxonomy ) ? get_term_by( 'slug', rawurldecode( $value ), $taxonomy ) : false;
+			$names[] = $term ? $term->name : rawurldecode( $value );
+		}
+		$found[ $type ] = array_values( array_unique( array_filter( $names ) ) );
+	}
+
+	// Fixed RAM/storage (not a choice on this product): its single value,
+	// so the RAM chip doesn't vanish from some cards.
+	foreach ( array( 'ram' => 'pa_ram', 'storage' => 'pa_ذخیرهسازی' ) as $type => $taxonomy ) {
+		if ( empty( $found[ $type ] ) && taxonomy_exists( $taxonomy ) ) {
+			$names = wc_get_product_terms( $product->get_id(), $taxonomy, array( 'fields' => 'names' ) );
+			if ( $names && ! is_wp_error( $names ) ) {
+				$found[ $type ] = $names;
+			}
+		}
+	}
+
+	// «512GB SSD» / «۱۶ گیگابایت» / «1TB» → size in GB.
+	$gb = function ( $label ) {
+		$latin = stocksystem_to_latin_digits( $label );
+		if ( ! preg_match( '/(\d+(?:\.\d+)?)\s*(tb|ترا|gb|گیگ)?/iu', $latin, $m ) ) {
+			return null;
+		}
+		return (float) $m[1] * ( ! empty( $m[2] ) && preg_match( '/tb|ترا/iu', $m[2] ) ? 1024 : 1 );
+	};
+	$say = function ( $size ) {
+		return $size >= 1024
+			? stocksystem_to_persian_digits( rtrim( rtrim( number_format( $size / 1024, 1, '.', '' ), '0' ), '.' ) ) . ' ترا'
+			: stocksystem_to_persian_digits( (string) (int) $size ) . ' گیگ';
+	};
+	$range = function ( $labels ) use ( $gb, $say ) {
+		$sizes = array_filter( array_map( $gb, $labels ) );
+		if ( ! $sizes ) {
+			return '';
+		}
+		$min = min( $sizes );
+		$max = max( $sizes );
+		if ( $min === $max ) {
+			return $say( $min );
+		}
+		// Same unit at both ends: say it once («۸ تا ۱۶ گیگ»).
+		$low = ( $min >= 1024 ) === ( $max >= 1024 ) ? preg_replace( '/ (گیگ|ترا)$/u', '', $say( $min ) ) : $say( $min );
+		return $low . ' تا ' . $say( $max );
+	};
+
+	$chips = array();
+	if ( ! empty( $found['ram'] ) && '' !== ( $text = $range( $found['ram'] ) ) ) {
+		$chips[] = 'رم ' . $text;
+	}
+	if ( ! empty( $found['storage'] ) && '' !== ( $text = $range( $found['storage'] ) ) ) {
+		$chips[] = 'هارد ' . $text;
+	}
+	if ( ! empty( $found['cpu'] ) ) {
+		$models = array();
+		foreach ( $found['cpu'] as $name ) {
+			$models[] = preg_match( '/\b(i[3579]|ryzen\s*[3579]|xeon)\b/i', $name, $m ) ? preg_replace_callback( '/^ryzen\s*/i', fn() => 'Ryzen ', strtolower( $m[1] ) ) : $name;
+		}
+		$models  = array_values( array_unique( $models ) );
+		$chips[] = 'پردازنده ' . implode( ' و ', array_slice( $models, 0, 3 ) );
+	}
+
+	return $chips;
+}
+
+function stocksystem_card_chips_html( WC_Product_Variable $product ) {
+	$chips = stocksystem_card_option_chips( $product );
+	if ( ! $chips ) {
+		return;
+	}
+	echo '<span class="product-card__chips">';
+	foreach ( $chips as $chip ) {
+		echo '<span class="product-card__chip">' . esc_html( $chip ) . '</span>';
+	}
+	echo '</span>';
+}
