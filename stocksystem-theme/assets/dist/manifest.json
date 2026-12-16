@@ -1,5 +1,5 @@
 {
- "built": "2026-12-16T06:51:02.445Z",
+ "built": "2026-12-16T07:06:01.311Z",
  "global_css": [
   "fonts.css",
   "tokens.css",
@@ -53,6 +53,7 @@
   "home-hero.js": "js/home-hero.min.js",
   "otp-login.js": "js/otp-login.min.js",
   "product-configurator.js": "js/product-configurator.min.js",
-  "product-page.js": "js/product-page.min.js"
+  "product-page.js": "js/product-page.min.js",
+  "student-laptops.js": "js/student-laptops.min.js"
  }
 }
