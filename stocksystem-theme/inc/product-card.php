@@ -392,3 +392,35 @@ function stocksystem_card_chips_html( WC_Product_Variable $product ) {
 	}
 	echo '</span>';
 }
+
+/**
+ * The chosen option values of a variation, as customers read them
+ * («Intel Core i5-1145G7», «۸ گیگابایت», «256GB SSD»). Resolved the way the
+ * cart does it (taxonomy rebuilt from the attribute key): the Persian
+ * storage attribute's key doesn't match its registered taxonomy name
+ * byte-for-byte, so wc_get_formatted_variation() printed «256gb-ssd».
+ *
+ * @return string[]
+ */
+function stocksystem_variation_option_names( WC_Product $variation ) {
+	if ( ! $variation->is_type( 'variation' ) ) {
+		return array();
+	}
+	$names = array();
+	$attrs = $variation->get_variation_attributes();
+	// Same order everywhere: processor, RAM, storage, then anything else.
+	$rank = function ( $key ) {
+		$key = rawurldecode( $key );
+		return false !== strpos( $key, 'cpu' ) ? 0 : ( false !== strpos( $key, 'ram' ) ? 1 : ( preg_match( '/ذخیره|storage/u', $key ) ? 2 : 3 ) );
+	};
+	uksort( $attrs, fn( $a, $b ) => $rank( $a ) <=> $rank( $b ) );
+	foreach ( $attrs as $key => $slug ) {
+		if ( '' === (string) $slug ) {
+			continue;
+		}
+		$taxonomy = wc_attribute_taxonomy_name( str_replace( 'attribute_pa_', '', urldecode( $key ) ) );
+		$term     = taxonomy_exists( $taxonomy ) ? get_term_by( 'slug', $slug, $taxonomy ) : false;
+		$names[]  = $term ? $term->name : rawurldecode( (string) $slug );
+	}
+	return $names;
+}

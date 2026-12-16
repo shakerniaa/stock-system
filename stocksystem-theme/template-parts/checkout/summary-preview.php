@@ -24,6 +24,10 @@ $cart = WC()->cart;
 				<?php echo wp_kses_post( $product->get_image( 'thumbnail' ) ); ?>
 				<span class="checkout-summary-preview__item-info">
 					<span class="checkout-summary-preview__item-name"><?php echo esc_html( $product->get_name() ); ?></span>
+					<?php $picked = stocksystem_variation_option_names( $product ); ?>
+					<?php if ( $picked ) : ?>
+						<span class="checkout-summary-preview__item-options"><?php echo esc_html( implode( ' · ', $picked ) ); ?></span>
+					<?php endif; ?>
 					<span class="checkout-summary-preview__item-meta">
 						<?php echo esc_html( stocksystem_to_persian_digits( $cart_item['quantity'] ) ); ?> <?php esc_html_e( 'عدد', 'stocksystem' ); ?> ·
 						<?php echo esc_html( stocksystem_format_number( $product->get_price() ) ); ?> <?php esc_html_e( 'تومان', 'stocksystem' ); ?>

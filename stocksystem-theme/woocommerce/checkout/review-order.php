@@ -48,9 +48,7 @@ $order_button_text = apply_filters( 'woocommerce_order_button_text', __( 'ثبت
 					<?php
 					// The chosen setup (processor · RAM · storage), so the customer
 					// sees exactly what they are paying for.
-					$picked = $_product->is_type( 'variation' )
-						? array_map( 'trim', explode( ',', wc_get_formatted_variation( $_product, true, false, false ) ) )
-						: array();
+					$picked = stocksystem_variation_option_names( $_product );
 					$picked = array_filter( $picked );
 					?>
 					<?php if ( $picked ) : ?>
