@@ -272,6 +272,13 @@
 	color: var(--c-text-2);
 }
 
+.checkout-summary-preview__item-options {
+	display: block;
+	font-size: var(--fs-12);
+	color: var(--c-text-3);
+	line-height: 1.6;
+}
+
 .checkout-summary__lines {
 	display: flex;
 	flex-direction: column;
@@ -2170,4 +2177,31 @@ table.shop_table tfoot td {
 	margin: var(--sp-8) 0 0;
 	font-size: var(--fs-13);
 	color: var(--c-text-2);
+}
+
+/* Chosen options under a cart / order-review line («پردازنده: …», «رم: …»):
+   WooCommerce prints them as a <dl> of block dt/dd with <p> inside, which
+   stacked every label above its value. One line per option instead. */
+dl.variation {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 2px var(--sp-6, 6px);
+	margin: var(--sp-6, 6px) 0 0;
+	font-size: var(--fs-12-5, 12.5px);
+	line-height: 1.7;
+}
+
+dl.variation dt {
+	margin: 0;
+	font-weight: 500;
+	color: var(--c-text-3);
+}
+
+dl.variation dd {
+	margin: 0;
+	color: var(--c-text-2);
+}
+
+dl.variation dd p {
+	margin: 0;
 }

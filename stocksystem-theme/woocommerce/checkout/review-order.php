@@ -45,6 +45,17 @@ $order_button_text = apply_filters( 'woocommerce_order_button_text', __( 'ثبت
 				<?php echo wp_kses_post( $_product->get_image( 'thumbnail' ) ); ?>
 				<span class="checkout-summary-preview__item-info">
 					<span class="checkout-summary-preview__item-name"><?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key ) ); ?></span>
+					<?php
+					// The chosen setup (processor · RAM · storage), so the customer
+					// sees exactly what they are paying for.
+					$picked = $_product->is_type( 'variation' )
+						? array_map( 'trim', explode( ',', wc_get_formatted_variation( $_product, true, false, false ) ) )
+						: array();
+					$picked = array_filter( $picked );
+					?>
+					<?php if ( $picked ) : ?>
+						<span class="checkout-summary-preview__item-options"><?php echo esc_html( implode( ' · ', $picked ) ); ?></span>
+					<?php endif; ?>
 					<span class="checkout-summary-preview__item-meta">
 						<?php echo esc_html( stocksystem_to_persian_digits( $cart_item['quantity'] ) ); ?> <?php esc_html_e( 'عدد', 'stocksystem' ); ?> ·
 						<?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_subtotal', $cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key ) ); ?>
