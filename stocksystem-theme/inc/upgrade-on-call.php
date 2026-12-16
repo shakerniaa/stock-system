@@ -39,7 +39,7 @@ function stocksystem_upgrade_admin_fields( $pages ) {
 	}
 	$pages['payx']['sections'][] = array(
 		'title'  => __( 'ارتقای رم و هارد', 'stocksystem' ),
-		'help'   => __( 'روشن = کنار رم و هارد بالاتر به‌جای قیمت «تماس بگیرید» نوشته می‌شود و مشتری نمی‌تواند خودش آن را بخرد. بعد از هماهنگی تلفنی، وقتی وارد سایت هستی صفحهٔ همان محصول را باز کن، پیکربندی را انتخاب کن و «کپی لینک خرید برای مشتری» را بزن و لینک را برای مشتری بفرست (پیامک، چت یا واتساپ). لینک تا ۳ روز همان محصول را با قیمت ارتقا برایش قابل خرید می‌کند. قیمت پایه همیشه مستقیم قابل خرید است.', 'stocksystem' ),
+		'help'   => __( 'روشن = کنار رم و هارد بالاتر به‌جای قیمت «تماس بگیرید» نوشته می‌شود و مشتری نمی‌تواند خودش آن را بخرد. بعد از هماهنگی تلفنی، وقتی وارد سایت هستی صفحهٔ همان محصول را باز کن، رم و هارد توافق‌شده را انتخاب کن و «کپی لینک خرید برای مشتری» را بزن و لینک را برای مشتری بفرست (پیامک، چت یا واتساپ). لینک تا ۳ روز همان محصول را با قیمت ارتقا برایش قابل خرید می‌کند. قیمت پایه همیشه مستقیم قابل خرید است.', 'stocksystem' ),
 		'fields' => array(
 			'upgrade_call' => array(
 				'type'    => 'checkbox',
@@ -239,7 +239,7 @@ function stocksystem_upgrade_call_html() {
 	ob_start();
 	?>
 	<div class="upgrade-call">
-		<p class="upgrade-call__text"><?php esc_html_e( 'قیمت و موجودی این ارتقا را از ما بپرسید. بعد از هماهنگی، لینک خرید همین پیکربندی را برایتان می‌فرستیم.', 'stocksystem' ); ?></p>
+		<p class="upgrade-call__text"><?php esc_html_e( 'قیمت و موجودی این ارتقا را از ما بپرسید. بعد از هماهنگی، لینک خرید با همین مشخصات را برایتان می‌فرستیم.', 'stocksystem' ); ?></p>
 		<div class="upgrade-call__actions">
 			<a class="btn btn--primary upgrade-call__btn" href="tel:<?php echo esc_attr( $phone ); ?>"><?php esc_html_e( 'تماس بگیرید', 'stocksystem' ); ?></a>
 			<button type="button" class="btn btn--outline upgrade-call__btn" data-ss-assist-open="support"><?php esc_html_e( 'پرسیدن در چت', 'stocksystem' ); ?></button>
@@ -333,7 +333,7 @@ function stocksystem_upgrade_owner_box( WC_Product $product ) {
 	?>
 	<div class="upgrade-owner" data-upgrade-owner data-token="<?php echo esc_attr( stocksystem_upgrade_token( $product->get_id() ) ); ?>" data-url="<?php echo esc_url( $product->get_permalink() ); ?>">
 		<strong><?php esc_html_e( 'فقط برای مدیر:', 'stocksystem' ); ?></strong>
-		<?php esc_html_e( 'پیکربندی هماهنگ‌شده را انتخاب کن و لینک را برای مشتری بفرست (۳ روز اعتبار).', 'stocksystem' ); ?>
+		<?php esc_html_e( 'رم و هارد هماهنگ‌شده را انتخاب کن و لینک را برای مشتری بفرست (۳ روز اعتبار).', 'stocksystem' ); ?>
 		<span class="upgrade-owner__price" data-upgrade-owner-price></span>
 		<button type="button" class="btn btn--outline upgrade-owner__copy" data-upgrade-owner-copy data-done="<?php esc_attr_e( 'کپی شد ✓', 'stocksystem' ); ?>"><?php esc_html_e( 'کپی لینک خرید برای مشتری', 'stocksystem' ); ?></button>
 	</div>

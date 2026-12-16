@@ -76,7 +76,8 @@ $has_range   = stocksystem_variable_has_price_range( $product );
 			}
 			?>
 			<?php foreach ( array_slice( $labels, 0, 4 ) as $label ) : ?>
-				<span class="product-card__chip ltr"><?php echo esc_html( $label ); ?></span>
+				<?php // Latin labels («512GB SSD») read left-to-right; Persian ones («۸ گیگابایت») must not, or they flip to «گیگابایت ۸». ?>
+				<span class="product-card__chip<?php echo preg_match( '/\p{Arabic}/u', $label ) ? '' : ' ltr'; ?>"><?php echo esc_html( $label ); ?></span>
 			<?php endforeach; ?>
 		</span>
 	<?php endif; ?>

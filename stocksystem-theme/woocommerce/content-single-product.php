@@ -58,9 +58,7 @@ do_action( 'woocommerce_before_single_product' );
 
 				<h1 class="buy-box__title"><?php the_title(); ?></h1>
 
-				<?php if ( $product->get_sku() ) : ?>
-					<span class="buy-box__sku ltr">SKU: <?php echo esc_html( $product->get_sku() ); ?></span>
-				<?php endif; ?>
+				<?php // SKU is an internal code; not shown to customers (owner, 2026-12-16). ?>
 			</div>
 
 			<div class="buy-box__panel">

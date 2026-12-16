@@ -58,13 +58,18 @@ function stocksystem_product_badges( WC_Product $product, $variant ) {
 
 		case 'variable':
 			if ( $product instanceof WC_Product_Variable && ! stocksystem_variable_has_price_range( $product ) ) {
+				// Owner (2026-12-16) doesn't like «پیکربندی»: computers with
+				// RAM/storage options say «قابل ارتقا», others «N مدل».
+				$upgradable = function_exists( 'stocksystem_upgrade_axes' ) && stocksystem_upgrade_axes( $product );
 				return array(
 					array(
-						'label' => sprintf(
-							/* translators: %s: number of variations, Persian digits */
-							__( '%s پیکربندی', 'stocksystem' ),
-							stocksystem_to_persian_digits( count( $product->get_children() ) )
-						),
+						'label' => $upgradable
+							? __( 'قابل ارتقا', 'stocksystem' )
+							: sprintf(
+								/* translators: %s: number of variations, Persian digits */
+								__( '%s مدل', 'stocksystem' ),
+								stocksystem_to_persian_digits( count( $product->get_children() ) )
+							),
 						'class' => 'badge--config',
 					),
 				);
