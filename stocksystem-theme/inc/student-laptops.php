@@ -76,7 +76,7 @@ function stocksystem_majors_richness( array $row, $usage ) {
 	// Past a 10th–11th gen i5 more CPU doesn't help office work; a heavy
 	// workstation is the wrong way to spend more on it.
 	return min( $row['power'], 15 ) + min( $row['ram'], 16 ) / 4 + $big + $sharp + $light
-		+ ( $row['touch'] ? 1.5 : 0 ) - ( $work ? 6 : 0 );
+		+ ( $row['touch'] ? 1.5 : 0 ) - ( $work ? 20 : 0 ); // Workstations only if nothing else fits.
 }
 
 /** What a machine has beyond what the use needs, in plain words (max 3). */
