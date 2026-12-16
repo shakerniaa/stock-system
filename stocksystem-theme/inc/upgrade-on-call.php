@@ -14,9 +14,10 @@
  *     picks the configuration and copies «لینک خرید برای مشتری». That link
  *     unlocks upgrades of that product for that browser for 3 days.
  *
- * An "upgrade" is a variation priced above the product's cheapest in-stock
- * variation, on products whose options include RAM and/or storage — the
- * same price rule the configurator uses for «ارتقا در کارگاه انجام می‌شود».
+ * An "upgrade" is a variation priced above the cheapest in-stock setup with
+ * the same processor (and other non-RAM/storage options), on computers whose
+ * options include RAM and/or storage. A higher processor alone is not an
+ * upgrade (owner, 2026-12-16): it is bought directly.
  *
  * @package StockSystem
  */
@@ -74,30 +75,47 @@ function stocksystem_upgrade_variation_ids( $parent_id ) {
 		return array();
 	}
 
-	$prices   = array();
-	$in_stock = array();
+	// Variations are grouped by their OTHER options (processor, colour…):
+	// within a group, anything above the group's cheapest setup is a RAM or
+	// storage upgrade. So an i7 model at its base RAM/storage stays
+	// buyable; only its extra RAM/storage needs a call.
+	$groups = array();
 	foreach ( $parent->get_children() as $child_id ) {
 		$price = get_post_meta( $child_id, '_price', true );
 		if ( '' === $price || 'publish' !== get_post_status( $child_id ) ) {
 			continue;
 		}
-		$prices[ $child_id ] = (float) $price;
+		$key = array();
+		foreach ( wc_get_product_variation_attributes( $child_id ) as $name => $value ) {
+			if ( ! stocksystem_upgrade_is_axis( $name ) ) {
+				$key[ $name ] = $value;
+			}
+		}
+		ksort( $key );
+		$group = md5( wp_json_encode( $key ) );
+
+		$groups[ $group ]['all'][ $child_id ] = (float) $price;
 		if ( 'outofstock' !== get_post_meta( $child_id, '_stock_status', true ) ) {
-			$in_stock[ $child_id ] = (float) $price;
+			$groups[ $group ]['in'][ $child_id ] = (float) $price;
 		}
 	}
-	if ( ! $prices ) {
-		return array();
-	}
 
-	$base = $in_stock ? min( $in_stock ) : min( $prices );
-	foreach ( $prices as $child_id => $price ) {
-		if ( $price > $base ) {
-			$cache[ $parent_id ][] = $child_id;
+	foreach ( $groups as $group ) {
+		$base = ! empty( $group['in'] ) ? min( $group['in'] ) : min( $group['all'] );
+		foreach ( $group['all'] as $child_id => $price ) {
+			if ( $price > $base ) {
+				$cache[ $parent_id ][] = $child_id;
+			}
 		}
 	}
 
 	return $cache[ $parent_id ];
+}
+
+/** Whether a variation attribute (name or attribute_ key) is RAM or storage. */
+function stocksystem_upgrade_is_axis( $name ) {
+	$slug = rawurldecode( sanitize_title( preg_replace( '/^attribute_/', '', (string) $name ) ) );
+	return (bool) preg_match( '/ram|ذخیره|storage|disk|ssd|hdd/u', $slug );
 }
 
 /**
@@ -111,8 +129,7 @@ function stocksystem_upgrade_axes( WC_Product_Variable $product ) {
 		return false;
 	}
 	foreach ( array_keys( $product->get_variation_attributes() ) as $name ) {
-		$slug = rawurldecode( sanitize_title( $name ) );
-		if ( preg_match( '/ram|ذخیره|storage|disk|ssd|hdd/u', $slug ) ) {
+		if ( stocksystem_upgrade_is_axis( $name ) ) {
 			return true;
 		}
 	}
@@ -280,11 +297,32 @@ function stocksystem_upgrade_prices_hash( $hash ) {
 }
 add_filter( 'woocommerce_get_variation_prices_hash', 'stocksystem_upgrade_prices_hash' );
 
-/** Tile label for an option of a product: does it need a call? */
-function stocksystem_upgrade_tile_locked( WC_Product_Variable $product, array $option ) {
-	return $option['available'] && $option['delta'] > 0
-		&& stocksystem_upgrade_call_enabled()
-		&& ! stocksystem_upgrade_unlocked( $product->get_id() );
+/**
+ * Tile label: does this RAM/storage option need a call? Yes when every
+ * in-stock variation using it is an upgrade. Processor (and other) tiles
+ * keep their «+X».
+ */
+function stocksystem_upgrade_tile_locked( WC_Product_Variable $product, $attribute_name, array $option ) {
+	if ( ! $option['available'] || ! stocksystem_upgrade_call_enabled() || ! stocksystem_upgrade_is_axis( $attribute_name )
+		|| stocksystem_upgrade_unlocked( $product->get_id() ) ) {
+		return false;
+	}
+	$upgrades = stocksystem_upgrade_variation_ids( $product->get_id() );
+	if ( ! $upgrades ) {
+		return false;
+	}
+	$key = 'attribute_' . sanitize_title( $attribute_name );
+	foreach ( $product->get_children() as $child_id ) {
+		if ( in_array( $child_id, $upgrades, true ) || 'outofstock' === get_post_meta( $child_id, '_stock_status', true ) ) {
+			continue;
+		}
+		$attrs = wc_get_product_variation_attributes( $child_id );
+		$value = isset( $attrs[ $key ] ) ? $attrs[ $key ] : '';
+		if ( '' === $value || rawurldecode( $value ) === rawurldecode( (string) $option['value'] ) ) {
+			return false;
+		}
+	}
+	return true;
 }
 
 /** Owner's tool under the configurator: copy a 3-day buying link for the chosen setup. */

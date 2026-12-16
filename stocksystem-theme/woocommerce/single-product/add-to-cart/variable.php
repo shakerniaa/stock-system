@@ -66,7 +66,7 @@ do_action( 'woocommerce_before_add_to_cart_form' );
 										<?php
 										if ( ! $option['available'] ) {
 											esc_html_e( 'ناموجود', 'stocksystem' );
-										} elseif ( stocksystem_upgrade_tile_locked( $product, $option ) ) {
+										} elseif ( stocksystem_upgrade_tile_locked( $product, $attribute_name, $option ) ) {
 											esc_html_e( 'تماس بگیرید', 'stocksystem' );
 										} elseif ( $option['delta'] > 0 ) {
 											echo '+' . esc_html( stocksystem_format_number( $option['delta'] ) );
