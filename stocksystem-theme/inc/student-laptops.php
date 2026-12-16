@@ -70,7 +70,7 @@ function stocksystem_majors() {
 			'title' => __( 'عمران، معماری، مکانیک و نقشه‌کشی', 'stocksystem' ),
 			'also'  => __( 'طراحی صنعتی، مکانیک خودرو، شهرسازی', 'stocksystem' ),
 			'usage' => 'engineering',
-			'budget' => 0, // میلیون تومان؛ ۰ = بدون سقف
+			'budget' => 200, // میلیون تومان؛ ۰ = بدون سقف
 			'apps'  => __( 'AutoCAD، ETABS و SAFE، Revit، SketchUp و Lumion، 3ds Max، SolidWorks و CATIA', 'stocksystem' ),
 			'need'  => array(
 				__( 'کارت گرافیک مجزا (ترجیحاً سری Quadro یا RTX) برای مدل سه‌بعدی و رندر لازم است.', 'stocksystem' ),
