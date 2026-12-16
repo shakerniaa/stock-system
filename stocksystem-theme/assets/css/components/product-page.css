@@ -691,6 +691,11 @@
 	gap: 6px;
 }
 
+/* An odd count left an empty grey cell: the last item takes the full row. */
+.key-specs__item:last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
 .key-specs__label {
 	font-size: var(--fs-12-5);
 	color: var(--c-text-3);

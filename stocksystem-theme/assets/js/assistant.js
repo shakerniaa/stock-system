@@ -851,7 +851,9 @@
 			openPanel();
 		} );
 		var last = parseInt( store.get( 'ss_teaser_at' ) || '0', 10 );
-		if ( cfg.teaser && Date.now() - last > 3 * 86400000 ) {
+		// Not over a phone's product page: the bubble covered the RAM/storage tiles.
+		var busyPage = document.body.classList.contains( 'single-product' ) && window.matchMedia( '(max-width: 767px)' ).matches;
+		if ( cfg.teaser && ! busyPage && Date.now() - last > 3 * 86400000 ) {
 			window.setTimeout( function () {
 				if ( ! panel || panel.hidden ) {
 					teaser.hidden = false;

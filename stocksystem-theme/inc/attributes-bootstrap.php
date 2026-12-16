@@ -66,7 +66,7 @@ function stocksystem_standard_attributes_catalog() {
 			'title' => __( 'مشترک بین همهٔ دسته‌های کامپیوتری', 'stocksystem' ),
 			'items' => array(
 				array(
-					'label'  => __( 'RAM', 'stocksystem' ),
+					'label'  => __( 'رم', 'stocksystem' ),
 					'slug'   => 'ram',
 					'values' => array( '4GB', '8GB', '16GB', '32GB', '64GB' ),
 					'used_by' => array( 'laptop', 'aio', 'desktop', 'parts' ),
