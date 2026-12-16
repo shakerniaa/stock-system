@@ -772,7 +772,7 @@ function stocksystem_guide_enqueue() {
 			'name'     => $name,
 			'tracking' => stocksystem_guide_tracking_url(),
 			'inline'   => stocksystem_guide_is_page(),
-			'teaser'   => ! ( function_exists( 'is_checkout' ) && ( is_checkout() || is_cart() || is_account_page() ) ),
+			'teaser'   => ! ( function_exists( 'is_checkout' ) && ( is_checkout() || is_cart() || is_account_page() ) ) && ! ( function_exists( 'stocksystem_majors_is_page' ) && stocksystem_majors_is_page() ),
 		)
 	);
 }

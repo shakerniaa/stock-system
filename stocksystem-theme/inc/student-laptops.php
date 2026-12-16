@@ -1,15 +1,13 @@
 <?php
 /**
- * «لپ‌تاپ مناسب هر رشته» — /student-laptop/.
+ * «لپ‌تاپ دانشجویی» — /student-laptop/ (hub: pick your major) and one page
+ * per major (/student-laptop/accounting/ …: pick your budget, see three
+ * machines). Short link: /student.
  *
- * One indexable page for the searches students actually make («لپ تاپ
- * مناسب رشته حسابداری», «لپ تاپ برای مهندسی برق»…): per major, what the
- * software needs in plain words, then the three best in-stock picks from
- * the buying guide (inc/shop-assistant.php), server-rendered so Google sees
- * them, and a link into /guide/ to pick by budget.
- *
- * Each major has an anchor (#accounting, #civil…) so an Instagram DM can
- * link straight to the right section.
+ * Everything on sale comes live from the catalogue (the buying guide's
+ * stocksystem_guide_catalog()), so new products appear on their own; the
+ * cached HTML is purged whenever a product changes. The text per major is
+ * in inc/student-laptops-content.php.
  *
  * @package StockSystem
  */
@@ -18,122 +16,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Majors, in page order. usage = stocksystem_guide_usages() key; budget =
- * a student's usual ceiling in million toman (the guide shows the closest
- * machines above it when nothing fits). Machines already shown in an
- * earlier section are skipped, so the page doesn't repeat itself.
- */
-function stocksystem_majors() {
-	return array(
-		'accounting'  => array(
-			'title' => __( 'حسابداری، مدیریت و اقتصاد', 'stocksystem' ),
-			'also'  => __( 'مدیریت مالی، بازرگانی، صنعتی، دولتی، بانکداری', 'stocksystem' ),
-			'usage' => 'office',
-			'budget' => 100, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'اکسل، ورد، نرم‌افزارهای حسابداری (سپیدار، هلو، محک)، کلاس آنلاین', 'stocksystem' ),
-			'need'  => array(
-				__( 'پردازندهٔ Core i5 نسل ۸ به بالا کاملاً کافی است؛ i7 لازم نیست.', 'stocksystem' ),
-				__( 'رم ۸ گیگ برای شروع، ۱۶ گیگ اگر هم‌زمان چند فایل اکسل سنگین و مرورگر باز می‌کنید.', 'stocksystem' ),
-				__( 'هارد SSD (نه HDD) تا ویندوز و اکسل در چند ثانیه باز شوند.', 'stocksystem' ),
-				__( 'صفحهٔ ۱۵.۶ اینچ با کیبورد عددی (Numpad) برای ورود عدد خیلی راحت‌تر است.', 'stocksystem' ),
-			),
-		),
-		'computer'    => array(
-			'title' => __( 'مهندسی کامپیوتر، نرم‌افزار و هوش مصنوعی', 'stocksystem' ),
-			'also'  => __( 'علوم کامپیوتر، فناوری اطلاعات (IT)، HIT، علوم داده', 'stocksystem' ),
-			'usage' => 'programming',
-			'budget' => 130, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'VS Code، پایتون، Android Studio، ماشین مجازی و Docker، ژوپیتر', 'stocksystem' ),
-			'need'  => array(
-				__( 'رم ۱۶ گیگ مهم‌ترین چیز است؛ Android Studio و ماشین مجازی با ۸ گیگ کند می‌شوند.', 'stocksystem' ),
-				__( 'پردازندهٔ Core i5 یا i7 نسل ۸ به بالا، و SSD حداقل ۲۵۶ (بهتر ۵۱۲) گیگ.', 'stocksystem' ),
-				__( 'برای یادگیری هوش مصنوعی همین کافی است؛ آموزش مدل‌های بزرگ روی Google Colab یا سرور انجام می‌شود، نه لپ‌تاپ.', 'stocksystem' ),
-				__( 'گرافیک مجزا برای برنامه‌نویسی لازم نیست؛ پولش را روی رم و پردازنده بگذارید.', 'stocksystem' ),
-				__( 'دستگاه‌های زیر با رم پایه قیمت خورده‌اند؛ برای ارتقا به ۱۶ گیگ تماس بگیرید تا موجودی و قیمتش را هماهنگ کنیم.', 'stocksystem' ),
-			),
-		),
-		'electrical'  => array(
-			'title' => __( 'مهندسی برق، شیمی، نفت، صنایع و معدن', 'stocksystem' ),
-			'also'  => __( 'برق قدرت و الکترونیک، انرژی، مواد، پلیمر، ریاضی و فیزیک', 'stocksystem' ),
-			'usage' => 'programming',
-			'budget' => 130, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'MATLAB و Simulink، Proteus، Aspen HYSYS، DIgSILENT، Minitab', 'stocksystem' ),
-			'need'  => array(
-				__( 'این نرم‌افزارها بیشتر به پردازنده و رم فشار می‌آورند تا کارت گرافیک.', 'stocksystem' ),
-				__( 'Core i7 (ترجیحاً نسل ۸ به بالا) و رم ۱۶ گیگ برای شبیه‌سازی‌های پایان‌نامه و ارشد.', 'stocksystem' ),
-				__( 'SSD تا نصب و اجرای MATLAB سریع باشد؛ گرافیک مجزا الزامی نیست.', 'stocksystem' ),
-				__( 'قیمت‌های زیر با رم پایه است؛ ارتقای رم را تلفنی هماهنگ کنید.', 'stocksystem' ),
-			),
-		),
-		'civil'       => array(
-			'title' => __( 'عمران، معماری، مکانیک و نقشه‌کشی', 'stocksystem' ),
-			'also'  => __( 'طراحی صنعتی، مکانیک خودرو، شهرسازی', 'stocksystem' ),
-			'usage' => 'engineering',
-			'budget' => 200, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'AutoCAD، ETABS و SAFE، Revit، SketchUp و Lumion، 3ds Max، SolidWorks و CATIA', 'stocksystem' ),
-			'need'  => array(
-				__( 'کارت گرافیک مجزا (ترجیحاً سری Quadro یا RTX) برای مدل سه‌بعدی و رندر لازم است.', 'stocksystem' ),
-				__( 'پردازندهٔ سری H (مثل i7-8850H) که زیر بار طولانی افت نکند.', 'stocksystem' ),
-				__( 'رم ۱۶ گیگ حداقل؛ برای رندر و پروژه‌های بزرگ ۳۲ گیگ.', 'stocksystem' ),
-				__( 'لپ‌تاپ‌های ورک‌استیشن (Precision، ZBook) دقیقاً برای همین کارها ساخته شده‌اند.', 'stocksystem' ),
-			),
-		),
-		'graphic'     => array(
-			'title' => __( 'گرافیک، طراحی لباس و عکاسی', 'stocksystem' ),
-			'also'  => __( 'طراحی داخلی، انیمیشن، تدوین سبک', 'stocksystem' ),
-			'usage' => 'graphic',
-			'budget' => 150, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'فتوشاپ، ایلاستریتور، کورل، لایت‌روم، CLO 3D و Optitex برای طراحی لباس', 'stocksystem' ),
-			'need'  => array(
-				__( 'صفحهٔ Full HD یا بالاتر با رنگ درست؛ برای گرافیک مهم‌ترین بخش لپ‌تاپ همین است.', 'stocksystem' ),
-				__( 'رم ۱۶ گیگ برای فایل‌های لایه‌دار فتوشاپ.', 'stocksystem' ),
-				__( 'برای CLO 3D و طراحی سه‌بعدی لباس، کارت گرافیک مجزا کمک زیادی می‌کند.', 'stocksystem' ),
-			),
-		),
-		'medical'     => array(
-			'title' => __( 'پزشکی، پرستاری و رشته‌های علوم پزشکی', 'stocksystem' ),
-			'also'  => __( 'اتاق عمل، مامایی، پیراپزشکی، میکروبیولوژی، داروسازی، تجربی', 'stocksystem' ),
-			'usage' => 'office',
-			'budget' => 100, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'کتاب و جزوهٔ PDF، کلاس آنلاین، پاورپوینت، اطلس‌ها و نرم‌افزارهای آموزشی', 'stocksystem' ),
-			'need'  => array(
-				__( 'نرم‌افزار سنگینی ندارید؛ Core i5 و رم ۸ گیگ با SSD کاملاً کافی است.', 'stocksystem' ),
-				__( 'وزن کم و باتری خوب مهم‌تر از قدرت است، چون لپ‌تاپ هر روز همراهتان است.', 'stocksystem' ),
-				__( 'صفحهٔ لمسی یا مدل ۲ در ۱ برای خواندن و حاشیه‌نویسی روی PDF خیلی کاربردی است.', 'stocksystem' ),
-			),
-		),
-		'humanities'  => array(
-			'title' => __( 'علوم انسانی، روانشناسی، حقوق و دبیری', 'stocksystem' ),
-			'also'  => __( 'دانشگاه فرهنگیان، زبان، علوم تربیتی، ادبیات', 'stocksystem' ),
-			'usage' => 'office',
-			'budget' => 80, // میلیون تومان؛ ۰ = بدون سقف
-			'apps'  => __( 'ورد و پاورپوینت، SPSS، کلاس آنلاین، فیلم آموزشی', 'stocksystem' ),
-			'need'  => array(
-				__( 'یک لپ‌تاپ سالم با SSD و رم ۸ گیگ همهٔ کارهای این رشته‌ها را انجام می‌دهد.', 'stocksystem' ),
-				__( 'برای این کار، لپ‌تاپ تجاری استوک با قیمت منطقی بهتر از لپ‌تاپ نوِ ارزان است: بدنه و کیبورد محکم‌تر و عمر بیشتر.', 'stocksystem' ),
-			),
-		),
-	);
-}
+require_once __DIR__ . '/student-laptops-content.php';
 
 /**
- * Budget buttons: million toman; 0 = «پیشنهاد ما» (each major's own sensible
- * ceiling), -1 = «مهم نیست» (the best we have).
+ * Budget buttons, million toman. 0 = «پیشنهاد ما» (the major's own sensible
+ * ceiling; shown before anyone picks), -1 = «مهم نیست».
  */
 function stocksystem_majors_budgets() {
 	return array(
-		0   => __( 'پیشنهاد ما', 'stocksystem' ),
-		60  => __( 'تا ۶۰ میلیون', 'stocksystem' ),
-		100 => __( 'تا ۱۰۰ میلیون', 'stocksystem' ),
-		150 => __( 'تا ۱۵۰ میلیون', 'stocksystem' ),
+		80  => __( 'تا ۸۰ میلیون', 'stocksystem' ),
+		120 => __( 'تا ۱۲۰ میلیون', 'stocksystem' ),
 		200 => __( 'تا ۲۰۰ میلیون', 'stocksystem' ),
-		300 => __( 'تا ۳۰۰ میلیون', 'stocksystem' ),
 		-1  => __( 'مهم نیست', 'stocksystem' ),
 	);
 }
 
-/** ?budget= from the request, limited to the buttons. */
+/** ?budget= from the request: a button value, or 0. */
 function stocksystem_majors_requested_budget() {
 	$b = isset( $_GET['budget'] ) ? (int) $_GET['budget'] : 0; // phpcs:ignore WordPress.Security.NonceVerification
 	return array_key_exists( $b, stocksystem_majors_budgets() ) ? $b : 0;
@@ -296,51 +194,55 @@ function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
 	);
 }
 
+
 /**
- * Picks for every major. With «پیشنهاد ما» a machine shows in one section
- * only; with a chosen budget each section stands alone.
+ * Picks for one major.
  *
- * @param int $budget Million toman from stocksystem_majors_budgets().
+ * @param string $key    Major key.
+ * @param int    $budget Million toman from stocksystem_majors_budgets(), 0 = «پیشنهاد ما».
  */
-function stocksystem_majors_picks( $budget = 0 ) {
-	$out  = array();
-	$seen = array();
-	foreach ( stocksystem_majors() as $key => $major ) {
-		if ( 0 === (int) $budget ) {
-			$args = array(
-				'device' => 'laptop',
-				'usage'  => $major['usage'],
-				'budget' => $major['budget'] * 1000000,
-			);
-			$res  = stocksystem_guide_recommend( $args + array( 'exclude' => $seen ) );
-			if ( empty( $res['products'] ) ) {
-				$res = stocksystem_guide_recommend( $args ); // Repeating beats an empty section.
-			}
-		} else {
-			// The visitor chose a budget: each section stands alone (they read
-			// their own major), so no skipping machines shown elsewhere.
-			$limit = $budget < 0 ? INF : $budget * 1000000;
-			$res   = stocksystem_majors_pick_budget( $major['usage'], $limit, $major['budget'] * 1000000 );
-			// Far more than the job needs: say what's enough, and what the extra buys.
-			$first = ! empty( $res['products'] ) ? $res['products'][0] : null;
-			$last  = ! empty( $res['products'] ) ? end( $res['products'] ) : null;
-			if ( empty( $res['note'] ) && $last && ! empty( $last['label'] ) && $first['amount'] > 1.25 * $last['amount'] ) {
-				$res['hint'] = sprintf(
-					/* translators: %s: amount */
-					__( 'برای کارهای این رشته، دستگاهی حدود %s هم کاملاً جواب می‌دهد (آخرین پیشنهاد). اگر بیشتر خرج کنید، چیزهایی که زیر هر دستگاه نوشته‌ایم را اضافه می‌گیرید.', 'stocksystem' ),
-					stocksystem_guide_money_short( $last['amount'] )
-				);
-			}
-		}
-		foreach ( $res['products'] as $p ) {
-			$seen[] = (int) $p['id'];
-		}
-		$out[ $key ] = $res;
+function stocksystem_majors_pick( $key, $budget = 0 ) {
+	$majors = stocksystem_majors();
+	if ( ! isset( $majors[ $key ] ) ) {
+		return array( 'products' => array() );
 	}
-	return $out;
+	$major = $majors[ $key ];
+	$usual = $major['budget'] * 1000000;
+
+	if ( 0 === (int) $budget ) {
+		$res = stocksystem_guide_recommend( array( 'device' => 'laptop', 'usage' => $major['usage'], 'budget' => $usual ) );
+		foreach ( $res['products'] as $i => $p ) {
+			$res['products'][ $i ]['label'] = 0 === $i && empty( $res['note'] ) ? __( 'پیشنهاد ما', 'stocksystem' ) : '';
+		}
+		$res['note'] = ! empty( $res['note'] ) && $res['products'] ? __( 'در محدودهٔ قیمت معمول این رشته دستگاهی موجود نداریم؛ نزدیک‌ترین گزینه‌ها:', 'stocksystem' ) : ( isset( $res['note'] ) ? $res['note'] : '' );
+		return $res;
+	}
+
+	$limit = $budget < 0 ? INF : $budget * 1000000;
+	$res   = stocksystem_majors_pick_budget( $major['usage'], $limit, $usual );
+	// Far more than the job needs: say what's enough, and what the extra buys.
+	$first = ! empty( $res['products'] ) ? $res['products'][0] : null;
+	$last  = ! empty( $res['products'] ) ? end( $res['products'] ) : null;
+	if ( empty( $res['note'] ) && $last && ! empty( $last['label'] ) && $first['amount'] > 1.25 * $last['amount'] ) {
+		$res['hint'] = sprintf(
+			/* translators: %s: amount */
+			__( 'برای این رشته حدود %s هم کافی است؛ با بودجهٔ بیشتر، امکانات تیک‌خورده را اضافه می‌گیرید.', 'stocksystem' ),
+			stocksystem_guide_money_short( $last['amount'] )
+		);
+	}
+	return $res;
 }
 
-/** One section's picks as HTML (the page and the REST refresh share it). */
+/** «از ۷۰ میلیون» for a major's tile: its cheapest usual pick. */
+function stocksystem_majors_from_price( $key ) {
+	$res = stocksystem_majors_pick( $key, 0 );
+	if ( empty( $res['products'] ) ) {
+		return '';
+	}
+	return sprintf( /* translators: %s: amount */ __( 'از %s', 'stocksystem' ), stocksystem_guide_money_short( min( wp_list_pluck( $res['products'], 'amount' ) ) ) );
+}
+
+/** Picks as HTML (the page and the REST refresh share it). */
 function stocksystem_majors_picks_html( array $res ) {
 	ob_start();
 	if ( ! empty( $res['hint'] ) ) {
@@ -349,31 +251,31 @@ function stocksystem_majors_picks_html( array $res ) {
 	if ( ! empty( $res['note'] ) ) {
 		echo '<p class="majors__note">' . esc_html( $res['note'] ) . '</p>';
 	}
-	foreach ( $res['products'] as $i => $p ) {
-		$label = isset( $p['label'] ) ? $p['label'] : ( 0 === $i && empty( $res['note'] ) ? __( 'پیشنهاد اول', 'stocksystem' ) : '' );
-		$spec  = '' === $p['spec'] ? '' : implode(
-			' · ',
-			array_map(
-				function ( $v ) {
-					return '<bdi>' . esc_html( $v ) . '</bdi>';
-				},
-				explode( ' · ', $p['spec'] )
-			)
-		);
+	foreach ( $res['products'] as $p ) {
+		$label = isset( $p['label'] ) ? $p['label'] : '';
+		$specs = '' === $p['spec'] ? array() : explode( ' · ', $p['spec'] );
 		?>
-		<a class="majors-pick" href="<?php echo esc_url( $p['url'] ); ?>">
+		<a class="majors-pick<?php echo $label ? ' majors-pick--top' : ''; ?>" href="<?php echo esc_url( $p['url'] ); ?>">
 			<span class="majors-pick__media"><img src="<?php echo esc_url( $p['image'] ); ?>" alt="<?php echo esc_attr( $p['name'] ); ?>" loading="lazy" width="120" height="120"></span>
 			<span class="majors-pick__body">
 				<?php if ( $label ) : ?>
 					<span class="majors-pick__badge"><?php echo esc_html( $label ); ?></span>
 				<?php endif; ?>
-				<span class="majors-pick__name"><?php echo esc_html( $p['name'] ); ?></span>
-				<?php if ( $spec ) : ?>
-					<span class="majors-pick__spec"><?php echo $spec; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above. ?></span>
+				<span class="majors-pick__name"><?php echo esc_html( preg_replace( '/^لپ\s?تاپ استوک\s+/u', '', $p['name'] ) ); ?></span>
+				<?php if ( $specs ) : ?>
+					<span class="majors-pick__chips">
+						<?php foreach ( $specs as $spec ) : ?>
+							<bdi><?php echo esc_html( $spec ); ?></bdi>
+						<?php endforeach; ?>
+					</span>
 				<?php endif; ?>
 				<?php if ( ! empty( $p['extras'] ) ) : ?>
-					<span class="majors-pick__extras"><?php echo esc_html( __( 'این‌ها هم به کارتان می‌آید:', 'stocksystem' ) . ' ' . implode( '، ', $p['extras'] ) ); ?></span>
-				<?php elseif ( $p['why'] ) : ?>
+					<span class="majors-pick__extras">
+						<?php foreach ( array_slice( $p['extras'], 0, 2 ) as $extra ) : ?>
+							<span><?php echo esc_html( $extra ); ?></span>
+						<?php endforeach; ?>
+					</span>
+				<?php elseif ( ! empty( $p['why'] ) ) : ?>
 					<span class="majors-pick__why"><?php echo esc_html( $p['why'] ); ?></span>
 				<?php endif; ?>
 				<span class="majors-pick__price"><?php echo esc_html( $p['price'] ); ?></span>
@@ -381,13 +283,13 @@ function stocksystem_majors_picks_html( array $res ) {
 		</a>
 		<?php
 	}
-	if ( empty( $res['products'] ) && empty( $res['note'] ) ) {
-		echo '<p class="majors__note">' . esc_html__( 'الان دستگاه موجودی برای این بخش نداریم؛ از مشاور خرید بپرسید تا موجودی بعدی را خبرتان کنیم.', 'stocksystem' ) . '</p>';
+	if ( empty( $res['products'] ) ) {
+		echo '<p class="majors__note">' . esc_html__( 'الان دستگاه موجودی برای این رشته نداریم؛ از مشاور خرید بپرسید تا موجودی بعدی را خبرتان کنیم.', 'stocksystem' ) . '</p>';
 	}
 	return ob_get_clean();
 }
 
-/** GET stocksystem/v1/majors?budget=100 → { sections: { key: html } }. */
+/** GET stocksystem/v1/majors?major=accounting&budget=120 → { html }. */
 function stocksystem_majors_routes() {
 	register_rest_route(
 		'stocksystem/v1',
@@ -395,46 +297,75 @@ function stocksystem_majors_routes() {
 		array(
 			'methods'             => 'GET',
 			'permission_callback' => '__return_true',
-			'callback'            => function () {
-				$out = array();
-				foreach ( stocksystem_majors_picks( stocksystem_majors_requested_budget() ) as $key => $res ) {
-					$out[ $key ] = stocksystem_majors_picks_html( $res );
-				}
-				return array( 'sections' => $out );
+			'callback'            => function ( WP_REST_Request $request ) {
+				$key = sanitize_key( (string) $request->get_param( 'major' ) );
+				return array( 'html' => stocksystem_majors_picks_html( stocksystem_majors_pick( $key, stocksystem_majors_requested_budget() ) ) );
 			},
 		)
 	);
 }
 add_action( 'rest_api_init', 'stocksystem_majors_routes' );
 
-/** /guide/ link for a use («با بودجهٔ خودتان»). */
-function stocksystem_majors_guide_url( $usage ) {
-	$id  = (int) get_option( 'stocksystem_guide_page' );
-	$url = $id ? get_permalink( $id ) : home_url( '/guide/' );
-	return add_query_arg( 'usage', $usage, $url );
-}
+/* -------------------------------------------------------------------------
+ * Pages
+ * ---------------------------------------------------------------------- */
 
-/** The page; created once, with its Yoast title and description. */
+/**
+ * The hub and one child page per major, created once (and any major added
+ * later gets its page on the next admin visit).
+ */
 function stocksystem_majors_page_ensure() {
-	if ( get_option( 'stocksystem_majors_page' ) ) {
-		return;
+	$hub = (int) get_option( 'stocksystem_majors_page' );
+	if ( ! $hub || ! get_post( $hub ) ) {
+		$page = get_page_by_path( 'student-laptop' );
+		$hub  = $page ? $page->ID : (int) wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => __( 'لپ‌تاپ دانشجویی مناسب هر رشته', 'stocksystem' ),
+				'post_name'   => 'student-laptop',
+			)
+		);
+		if ( ! $hub ) {
+			return;
+		}
+		update_option( 'stocksystem_majors_page', $hub, false );
 	}
-	$page = get_page_by_path( 'student-laptop' );
-	$id   = $page ? $page->ID : wp_insert_post(
-		array(
-			'post_type'    => 'page',
-			'post_status'  => 'publish',
-			'post_title'   => __( 'لپ‌تاپ مناسب هر رشتهٔ دانشگاهی', 'stocksystem' ),
-			'post_name'    => 'student-laptop',
-			'post_content' => '',
-		)
-	);
-	if ( $id && ! is_wp_error( $id ) ) {
-		update_post_meta( $id, '_wp_page_template', 'page-templates/student-laptops.php' );
-		update_post_meta( $id, '_yoast_wpseo_title', __( 'لپ تاپ مناسب هر رشته دانشگاهی | راهنمای خرید لپ تاپ دانشجویی %%sep%% %%sitename%%', 'stocksystem' ) );
-		update_post_meta( $id, '_yoast_wpseo_metadesc', __( 'لپ تاپ مناسب رشته حسابداری، مهندسی کامپیوتر، برق، عمران، معماری، پزشکی و علوم انسانی: چه مشخصاتی لازم است و کدام مدل‌های موجود با چه قیمتی پیشنهاد می‌شود.', 'stocksystem' ) );
-		update_post_meta( $id, '_yoast_wpseo_focuskw', __( 'لپ تاپ مناسب رشته', 'stocksystem' ) );
-		update_option( 'stocksystem_majors_page', (int) $id, false );
+	if ( 2 > (int) get_option( 'stocksystem_majors_pages_ver' ) ) {
+		update_post_meta( $hub, '_wp_page_template', 'page-templates/student-laptops.php' );
+		delete_post_meta( $hub, '_yoast_wpseo_title' ); // Title comes from stocksystem_majors_title().
+		update_post_meta( $hub, '_yoast_wpseo_metadesc', __( 'لپ تاپ دانشجویی مناسب رشته شما: رشته و بودجه را انتخاب کنید و از موجودی امروز لپ تاپ‌های استوک تجاری، سه پیشنهاد با قیمت و دلیل بگیرید. حسابداری، کامپیوتر، برق، عمران، معماری، پزشکی و علوم انسانی.', 'stocksystem' ) );
+		update_post_meta( $hub, '_yoast_wpseo_focuskw', __( 'لپ تاپ دانشجویی', 'stocksystem' ) );
+		wp_update_post( array( 'ID' => $hub, 'post_title' => __( 'لپ‌تاپ دانشجویی مناسب هر رشته', 'stocksystem' ) ) );
+		update_option( 'stocksystem_majors_pages_ver', 2, false );
+	}
+
+	$children = (array) get_option( 'stocksystem_majors_children', array() );
+	$changed  = false;
+	foreach ( stocksystem_majors() as $key => $major ) {
+		if ( ! empty( $children[ $key ] ) && get_post( $children[ $key ] ) ) {
+			continue;
+		}
+		$id = (int) wp_insert_post(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => sprintf( /* translators: %s: major */ __( 'لپ‌تاپ مناسب رشتهٔ %s', 'stocksystem' ), $major['name'] ),
+				'post_name'   => $key,
+				'post_parent' => $hub,
+			)
+		);
+		if ( $id ) {
+			update_post_meta( $id, '_wp_page_template', 'page-templates/student-laptops.php' );
+			update_post_meta( $id, '_ss_major', $key );
+			update_post_meta( $id, '_yoast_wpseo_metadesc', $major['metadesc'] );
+			update_post_meta( $id, '_yoast_wpseo_focuskw', sprintf( /* translators: %s: major */ __( 'لپ تاپ مناسب رشته %s', 'stocksystem' ), $major['name'] ) );
+			$children[ $key ] = $id;
+			$changed          = true;
+		}
+	}
+	if ( $changed ) {
+		update_option( 'stocksystem_majors_children', $children, false );
 	}
 }
 add_action( 'admin_init', 'stocksystem_majors_page_ensure' );
@@ -443,20 +374,106 @@ function stocksystem_majors_is_page() {
 	return is_page_template( 'page-templates/student-laptops.php' );
 }
 
-function stocksystem_majors_enqueue() {
-	if ( stocksystem_majors_is_page() ) {
-		stocksystem_enqueue_style( 'stocksystem-student-laptops', 'components/student-laptops.css', array( 'stocksystem-buttons' ) );
-		stocksystem_enqueue_script( 'stocksystem-student-laptops', 'student-laptops.js', array() );
-		wp_localize_script( 'stocksystem-student-laptops', 'stocksystemMajors', array( 'api' => esc_url_raw( rest_url( 'stocksystem/v1/majors' ) ) ) );
+/** The major of the current page, or '' on the hub. */
+function stocksystem_majors_current() {
+	if ( ! is_singular( 'page' ) ) {
+		return '';
 	}
+	$key = (string) get_post_meta( get_queried_object_id(), '_ss_major', true );
+	return isset( stocksystem_majors()[ $key ] ) ? $key : '';
 }
-add_action( 'wp_enqueue_scripts', 'stocksystem_majors_enqueue', 41 );
 
-/** Link to the page, for other templates (guide page, blog). '' until it exists. */
-function stocksystem_majors_url( $anchor = '' ) {
-	$id = (int) get_option( 'stocksystem_majors_page' );
+/** Hub link, or a major's ('' until the pages exist). */
+function stocksystem_majors_url( $key = '' ) {
+	$id = $key ? (int) ( ( (array) get_option( 'stocksystem_majors_children', array() ) )[ $key ] ?? 0 ) : (int) get_option( 'stocksystem_majors_page' );
 	if ( ! $id || 'publish' !== get_post_status( $id ) ) {
 		return '';
 	}
-	return get_permalink( $id ) . ( $anchor ? '#' . $anchor : '' );
+	return get_permalink( $id );
 }
+
+/** «آذر ۱۴۰۵» — the picks are always today's, so the title says so. */
+function stocksystem_majors_month() {
+	return stocksystem_jalali_format( 'F Y', time() );
+}
+
+/** Search-result title for the hub and the major pages. */
+function stocksystem_majors_title( $title ) {
+	if ( ! stocksystem_majors_is_page() ) {
+		return $title;
+	}
+	$key = stocksystem_majors_current();
+	$own = $key
+		? sprintf( /* translators: 1: major, 2: month */ __( 'لپ تاپ مناسب رشته %1$s [%2$s]', 'stocksystem' ), stocksystem_majors()[ $key ]['name'], stocksystem_majors_month() )
+		: sprintf( /* translators: %s: month */ __( 'لپ تاپ دانشجویی مناسب هر رشته [%s]', 'stocksystem' ), stocksystem_majors_month() );
+	return $own . ' | ' . get_bloginfo( 'name' );
+}
+add_filter( 'wpseo_title', 'stocksystem_majors_title', 30 );
+add_filter( 'wpseo_opengraph_title', 'stocksystem_majors_title', 30 );
+add_filter( 'pre_get_document_title', 'stocksystem_majors_title', 30 );
+
+/** The page changes when the stock does: tell search engines when. */
+function stocksystem_majors_schema_modified( $data ) {
+	if ( stocksystem_majors_is_page() && is_array( $data ) ) {
+		$changed = (int) get_option( 'stocksystem_majors_changed' );
+		$own     = (int) get_post_modified_time( 'U', true, get_queried_object_id() );
+		$data['dateModified'] = gmdate( 'c', max( $changed, $own ) );
+	}
+	return $data;
+}
+add_filter( 'wpseo_schema_webpage', 'stocksystem_majors_schema_modified' );
+
+/** A product changed: these pages show stock, so their cached copies go. */
+function stocksystem_majors_stock_changed() {
+	static $done = false;
+	if ( $done ) {
+		return;
+	}
+	$done = true;
+	update_option( 'stocksystem_majors_changed', time(), false );
+	if ( function_exists( 'wpsc_delete_post_cache' ) ) {
+		$ids = array_merge( array( (int) get_option( 'stocksystem_majors_page' ) ), array_map( 'intval', (array) get_option( 'stocksystem_majors_children', array() ) ) );
+		foreach ( array_filter( $ids ) as $id ) {
+			wpsc_delete_post_cache( $id );
+		}
+	}
+}
+add_action( 'woocommerce_update_product', 'stocksystem_majors_stock_changed' );
+add_action( 'woocommerce_product_set_stock_status', 'stocksystem_majors_stock_changed' );
+add_action( 'woocommerce_variation_set_stock_status', 'stocksystem_majors_stock_changed' );
+
+/** Short link: /student → hub, /student/civil → that major (query string kept). */
+function stocksystem_majors_short_link() {
+	if ( ! is_404() ) {
+		return;
+	}
+	$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( ! preg_match( '#^student(?:/([a-z-]+))?$#', $path, $m ) ) {
+		return;
+	}
+	$target = stocksystem_majors_url( isset( $m[1] ) ? $m[1] : '' ) ?: stocksystem_majors_url();
+	if ( $target ) {
+		$query = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_QUERY ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		wp_safe_redirect( $target . ( '' !== $query ? '?' . $query : '' ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'stocksystem_majors_short_link', 1 );
+
+function stocksystem_majors_enqueue() {
+	if ( ! stocksystem_majors_is_page() ) {
+		return;
+	}
+	stocksystem_enqueue_style( 'stocksystem-student-laptops', 'components/student-laptops.css', array( 'stocksystem-buttons' ) );
+	stocksystem_enqueue_script( 'stocksystem-student-laptops', 'student-laptops.js', array() );
+	wp_localize_script(
+		'stocksystem-student-laptops',
+		'stocksystemMajors',
+		array(
+			'api'    => esc_url_raw( rest_url( 'stocksystem/v1/majors' ) ),
+			'major'  => stocksystem_majors_current(),
+			'copied' => __( 'لینک کپی شد', 'stocksystem' ),
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'stocksystem_majors_enqueue', 41 );

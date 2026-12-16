@@ -1,8 +1,10 @@
 <?php
 /**
- * Template Name: لپ‌تاپ مناسب هر رشته
+ * Template Name: لپ‌تاپ دانشجویی (رشته‌ها)
  *
- * Per-major buying guide with live in-stock picks. See inc/student-laptops.php.
+ * The hub (pick your major) and, on a child page with _ss_major, that
+ * major's page (pick your budget, see three machines). Logic in
+ * inc/student-laptops.php, text in inc/student-laptops-content.php.
  *
  * @package StockSystem
  */
@@ -11,9 +13,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$majors = stocksystem_majors();
-$budget = stocksystem_majors_requested_budget();
-$picks  = stocksystem_majors_picks( $budget );
+$majors  = stocksystem_majors();
+$key     = stocksystem_majors_current();
+$hub_url = stocksystem_majors_url();
+
+$faq_items = function ( array $rows ) {
+	return array_map(
+		function ( $q ) {
+			return array(
+				'question' => $q[0],
+				'answer'   => '<p>' . esc_html( $q[1] ) . '</p>',
+			);
+		},
+		$rows
+	);
+};
 
 get_header();
 ?>
@@ -21,87 +35,171 @@ get_header();
 <div class="container page-crumb">
 	<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'خانه', 'stocksystem' ); ?></a>
 	<span>/</span>
-	<span><?php esc_html_e( 'لپ‌تاپ مناسب هر رشته', 'stocksystem' ); ?></span>
+	<?php if ( $key ) : ?>
+		<a href="<?php echo esc_url( $hub_url ); ?>"><?php esc_html_e( 'لپ‌تاپ دانشجویی', 'stocksystem' ); ?></a>
+		<span>/</span>
+		<span><?php echo esc_html( $majors[ $key ]['name'] ); ?></span>
+	<?php else : ?>
+		<span><?php esc_html_e( 'لپ‌تاپ دانشجویی', 'stocksystem' ); ?></span>
+	<?php endif; ?>
 </div>
 
-<article class="majors">
-	<header class="container majors__intro">
-		<h1><?php esc_html_e( 'لپ‌تاپ مناسب رشتهٔ شما', 'stocksystem' ); ?></h1>
-		<p><?php esc_html_e( 'هر رشته نرم‌افزارهای خودش را دارد و لپ‌تاپ خوب یعنی لپ‌تاپی که همان‌ها را روان اجرا کند؛ نه گران‌ترین مدل. رشته و بودجه‌تان را انتخاب کنید تا ببینید چه مشخصاتی لازم دارید و کدام دستگاه‌های موجود ما با چه قیمتی برایتان مناسب‌اند. همهٔ دستگاه‌ها پیش از ارسال تست می‌شوند و گارانتی دارند.', 'stocksystem' ); ?></p>
-		<nav class="majors__nav" aria-label="<?php esc_attr_e( 'رشته‌ها', 'stocksystem' ); ?>">
-			<?php foreach ( $majors as $key => $major ) : ?>
-				<a href="#<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $major['title'] ); ?></a>
-			<?php endforeach; ?>
-		</nav>
-		<div class="majors__budget" data-majors-budget>
-			<span class="majors__budget-label"><?php esc_html_e( 'بودجه‌تان حدوداً چقدر است؟', 'stocksystem' ); ?></span>
-			<div class="majors__budget-options">
+<?php if ( ! $key ) : ?>
+
+	<article class="majors majors--hub">
+		<header class="container majors__intro">
+			<h1><?php esc_html_e( 'لپ‌تاپ دانشجویی مناسب رشتهٔ شما', 'stocksystem' ); ?></h1>
+			<p><?php esc_html_e( 'رشته‌تان را بزنید، بودجه را بگویید، سه پیشنهاد از موجودی امروز بگیرید.', 'stocksystem' ); ?></p>
+		</header>
+
+		<section class="container majors__step">
+			<h2 class="majors__step-title"><?php esc_html_e( 'رشته‌تان چیست؟', 'stocksystem' ); ?></h2>
+			<div class="majors-tiles">
+				<?php foreach ( $majors as $k => $major ) : ?>
+					<?php $url = stocksystem_majors_url( $k ); ?>
+					<?php if ( $url ) : ?>
+						<a class="majors-tile" href="<?php echo esc_url( $url ); ?>">
+							<span class="majors-tile__icon" aria-hidden="true"><?php echo esc_html( $major['icon'] ); ?></span>
+							<span class="majors-tile__label"><?php echo esc_html( $major['label'] ); ?></span>
+							<span class="majors-tile__from"><?php echo esc_html( stocksystem_majors_from_price( $k ) ); ?></span>
+						</a>
+					<?php endif; ?>
+				<?php endforeach; ?>
+				<a class="majors-tile majors-tile--other" href="<?php echo esc_url( home_url( '/guide/' ) ); ?>" data-ss-assist-open="">
+					<span class="majors-tile__icon" aria-hidden="true">💬</span>
+					<span class="majors-tile__label"><?php esc_html_e( 'مطمئن نیستم / سایر', 'stocksystem' ); ?></span>
+					<span class="majors-tile__from"><?php esc_html_e( 'از مشاور بپرسید', 'stocksystem' ); ?></span>
+				</a>
+			</div>
+		</section>
+
+		<section class="container majors__content">
+			<h2><?php esc_html_e( 'لپ‌تاپ دانشجویی خوب چه ویژگی‌هایی دارد؟', 'stocksystem' ); ?></h2>
+			<ul class="majors__need">
+				<li><?php esc_html_e( 'هارد SSD؛ مهم‌ترین چیزی که سرعت روزمره را تعیین می‌کند.', 'stocksystem' ); ?></li>
+				<li><?php esc_html_e( 'پردازندهٔ Core i5 نسل ۸ به بالا برای بیشتر رشته‌ها کافی است؛ رشته‌های مهندسی و طراحی بیشتر می‌خواهند.', 'stocksystem' ); ?></li>
+				<li><?php esc_html_e( 'رم ۸ گیگ برای رشته‌های عمومی، ۱۶ گیگ برای کامپیوتر، مهندسی و طراحی.', 'stocksystem' ); ?></li>
+				<li><?php esc_html_e( 'کارت گرافیک مجزا فقط برای عمران، معماری، مکانیک و طراحی سه‌بعدی لازم است.', 'stocksystem' ); ?></li>
+				<li><?php esc_html_e( 'بدنهٔ محکم و کیبورد خوب؛ لپ‌تاپ دانشجو هر روز جابه‌جا می‌شود.', 'stocksystem' ); ?></li>
+			</ul>
+			<p><?php esc_html_e( 'به همین دلیل لپ‌تاپ‌های تجاری استوک (Dell Latitude، HP EliteBook، Lenovo ThinkPad و ورک‌استیشن‌های Precision و ZBook) برای دانشجو انتخاب خوبی‌اند: با قیمت یک لپ‌تاپ نوِ ارزان، بدنه، کیبورد و عمر یک دستگاه حرفه‌ای را می‌گیرید. پیشنهادهای این صفحه همیشه از موجودی همان روز انتخاب می‌شوند.', 'stocksystem' ); ?></p>
+		</section>
+
+		<div class="container majors__faq">
+			<?php
+			get_template_part(
+				'template-parts/global/faq-accordion',
+				null,
+				array(
+					'title'     => __( 'سؤال‌های رایج خرید لپ‌تاپ دانشجویی', 'stocksystem' ),
+					'id_prefix' => 'majors-faq',
+					'items'     => $faq_items( stocksystem_majors_common_faq() ),
+				)
+			);
+			?>
+		</div>
+	</article>
+
+<?php else : ?>
+	<?php
+	$major  = $majors[ $key ];
+	$budget = stocksystem_majors_requested_budget();
+	$res    = stocksystem_majors_pick( $key, $budget );
+	$h1     = sprintf( /* translators: %s: major */ __( 'لپ‌تاپ مناسب رشتهٔ %s', 'stocksystem' ), $major['name'] );
+
+	// The machines on the page, for search engines.
+	$items = array();
+	foreach ( $res['products'] as $i => $p ) {
+		$items[] = array(
+			'@type'    => 'ListItem',
+			'position' => $i + 1,
+			'url'      => $p['url'],
+			'name'     => $p['name'],
+		);
+	}
+	?>
+	<article class="majors majors--major">
+		<header class="container majors__intro">
+			<h1><?php echo esc_html( $h1 ); ?></h1>
+			<p class="majors__also"><?php echo esc_html( sprintf( /* translators: %s: related majors */ __( 'برای %s هم همین‌ها مناسب است.', 'stocksystem' ), $major['also'] ) ); ?></p>
+		</header>
+
+		<section class="container majors__step">
+			<h2 class="majors__step-title"><?php esc_html_e( 'بودجه‌تان حدوداً چقدر است؟', 'stocksystem' ); ?></h2>
+			<div class="majors-budget" data-majors-budget>
 				<?php foreach ( stocksystem_majors_budgets() as $value => $label ) : ?>
 					<button type="button" data-budget="<?php echo esc_attr( $value ); ?>" aria-pressed="<?php echo $value === $budget ? 'true' : 'false'; ?>"><?php echo esc_html( $label ); ?></button>
 				<?php endforeach; ?>
 			</div>
-		</div>
-	</header>
+			<p class="majors__updated"><?php echo esc_html( sprintf( /* translators: %s: month */ __( 'از موجودی امروز · %s', 'stocksystem' ), stocksystem_majors_month() ) ); ?></p>
 
-	<?php foreach ( $majors as $key => $major ) : ?>
-		<section class="container majors__section" id="<?php echo esc_attr( $key ); ?>">
-			<div class="majors__text">
-				<h2><?php echo esc_html( sprintf( /* translators: %s: majors */ __( 'لپ‌تاپ مناسب %s', 'stocksystem' ), $major['title'] ) ); ?></h2>
-				<p class="majors__also"><?php echo esc_html( sprintf( /* translators: %s: related majors */ __( 'همچنین برای: %s', 'stocksystem' ), $major['also'] ) ); ?></p>
-				<p class="majors__apps"><strong><?php esc_html_e( 'نرم‌افزارهای رایج:', 'stocksystem' ); ?></strong> <?php echo esc_html( $major['apps'] ); ?></p>
-				<ul class="majors__need">
-					<?php foreach ( $major['need'] as $line ) : ?>
-						<li><?php echo esc_html( $line ); ?></li>
-					<?php endforeach; ?>
-				</ul>
-				<a class="btn btn--outline majors__guide" href="<?php echo esc_url( stocksystem_majors_guide_url( $major['usage'] ) ); ?>" data-ss-assist-open=""><?php esc_html_e( 'سؤال دارید؟ از مشاور خرید بپرسید', 'stocksystem' ); ?></a>
+			<div class="majors__picks" data-majors-picks aria-live="polite">
+				<?php echo stocksystem_majors_picks_html( $res ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 			</div>
 
-			<div class="majors__picks" data-majors-picks="<?php echo esc_attr( $key ); ?>" aria-live="polite">
-				<?php echo stocksystem_majors_picks_html( isset( $picks[ $key ] ) ? $picks[ $key ] : array( 'products' => array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+			<div class="majors__actions">
+				<button type="button" class="btn btn--outline" data-majors-share data-title="<?php echo esc_attr( $h1 ); ?>"><?php esc_html_e( 'فرستادن برای دوستان', 'stocksystem' ); ?></button>
+				<a class="btn btn--outline" href="<?php echo esc_url( home_url( '/guide/' ) ); ?>" data-ss-assist-open=""><?php esc_html_e( 'سؤال دارید؟ از مشاور بپرسید', 'stocksystem' ); ?></a>
 			</div>
 		</section>
-	<?php endforeach; ?>
 
-	<div class="container majors__faq">
-		<?php
-		get_template_part(
-			'template-parts/global/faq-accordion',
-			null,
-			array(
-				'title'     => __( 'سؤال‌های رایج خرید لپ‌تاپ دانشجویی', 'stocksystem' ),
-				'id_prefix' => 'majors-faq',
-				'items'     => array(
-					array(
-						'question' => __( 'لپ‌تاپ استوک برای دانشگاه مناسب است؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html__( 'بله، اگر از سری‌های تجاری باشد (Dell Latitude و Precision، HP EliteBook و ZBook، Lenovo ThinkPad). این مدل‌ها برای کار روزانهٔ چندساله ساخته شده‌اند و بدنه، کیبورد و خنک‌کنندهٔ بهتری از لپ‌تاپ نوِ هم‌قیمت دارند. ما هر دستگاه را پیش از ارسال تست می‌کنیم و نتیجه را در برگهٔ تست همراه دستگاه می‌آوریم.', 'stocksystem' ) . '</p>',
-					),
-					array(
-						'question' => __( 'رم ۸ گیگ کافی است یا ۱۶ گیگ بگیرم؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html__( 'برای حسابداری، علوم پزشکی و علوم انسانی ۸ گیگ کافی است. برای برنامه‌نویسی، MATLAB، اتوکد و نرم‌افزارهای مهندسی ۱۶ گیگ بگیرید؛ و برای رندر و پروژه‌های سه‌بعدی بزرگ ۳۲ گیگ.', 'stocksystem' ) . '</p>',
-					),
-					array(
-						'question' => __( 'برای چهار سال دانشگاه و بعد از آن چه بخرم؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html__( 'یک پله بالاتر از نیاز امروزتان: اگر رشته‌تان ۸ گیگ رم می‌خواهد، دستگاهی بگیرید که رمش تا ۱۶ گیگ قابل ارتقا باشد، و پردازندهٔ نسل ۸ به بالا. این‌طور تا ارشد هم جواب می‌دهد.', 'stocksystem' ) . '</p>',
-					),
-					array(
-						'question' => __( 'برای ترید و بازار سرمایه چه لپ‌تاپی لازم است؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html__( 'ترید به قدرت زیادی نیاز ندارد؛ Core i5 نسل ۸ به بالا، رم ۸ تا ۱۶ گیگ و SSD کافی است. اگر چند نمودار هم‌زمان باز می‌کنید، دستگاهی با خروجی برای مانیتور دوم انتخاب کنید.', 'stocksystem' ) . '</p>',
-					),
-					array(
-						'question' => __( 'خرید اقساطی دارید؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html__( 'فعلاً نه؛ فروش فقط نقدی است.', 'stocksystem' ) . '</p>',
-					),
-					array(
-						'question' => __( 'گارانتی دستگاه‌ها چطور است؟', 'stocksystem' ),
-						'answer'   => '<p>' . esc_html( sprintf( /* translators: %s: warranty text */ __( 'همهٔ دستگاه‌ها از روز تحویل %s دارند، پیش از ارسال تست می‌شوند و تا ۷ روز پس از تحویل هم می‌توانید از خرید انصراف دهید.', 'stocksystem' ), stocksystem_business( 'warranty_text' ) ) ) . '</p>',
-					),
-				),
-			)
-		);
-		?>
-	</div>
-</article>
+		<section class="container majors__content">
+			<p class="majors__lead"><?php echo esc_html( $major['intro'] ); ?></p>
+
+			<h2><?php esc_html_e( 'چه مشخصاتی لازم دارید', 'stocksystem' ); ?></h2>
+			<ul class="majors__need">
+				<?php foreach ( $major['need'] as $line ) : ?>
+					<li><?php echo esc_html( $line ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+
+			<h2><?php esc_html_e( 'نرم‌افزارهای این رشته چه می‌خواهند', 'stocksystem' ); ?></h2>
+			<dl class="majors__apps">
+				<?php foreach ( $major['apps'] as $app ) : ?>
+					<div><dt><?php echo esc_html( $app[0] ); ?></dt><dd><?php echo esc_html( $app[1] ); ?></dd></div>
+				<?php endforeach; ?>
+			</dl>
+
+			<h2><?php esc_html_e( 'با هر بودجه چه می‌گیرید', 'stocksystem' ); ?></h2>
+			<ul class="majors__tiers">
+				<?php foreach ( $major['tiers'] as $line ) : ?>
+					<li><?php echo esc_html( $line ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
+
+		<div class="container majors__faq">
+			<?php
+			get_template_part(
+				'template-parts/global/faq-accordion',
+				null,
+				array(
+					'title'     => sprintf( /* translators: %s: major */ __( 'سؤال‌های رایج لپ‌تاپ رشتهٔ %s', 'stocksystem' ), $major['name'] ),
+					'id_prefix' => 'majors-faq',
+					'items'     => $faq_items( array_merge( $major['faq'], stocksystem_majors_common_faq() ) ),
+				)
+			);
+			?>
+		</div>
+
+		<nav class="container majors__others" aria-label="<?php esc_attr_e( 'رشته‌های دیگر', 'stocksystem' ); ?>">
+			<h2><?php esc_html_e( 'رشته‌های دیگر', 'stocksystem' ); ?></h2>
+			<div class="majors__others-list">
+				<?php foreach ( $majors as $k => $other ) : ?>
+					<?php $url = $k !== $key ? stocksystem_majors_url( $k ) : ''; ?>
+					<?php if ( $url ) : ?>
+						<a href="<?php echo esc_url( $url ); ?>"><span aria-hidden="true"><?php echo esc_html( $other['icon'] ); ?></span> <?php echo esc_html( $other['label'] ); ?></a>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</div>
+		</nav>
+
+		<?php if ( $items ) : ?>
+			<script type="application/ld+json"><?php echo wp_json_encode( array( '@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $h1, 'itemListElement' => $items ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ); ?></script>
+		<?php endif; ?>
+	</article>
+
+<?php endif; ?>
 
 <?php
 get_footer();
