@@ -462,7 +462,11 @@ body:has(.ss-assist--right) .ss-chat:not(.ss-chat--inline) {
 		justify-content: center;
 	}
 
-	body.single-product .ss-assist {
+	/* Above the fixed bottom bars: product «افزودن به سبد», cart/checkout
+	   «ادامه…» (the launcher sat on the cart's button). */
+	body.single-product .ss-assist,
+	body.woocommerce-cart .ss-assist,
+	body.woocommerce-checkout .ss-assist {
 		bottom: 84px;
 	}
 
