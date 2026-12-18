@@ -477,38 +477,47 @@ function stocksystem_guide_card( array $row, $usage, $device, $top ) {
 
 /** One sentence on why this fits — what a salesperson would say. */
 function stocksystem_guide_reason( array $row, $usage, $device, $top ) {
-	$bits = array();
-	$gen  = (int) stocksystem_guide_number( $row['gen'] );
+	$gen = (int) stocksystem_guide_number( $row['gen'] );
 
 	if ( 'tablet' === $device ) {
 		return $top ? __( 'بهترین مشخصات در این بودجه.', 'stocksystem' ) : '';
 	}
+	// What it has (one sentence: «A، B و C دارد.»), then what it's good for.
+	$has  = array();
+	$more = array();
 	if ( $row['dedicated'] && in_array( $usage, array( 'engineering', 'gaming', 'graphic' ), true ) ) {
-		$bits[] = __( 'کارت گرافیک مجزا دارد', 'stocksystem' );
+		$has[] = __( 'کارت گرافیک مجزا', 'stocksystem' );
 	}
 	if ( preg_match( '/\d{4,5}h|xeon/i', $row['cpu'] ) && 'engineering' === $usage ) {
-		$bits[] = __( 'پردازندهٔ سری H برای کار سنگین و طولانی', 'stocksystem' );
+		$has[] = __( 'پردازندهٔ پرقدرت سری H', 'stocksystem' );
 	}
 	if ( $row['ram'] >= 32 ) {
-		$bits[] = __( 'رم ۳۲ گیگ برای پروژه‌های بزرگ', 'stocksystem' );
+		$has[] = __( 'رم ۳۲ گیگ', 'stocksystem' );
 	} elseif ( $row['ram'] >= 16 && 'office' !== $usage ) {
-		$bits[] = __( 'رم ۱۶ گیگ برای چندکاره بودن', 'stocksystem' );
+		$has[] = __( 'رم ۱۶ گیگ', 'stocksystem' );
 	} elseif ( $row['ram'] && $row['ram'] < 16 && $row['upgrade'] >= 16 && 'office' !== $usage ) {
-		$bits[] = __( 'رمش بعداً قابل ارتقاست', 'stocksystem' );
+		$more[] = __( 'رمش را بعداً می‌شود ارتقا داد.', 'stocksystem' );
 	}
 	if ( $gen >= 11 && $gen < 100 ) {
-		$bits[] = __( 'نسل جدید و پرسرعت', 'stocksystem' );
-	}
-	if ( 'office' === $usage ) {
-		$bits[] = $top ? __( 'برای کار روزمره سریع و بی‌دردسر، با قیمت منطقی', 'stocksystem' ) : __( 'برای کار روزمره کاملاً کافی', 'stocksystem' );
+		$has[] = __( 'پردازندهٔ نسل جدید', 'stocksystem' );
 	}
 	if ( 'graphic' === $usage && preg_match( '/2k|4k|uhd|qhd|retina|2256|2560|3840/i', $row['res'] ) ) {
-		$bits[] = __( 'صفحهٔ با کیفیت بالا', 'stocksystem' );
+		$has[] = __( 'صفحه‌نمایش با وضوح بالا', 'stocksystem' );
 	}
 	if ( $row['touch'] ) {
-		$bits[] = __( 'صفحهٔ لمسی', 'stocksystem' );
+		$has[] = __( 'صفحهٔ لمسی', 'stocksystem' );
 	}
-	return $bits ? implode( '، ', array_slice( $bits, 0, 3 ) ) . '.' : '';
+	if ( 'office' === $usage ) {
+		$more[] = $top ? __( 'برای کارهای روزمره کافی است و قیمتش هم منطقی است.', 'stocksystem' ) : __( 'برای کارهای روزمره کافی است.', 'stocksystem' );
+	}
+	$out = array();
+	if ( $has ) {
+		$has  = array_slice( $has, 0, 3 );
+		$last = array_pop( $has );
+		/* translators: %s: features, «A، B و C» */
+		$out[] = sprintf( __( '%s دارد.', 'stocksystem' ), $has ? implode( '، ', $has ) . ' ' . __( 'و', 'stocksystem' ) . ' ' . $last : $last );
+	}
+	return implode( ' ', array_merge( $out, $more ) );
 }
 
 /* -------------------------------------------------------------------------

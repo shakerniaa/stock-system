@@ -89,27 +89,27 @@ function stocksystem_majors_extras( array $row, $usage ) {
 	if ( $row['ram'] >= 32 ) {
 		$out[] = __( 'رم ۳۲ گیگ برای پروژه‌های سنگین', 'stocksystem' );
 	} elseif ( $row['ram'] >= 16 && ( $easy || 'graphic' === $usage ) ) {
-		$out[] = __( 'رم ۱۶ گیگ؛ چند برنامه و کلی تب هم‌زمان بدون کندی', 'stocksystem' );
+		$out[] = __( 'رم ۱۶ گیگ، برای باز بودن چند برنامه با هم بدون کندی', 'stocksystem' );
 	}
 	if ( $gen >= 11 && $gen < 100 ) {
-		$out[] = __( 'پردازندهٔ نسل جدید؛ سریع‌تر و کم‌مصرف‌تر', 'stocksystem' );
+		$out[] = __( 'پردازندهٔ نسل جدید، سریع‌تر و کم‌مصرف‌تر', 'stocksystem' );
 	}
 	if ( 2 === stocksystem_majors_gpu_tier( $row ) && ! $easy ) {
-		$out[] = __( 'کارت گرافیک حرفه‌ای برای رندر و سه‌بعدی', 'stocksystem' );
+		$out[] = __( 'کارت گرافیک حرفه‌ای برای رندر و کار سه‌بعدی', 'stocksystem' );
 	} elseif ( $row['dedicated'] && $easy ) {
-		$out[] = __( 'کارت گرافیک مجزا، اگر بعداً سراغ نرم‌افزار سنگین‌تر رفتید', 'stocksystem' );
+		$out[] = __( 'کارت گرافیک مجزا، اگر بعدها نرم‌افزار سنگین‌تری لازم شد', 'stocksystem' );
 	}
 	if ( $row['touch'] ) {
-		$out[] = __( 'صفحهٔ لمسی برای جزوه‌نویسی و PDF', 'stocksystem' );
+		$out[] = __( 'صفحهٔ لمسی، برای یادداشت‌نویسی روی جزوه و PDF', 'stocksystem' );
 	}
 	if ( preg_match( '/2k|4k|uhd|qhd|retina|2256|2560|3840/i', (string) $row['res'] ) ) {
-		$out[] = __( 'صفحهٔ با وضوح بالا و تصویر شفاف‌تر', 'stocksystem' );
+		$out[] = __( 'صفحه‌نمایش با وضوح بالا و تصویر شفاف‌تر', 'stocksystem' );
 	}
 	if ( stocksystem_majors_storage_gb( $row['storage'] ) >= 512 ) {
-		$out[] = __( 'حافظهٔ ۵۱۲ گیگ یا بیشتر', 'stocksystem' );
+		$out[] = __( 'حافظهٔ ۵۱۲ گیگ یا بیشتر، با جای کافی برای فایل‌ها', 'stocksystem' );
 	}
 	if ( $row['size'] > 0 && $row['size'] <= 13.5 ) {
-		$out[] = __( 'سبک و جمع‌وجور برای هر روز همراه داشتن', 'stocksystem' );
+		$out[] = __( 'سبک و جمع‌وجور، راحت برای همراه داشتن هر روزه', 'stocksystem' );
 	}
 	return array_slice( $out, 0, 3 );
 }
@@ -155,7 +155,7 @@ function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
 				},
 				$rows
 			),
-			'note'     => $rows ? __( 'با این بودجه دستگاه مناسبی برای این رشته موجود نداریم؛ نزدیک‌ترین گزینه‌ها این‌ها هستند:', 'stocksystem' ) : '',
+			'note'     => $rows ? __( 'با این بودجه فعلاً لپ‌تاپی که برای این رشته کافی باشد نداریم. نزدیک‌ترین گزینه‌ها این‌ها هستند:', 'stocksystem' ) : '',
 		);
 	}
 
@@ -180,8 +180,9 @@ function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
 	// A cheaper machine that still does the job: our usual pick, when it
 	// saves real money; otherwise the next richest.
 	if ( $value && $value['amount'] <= 0.8 * $rows[0]['price'] && ! in_array( (int) $value['id'], array_map( 'intval', wp_list_pluck( $rows, 'id' ) ), true ) ) {
-		$value['label']  = __( 'اقتصادی‌تر، برای این کار کافی', 'stocksystem' );
+		$value['label']  = __( 'اقتصادی‌تر، ولی کافی', 'stocksystem' );
 		$value['extras'] = array();
+		$value['why']    = __( 'برای کارهای این رشته کافی است و هزینهٔ کمتری دارد.', 'stocksystem' );
 		$products[]      = $value;
 	} elseif ( isset( $ranked[2] ) ) {
 		$card           = stocksystem_guide_card( $ranked[2], $usage, 'laptop', false );
@@ -215,7 +216,7 @@ function stocksystem_majors_pick( $key, $budget = 0 ) {
 		foreach ( $res['products'] as $i => $p ) {
 			$res['products'][ $i ]['label'] = 0 === $i && empty( $res['note'] ) ? __( 'پیشنهاد ما', 'stocksystem' ) : '';
 		}
-		$res['note'] = ! empty( $res['note'] ) && $res['products'] ? __( 'در محدودهٔ قیمت معمول این رشته دستگاهی موجود نداریم؛ نزدیک‌ترین گزینه‌ها:', 'stocksystem' ) : ( isset( $res['note'] ) ? $res['note'] : '' );
+		$res['note'] = ! empty( $res['note'] ) && $res['products'] ? __( 'در محدودهٔ قیمت معمول این رشته فعلاً لپ‌تاپی موجود نداریم. نزدیک‌ترین گزینه‌ها:', 'stocksystem' ) : ( isset( $res['note'] ) ? $res['note'] : '' );
 		return $res;
 	}
 
@@ -227,7 +228,7 @@ function stocksystem_majors_pick( $key, $budget = 0 ) {
 	if ( empty( $res['note'] ) && $last && ! empty( $last['label'] ) && $first['amount'] > 1.25 * $last['amount'] ) {
 		$res['hint'] = sprintf(
 			/* translators: %s: amount */
-			__( 'برای این رشته حدود %s هم کافی است؛ با بودجهٔ بیشتر، امکانات تیک‌خورده را اضافه می‌گیرید.', 'stocksystem' ),
+			__( 'برای این رشته لپ‌تاپ حدود %s هم کافی است. اگر بیشتر خرج کنید، امکاناتی را که زیر هر دستگاه تیک خورده هم دارید.', 'stocksystem' ),
 			stocksystem_guide_money_short( $last['amount'] )
 		);
 	}
@@ -285,7 +286,7 @@ function stocksystem_majors_picks_html( array $res ) {
 		<?php
 	}
 	if ( empty( $res['products'] ) ) {
-		echo '<p class="majors__note">' . esc_html__( 'الان دستگاه موجودی برای این رشته نداریم؛ از مشاور خرید بپرسید تا موجودی بعدی را خبرتان کنیم.', 'stocksystem' ) . '</p>';
+		echo '<p class="majors__note">' . esc_html__( 'الان لپ‌تاپ مناسبی برای این رشته موجود نداریم. به مشاور خرید پیام بدهید تا وقتی رسید خبرتان کنیم.', 'stocksystem' ) . '</p>';
 	}
 	return ob_get_clean();
 }
@@ -335,7 +336,7 @@ function stocksystem_majors_page_ensure() {
 	if ( 2 > (int) get_option( 'stocksystem_majors_pages_ver' ) ) {
 		update_post_meta( $hub, '_wp_page_template', 'page-templates/student-laptops.php' );
 		delete_post_meta( $hub, '_yoast_wpseo_title' ); // Title comes from stocksystem_majors_title().
-		update_post_meta( $hub, '_yoast_wpseo_metadesc', __( 'لپ تاپ دانشجویی مناسب رشته شما: رشته و بودجه را انتخاب کنید و از موجودی امروز لپ تاپ‌های استوک تجاری، سه پیشنهاد با قیمت و دلیل بگیرید. حسابداری، کامپیوتر، برق، عمران، معماری، پزشکی و علوم انسانی.', 'stocksystem' ) );
+		update_post_meta( $hub, '_yoast_wpseo_metadesc', __( 'لپ تاپ دانشجویی مناسب رشته شما کدام است؟ رشته و بودجه‌تان را انتخاب کنید و از بین لپ‌تاپ‌های تجاری استوک موجود، سه پیشنهاد با قیمت ببینید؛ از حسابداری و کامپیوتر تا عمران، پزشکی و گرافیک.', 'stocksystem' ) );
 		update_post_meta( $hub, '_yoast_wpseo_focuskw', __( 'لپ تاپ دانشجویی', 'stocksystem' ) );
 		wp_update_post( array( 'ID' => $hub, 'post_title' => __( 'لپ‌تاپ دانشجویی مناسب هر رشته', 'stocksystem' ) ) );
 		update_option( 'stocksystem_majors_pages_ver', 2, false );
@@ -343,6 +344,16 @@ function stocksystem_majors_page_ensure() {
 
 	$children = (array) get_option( 'stocksystem_majors_children', array() );
 	$changed  = false;
+	if ( 3 > (int) get_option( 'stocksystem_majors_pages_ver' ) ) {
+		// Rewritten copy: refresh the descriptions already stored.
+		update_post_meta( $hub, '_yoast_wpseo_metadesc', __( 'لپ تاپ دانشجویی مناسب رشته شما کدام است؟ رشته و بودجه‌تان را انتخاب کنید و از بین لپ‌تاپ‌های تجاری استوک موجود، سه پیشنهاد با قیمت ببینید؛ از حسابداری و کامپیوتر تا عمران، پزشکی و گرافیک.', 'stocksystem' ) );
+		foreach ( stocksystem_majors() as $key => $major ) {
+			if ( ! empty( $children[ $key ] ) ) {
+				update_post_meta( $children[ $key ], '_yoast_wpseo_metadesc', $major['metadesc'] );
+			}
+		}
+		update_option( 'stocksystem_majors_pages_ver', 3, false );
+	}
 	foreach ( stocksystem_majors() as $key => $major ) {
 		if ( ! empty( $children[ $key ] ) && get_post( $children[ $key ] ) ) {
 			continue;
