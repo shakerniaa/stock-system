@@ -248,16 +248,16 @@ function stocksystem_majors_from_price( $key ) {
 function stocksystem_majors_picks_html( array $res ) {
 	ob_start();
 	if ( ! empty( $res['hint'] ) ) {
-		echo '<p class="majors__hint">' . esc_html( $res['hint'] ) . '</p>';
+		echo '<p class="majors__hint"><span aria-hidden="true">💡</span> ' . esc_html( $res['hint'] ) . '</p>';
 	}
 	if ( ! empty( $res['note'] ) ) {
 		echo '<p class="majors__note">' . esc_html( $res['note'] ) . '</p>';
 	}
-	foreach ( $res['products'] as $p ) {
+	foreach ( $res['products'] as $n => $p ) {
 		$label = isset( $p['label'] ) ? $p['label'] : '';
 		$specs = '' === $p['spec'] ? array() : explode( ' · ', $p['spec'] );
 		?>
-		<a class="majors-pick<?php echo $label ? ' majors-pick--top' : ''; ?>" href="<?php echo esc_url( $p['url'] ); ?>">
+		<a class="majors-pick<?php echo $label ? ' majors-pick--top' : ''; ?><?php echo 0 === $n && $label ? ' majors-pick--first' : ''; ?>" href="<?php echo esc_url( $p['url'] ); ?>" style="--i:<?php echo (int) $n; ?>">
 			<span class="majors-pick__media"><img src="<?php echo esc_url( $p['image'] ); ?>" alt="<?php echo esc_attr( $p['name'] ); ?>" loading="lazy" width="120" height="120"></span>
 			<span class="majors-pick__body">
 				<?php if ( $label ) : ?>
@@ -280,7 +280,10 @@ function stocksystem_majors_picks_html( array $res ) {
 				<?php elseif ( ! empty( $p['why'] ) ) : ?>
 					<span class="majors-pick__why"><?php echo esc_html( $p['why'] ); ?></span>
 				<?php endif; ?>
-				<span class="majors-pick__price"><?php echo esc_html( $p['price'] ); ?></span>
+				<span class="majors-pick__foot">
+					<span class="majors-pick__price" data-majors-price><?php echo esc_html( $p['price'] ); ?></span>
+					<span class="majors-pick__cta" aria-hidden="true"><?php esc_html_e( 'مشاهده', 'stocksystem' ); ?> <span>←</span></span>
+				</span>
 			</span>
 		</a>
 		<?php
@@ -354,6 +357,17 @@ function stocksystem_majors_page_ensure() {
 		}
 		update_option( 'stocksystem_majors_pages_ver', 3, false );
 	}
+	if ( 4 > (int) get_option( 'stocksystem_majors_pages_ver' ) ) {
+		// One name per major (tile = page), focus keyword from 'kw'.
+		foreach ( stocksystem_majors() as $key => $major ) {
+			if ( ! empty( $children[ $key ] ) && get_post( $children[ $key ] ) ) {
+				wp_update_post( array( 'ID' => $children[ $key ], 'post_title' => sprintf( /* translators: %s: major */ __( 'لپ‌تاپ مناسب رشتهٔ %s', 'stocksystem' ), $major['name'] ) ) );
+				update_post_meta( $children[ $key ], '_yoast_wpseo_metadesc', $major['metadesc'] );
+				update_post_meta( $children[ $key ], '_yoast_wpseo_focuskw', sprintf( /* translators: %s: major */ __( 'لپ تاپ مناسب رشته %s', 'stocksystem' ), $major['kw'] ) );
+			}
+		}
+		update_option( 'stocksystem_majors_pages_ver', 4, false );
+	}
 	foreach ( stocksystem_majors() as $key => $major ) {
 		if ( ! empty( $children[ $key ] ) && get_post( $children[ $key ] ) ) {
 			continue;
@@ -371,7 +385,7 @@ function stocksystem_majors_page_ensure() {
 			update_post_meta( $id, '_wp_page_template', 'page-templates/student-laptops.php' );
 			update_post_meta( $id, '_ss_major', $key );
 			update_post_meta( $id, '_yoast_wpseo_metadesc', $major['metadesc'] );
-			update_post_meta( $id, '_yoast_wpseo_focuskw', sprintf( /* translators: %s: major */ __( 'لپ تاپ مناسب رشته %s', 'stocksystem' ), $major['name'] ) );
+			update_post_meta( $id, '_yoast_wpseo_focuskw', sprintf( /* translators: %s: major */ __( 'لپ تاپ مناسب رشته %s', 'stocksystem' ), $major['kw'] ) );
 			$children[ $key ] = $id;
 			$changed          = true;
 		}

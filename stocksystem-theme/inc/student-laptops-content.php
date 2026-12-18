@@ -12,6 +12,7 @@
  * usage  = stocksystem_guide_usages() key the picks are scored for.
  * budget = a student's usual ceiling in million toman for «پیشنهاد ما».
  * also   = read as «دانشجوی {also} هستید؟», so end it with «یا …».
+ * name   = shown on the tile, H1, title and crumb alike; kw = Yoast focus keyword.
  *
  * @package StockSystem
  */
@@ -24,9 +25,12 @@ function stocksystem_majors() {
 	return array(
 		'accounting'  => array(
 			'label'    => __( 'حسابداری و مدیریت', 'stocksystem' ),
-			'name'     => __( 'حسابداری', 'stocksystem' ),
+			'name'     => __( 'حسابداری و مدیریت', 'stocksystem' ),
+			'kw'       => __( 'حسابداری', 'stocksystem' ),
+			'tint'     => '#E8F0FE',
+			'ink'      => '#1D4ED8',
 			'icon'     => '📊',
-			'also'     => __( 'مدیریت، اقتصاد، بازرگانی، بانکداری یا مدیریت صنعتی و دولتی', 'stocksystem' ),
+			'also'     => __( 'اقتصاد، بازرگانی، بانکداری، مدیریت مالی یا مدیریت صنعتی و دولتی', 'stocksystem' ),
 			'usage'    => 'office',
 			'budget'   => 100,
 			'metadesc' => __( 'لپ تاپ مناسب رشته حسابداری چه مشخصاتی دارد؟ برای اکسل، سپیدار و هلو چه پردازنده و رمی کافی است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
@@ -56,7 +60,10 @@ function stocksystem_majors() {
 		),
 		'computer'    => array(
 			'label'    => __( 'کامپیوتر و IT', 'stocksystem' ),
-			'name'     => __( 'مهندسی کامپیوتر', 'stocksystem' ),
+			'name'     => __( 'کامپیوتر و IT', 'stocksystem' ),
+			'kw'       => __( 'کامپیوتر', 'stocksystem' ),
+			'tint'     => '#EDE9FE',
+			'ink'      => '#6D28D9',
 			'icon'     => '💻',
 			'also'     => __( 'نرم‌افزار، علوم کامپیوتر، فناوری اطلاعات، HIT، هوش مصنوعی یا علوم داده', 'stocksystem' ),
 			'usage'    => 'programming',
@@ -88,12 +95,15 @@ function stocksystem_majors() {
 		),
 		'electrical'  => array(
 			'label'    => __( 'برق، نفت و شیمی', 'stocksystem' ),
-			'name'     => __( 'مهندسی برق', 'stocksystem' ),
+			'name'     => __( 'برق، نفت و شیمی', 'stocksystem' ),
+			'kw'       => __( 'برق', 'stocksystem' ),
+			'tint'     => '#FEF3C7',
+			'ink'      => '#B45309',
 			'icon'     => '⚡',
-			'also'     => __( 'برق قدرت و الکترونیک، شیمی، نفت، صنایع، معدن، مواد، ریاضی یا فیزیک', 'stocksystem' ),
+			'also'     => __( 'برق قدرت و الکترونیک، مهندسی شیمی، نفت و گاز، صنایع، معدن، مواد، ریاضی یا فیزیک', 'stocksystem' ),
 			'usage'    => 'programming',
 			'budget'   => 130,
-			'metadesc' => __( 'لپ تاپ مناسب مهندسی برق، شیمی، نفت و صنایع: برای متلب، سیمولینک و Aspen چه پردازنده و رمی لازم است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
+			'metadesc' => __( 'لپ تاپ مناسب رشته برق، نفت و شیمی: برای متلب، سیمولینک و Aspen چه پردازنده و رمی لازم است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
 			'intro'    => __( 'نرم‌افزارهای این رشته‌ها، مثل MATLAB، شبیه‌سازهای مدار و Aspen، کارشان محاسبه است، نه ساختن تصویر سه‌بعدی. برای همین سرعتشان به پردازنده و رم بستگی دارد و کارت گرافیک مجزا تقریباً تأثیری ندارد.', 'stocksystem' ),
 			'need'     => array(
 				__( 'پردازنده: Core i5 برای دورهٔ کارشناسی کافی است. برای شبیه‌سازی‌های ارشد و پایان‌نامه، Core i7 از نسل ۸ به بعد.', 'stocksystem' ),
@@ -114,13 +124,16 @@ function stocksystem_majors() {
 			),
 			'faq'      => array(
 				array( __( 'برای متلب کارت گرافیک لازم است؟', 'stocksystem' ), __( 'نه. MATLAB و Simulink روی پردازنده اجرا می‌شوند. کارت گرافیک فقط در محاسبات خاصی به کار می‌آید که در دورهٔ دانشجویی کمتر پیش می‌آید.', 'stocksystem' ) ),
-				array( __( 'برای پایان‌نامهٔ ارشد برق چه لپ‌تاپی مناسب است؟', 'stocksystem' ), __( 'Core i7 نسل ۸ به بعد، رم ۱۶ گیگ و SSD. شبیه‌سازی‌های طولانی با رم کم مدام کند می‌شوند یا نیمه‌کاره می‌مانند.', 'stocksystem' ) ),
+				array( __( 'برای پایان‌نامهٔ ارشد برق، نفت یا شیمی چه لپ‌تاپی مناسب است؟', 'stocksystem' ), __( 'Core i7 نسل ۸ به بعد، رم ۱۶ گیگ و SSD. شبیه‌سازی‌های طولانی با رم کم مدام کند می‌شوند یا نیمه‌کاره می‌مانند.', 'stocksystem' ) ),
 				array( __( 'برای ریاضی و فیزیک هم همین پیشنهادها مناسب است؟', 'stocksystem' ), __( 'بله. نرم‌افزارهای این رشته‌ها، مثل متلب، میپل، پایتون و لاتک، نیازهای مشابهی دارند.', 'stocksystem' ) ),
 			),
 		),
 		'civil'       => array(
 			'label'    => __( 'عمران و معماری', 'stocksystem' ),
 			'name'     => __( 'عمران و معماری', 'stocksystem' ),
+			'kw'       => __( 'عمران و معماری', 'stocksystem' ),
+			'tint'     => '#FFEDD5',
+			'ink'      => '#C2410C',
 			'icon'     => '🏗️',
 			'also'     => __( 'مکانیک، نقشه‌کشی، طراحی صنعتی، شهرسازی یا مکانیک خودرو', 'stocksystem' ),
 			'usage'    => 'engineering',
@@ -153,6 +166,9 @@ function stocksystem_majors() {
 		'medical'     => array(
 			'label'    => __( 'پزشکی و پرستاری', 'stocksystem' ),
 			'name'     => __( 'پزشکی و پرستاری', 'stocksystem' ),
+			'kw'       => __( 'پزشکی', 'stocksystem' ),
+			'tint'     => '#FCE7F3',
+			'ink'      => '#BE185D',
 			'icon'     => '🩺',
 			'also'     => __( 'اتاق عمل، مامایی، پیراپزشکی، داروسازی، دندانپزشکی یا میکروبیولوژی', 'stocksystem' ),
 			'usage'    => 'office',
@@ -182,8 +198,11 @@ function stocksystem_majors() {
 			),
 		),
 		'humanities'  => array(
-			'label'    => __( 'انسانی و معلمی', 'stocksystem' ),
+			'label'    => __( 'علوم انسانی و معلمی', 'stocksystem' ),
 			'name'     => __( 'علوم انسانی و معلمی', 'stocksystem' ),
+			'kw'       => __( 'علوم انسانی', 'stocksystem' ),
+			'tint'     => '#DCFCE7',
+			'ink'      => '#15803D',
 			'icon'     => '📚',
 			'also'     => __( 'روانشناسی، حقوق، علوم تربیتی، زبان و ادبیات، علوم اجتماعی یا دانشگاه فرهنگیان', 'stocksystem' ),
 			'usage'    => 'office',
@@ -212,12 +231,15 @@ function stocksystem_majors() {
 		),
 		'graphic'     => array(
 			'label'    => __( 'گرافیک و طراحی', 'stocksystem' ),
-			'name'     => __( 'گرافیک و طراحی لباس', 'stocksystem' ),
+			'name'     => __( 'گرافیک و طراحی', 'stocksystem' ),
+			'kw'       => __( 'گرافیک', 'stocksystem' ),
+			'tint'     => '#FAE8FF',
+			'ink'      => '#A21CAF',
 			'icon'     => '🎨',
-			'also'     => __( 'عکاسی، طراحی داخلی، تصویرسازی، انیمیشن یا تدوین', 'stocksystem' ),
+			'also'     => __( 'طراحی لباس، عکاسی، طراحی داخلی، تصویرسازی، انیمیشن یا تدوین', 'stocksystem' ),
 			'usage'    => 'graphic',
 			'budget'   => 150,
-			'metadesc' => __( 'لپ تاپ مناسب گرافیک، طراحی لباس و عکاسی: برای فتوشاپ، ایلاستریتور و CLO 3D چه صفحه‌نمایش و رمی لازم است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
+			'metadesc' => __( 'لپ تاپ مناسب رشته گرافیک، طراحی لباس و عکاسی: برای فتوشاپ، ایلاستریتور و CLO 3D چه صفحه‌نمایش و رمی لازم است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
 			'intro'    => __( 'در کار طراحی، مهم‌ترین بخش لپ‌تاپ صفحه‌نمایش است: رنگ باید درست باشد و تصویر واضح. بعد از آن نوبت رم است تا فایل‌های پرلایه روان باز شوند. کارت گرافیک مجزا فقط برای طراحی سه‌بعدی و تدوین فیلم ضروری می‌شود.', 'stocksystem' ),
 			'need'     => array(
 				__( 'صفحه‌نمایش: Full HD یا بالاتر، با رنگ‌های درست. در طراحی، این مهم‌ترین مشخصه است.', 'stocksystem' ),
