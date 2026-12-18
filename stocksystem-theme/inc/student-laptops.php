@@ -235,6 +235,27 @@ function stocksystem_majors_pick( $key, $budget = 0 ) {
 	return $res;
 }
 
+/**
+ * Blog posts to read next, by slug, published ones only (a renamed or
+ * drafted post just drops out). The first is the closest match.
+ *
+ * @return array[] { url, title, excerpt }
+ */
+function stocksystem_majors_reading() {
+	$out = array();
+	foreach ( array( 'which-used-laptop-for-which-job', 'buy-used-laptop-checklist', 'what-is-stock-laptop' ) as $slug ) {
+		$post = get_page_by_path( $slug, OBJECT, 'post' );
+		if ( $post && 'publish' === $post->post_status ) {
+			$out[] = array(
+				'url'     => get_permalink( $post ),
+				'title'   => get_the_title( $post ),
+				'excerpt' => wp_trim_words( get_the_excerpt( $post ), 18, '…' ),
+			);
+		}
+	}
+	return $out;
+}
+
 /** «از ۷۰ میلیون» for a major's tile: its cheapest usual pick. */
 function stocksystem_majors_from_price( $key ) {
 	$res = stocksystem_majors_pick( $key, 0 );

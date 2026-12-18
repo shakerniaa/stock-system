@@ -829,6 +829,85 @@
 	color: var(--c-text);
 }
 
+.majors__content a {
+	color: var(--c-teal-600);
+	font-weight: 700;
+	text-decoration: underline;
+	text-decoration-color: rgba(7, 122, 115, .35);
+	text-underline-offset: 4px;
+}
+
+.majors__see {
+	margin: var(--sp-10) 0 0;
+	font-size: var(--fs-14);
+}
+
+/* «بیشتر بخوانید» */
+.majors__read {
+	margin-top: var(--sp-32);
+	max-width: 860px;
+}
+
+.majors__read h2 {
+	margin: 0 0 var(--sp-12);
+	font-size: var(--fs-18);
+}
+
+.majors__read-list {
+	display: grid;
+	gap: var(--sp-10);
+}
+
+.majors-read {
+	display: grid;
+	gap: var(--sp-4);
+	padding: var(--sp-14) var(--sp-16);
+	border: 1px solid var(--c-line);
+	border-radius: var(--radius-panel);
+	background: var(--c-paper);
+	color: var(--c-text);
+	text-decoration: none;
+	transition: border-color .2s, transform .25s var(--ease-out), box-shadow .25s;
+}
+
+.majors-read:hover {
+	border-color: var(--c-teal-500);
+	transform: translateY(-2px);
+	box-shadow: 0 14px 28px -20px rgba(4, 33, 31, .45);
+}
+
+.majors-read__title {
+	font-weight: 700;
+	line-height: 1.7;
+}
+
+.majors-read__text {
+	color: var(--c-text-2);
+	font-size: var(--fs-13-5);
+	line-height: 1.8;
+}
+
+.majors-read__go {
+	color: var(--c-teal-600);
+	font-size: var(--fs-13);
+	font-weight: 700;
+}
+
+.majors-read__go span {
+	display: inline-block;
+	transition: transform .25s var(--ease-out);
+}
+
+.majors-read:hover .majors-read__go span {
+	transform: translateX(-4px);
+}
+
+@media (min-width: 768px) {
+	.majors__read-list {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 .majors__faq {
 	margin-top: var(--sp-32);
 	max-width: 860px;
@@ -1001,8 +1080,12 @@
 
 /* ---------- Motion ---------- */
 @media (prefers-reduced-motion: no-preference) {
+	/* First paint: movement only, never hidden — the heading, tiles and
+	   picks are what Google times as the largest paint (LCP), so they must
+	   be visible from the first frame. Fades are kept for what comes later
+	   (new picks, sections below the fold). */
 	.majors-hero > .container > * {
-		animation: majors-rise .7s var(--ease-out) both;
+		animation: majors-nudge .7s var(--ease-out) both;
 	}
 
 	.majors-hero > .container > :nth-child(2) { animation-delay: .05s; }
@@ -1015,14 +1098,14 @@
 	}
 
 	.majors-panel::before {
-		animation: majors-rise .7s .1s var(--ease-out) both;
+		animation: majors-nudge .7s .1s var(--ease-out) both;
 	}
 
 	.majors-tile,
 	.majors-budget button,
 	.majors-pick {
-		animation: majors-rise .55s var(--ease-out) both;
-		animation-delay: calc(.2s + var(--i, 0) * .06s);
+		animation: majors-nudge .55s var(--ease-out) both;
+		animation-delay: calc(.1s + var(--i, 0) * .05s);
 	}
 
 	.majors-budget button:nth-child(2) { --i: 1; }
@@ -1031,6 +1114,7 @@
 
 	/* New picks after a budget click: quicker, no long wait. */
 	.majors__picks.is-fresh .majors-pick {
+		animation-name: majors-rise;
 		animation-delay: calc(var(--i, 0) * .08s);
 	}
 
@@ -1097,6 +1181,15 @@
 	}
 	to {
 		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes majors-nudge {
+	from {
+		transform: translateY(12px);
+	}
+	to {
 		transform: none;
 	}
 }

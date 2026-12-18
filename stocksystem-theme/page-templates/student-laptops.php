@@ -48,6 +48,24 @@ $steps = function ( $current ) use ( $hub_url ) {
 	echo '</ol>';
 };
 
+$reading = stocksystem_majors_reading();
+
+/** «بیشتر بخوانید»: our blog posts on the subject. */
+$read_more = function () use ( $reading ) {
+	if ( ! $reading ) {
+		return;
+	}
+	echo '<section class="container majors__read" data-reveal><h2>' . esc_html__( 'بیشتر بخوانید', 'stocksystem' ) . '</h2><div class="majors__read-list">';
+	foreach ( $reading as $post ) {
+		echo '<a class="majors-read" href="' . esc_url( $post['url'] ) . '"><span class="majors-read__title">' . esc_html( $post['title'] ) . '</span>';
+		if ( $post['excerpt'] ) {
+			echo '<span class="majors-read__text">' . esc_html( $post['excerpt'] ) . '</span>';
+		}
+		echo '<span class="majors-read__go">' . esc_html__( 'خواندن مقاله', 'stocksystem' ) . ' <span aria-hidden="true">←</span></span></a>';
+	}
+	echo '</div></section>';
+};
+
 $tone = function ( array $major ) {
 	return '--tint:' . $major['tint'] . ';--ink:' . $major['ink'];
 };
@@ -107,7 +125,12 @@ get_header();
 			<li><strong><?php esc_html_e( 'بدنه و کیبورد:', 'stocksystem' ); ?></strong> <?php esc_html_e( 'لپ‌تاپ دانشجو هر روز جابه‌جا می‌شود و ساعت‌ها با آن تایپ می‌کنید، پس بدنهٔ محکم و کیبورد راحت مهم است.', 'stocksystem' ); ?></li>
 		</ul>
 		<p><?php esc_html_e( 'به همین دلیل لپ‌تاپ‌های تجاری استوک گزینهٔ خوبی برای دانشجوها هستند؛ مدل‌هایی مثل Dell Latitude، HP EliteBook، Lenovo ThinkPad و ورک‌استیشن‌های Precision و ZBook. با پول یک لپ‌تاپ نوِ ارزان، لپ‌تاپی می‌خرید که برای کار حرفه‌ای ساخته شده است. پیشنهادهای این صفحه هر بار از موجودی همان روز انتخاب می‌شوند، پس هرچه می‌بینید واقعاً موجود است.', 'stocksystem' ); ?></p>
+		<?php if ( $reading ) : ?>
+			<p><?php esc_html_e( 'اگر هنوز مطمئن نیستید چه دستگاهی به کارتان می‌آید، مقالهٔ', 'stocksystem' ); ?> <a href="<?php echo esc_url( $reading[0]['url'] ); ?>"><?php echo esc_html( $reading[0]['title'] ); ?></a> <?php esc_html_e( 'را بخوانید؛ آنجا لپ‌تاپ، آیمک و مینی‌کیس را برای هر نوع کار کنار هم گذاشته‌ایم.', 'stocksystem' ); ?></p>
+		<?php endif; ?>
 	</section>
+
+	<?php $read_more(); ?>
 
 	<div class="container majors__faq" data-reveal>
 		<?php
@@ -206,6 +229,9 @@ get_header();
 
 	<section class="container majors__content" data-reveal>
 		<p class="majors__lead"><?php echo esc_html( $major['intro'] ); ?></p>
+		<?php if ( $reading ) : ?>
+			<p class="majors__see"><?php esc_html_e( 'برای مقایسهٔ کامل‌تر، مقالهٔ', 'stocksystem' ); ?> <a href="<?php echo esc_url( $reading[0]['url'] ); ?>"><?php echo esc_html( $reading[0]['title'] ); ?></a> <?php esc_html_e( 'را هم ببینید.', 'stocksystem' ); ?></p>
+		<?php endif; ?>
 
 		<h2><?php echo esc_html( sprintf( /* translators: %s: major */ __( 'لپ‌تاپ رشتهٔ %s چه مشخصاتی لازم دارد؟', 'stocksystem' ), $major['name'] ) ); ?></h2>
 		<ul class="majors__need">
@@ -236,6 +262,8 @@ get_header();
 			<?php endforeach; ?>
 		</ol>
 	</section>
+
+	<?php $read_more(); ?>
 
 	<div class="container majors__faq" data-reveal>
 		<?php
