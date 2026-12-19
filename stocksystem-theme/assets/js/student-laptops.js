@@ -12,6 +12,14 @@
 		return;
 	}
 
+	// Tag Clarity sessions with the major, so recordings can be filtered by it.
+	// (Clarity's loader is printed after this file, so wait for the page load.)
+	window.addEventListener( 'load', function () {
+		if ( 'function' === typeof window.clarity ) {
+			window.clarity( 'set', 'major', cfg.major || 'hub' );
+		}
+	} );
+
 	var still = window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 	var each = function ( list, fn ) {
 		Array.prototype.forEach.call( list, fn );

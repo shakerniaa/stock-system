@@ -28,7 +28,7 @@ if ( ! $fits ) {
 	</span>
 	<span class="product-majors__list">
 		<?php foreach ( $fits as $fit ) : ?>
-			<a href="<?php echo esc_url( $fit['url'] ); ?>"><?php echo esc_html( $fit['label'] ); ?></a>
+			<a data-track="product_major" href="<?php echo esc_url( $fit['url'] ); ?>"><?php echo esc_html( $fit['label'] ); ?></a>
 		<?php endforeach; ?>
 	</span>
 </div>

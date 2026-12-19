@@ -12,6 +12,9 @@
  * usage  = stocksystem_guide_usages() key the picks are scored for.
  * budget = a student's usual ceiling in million toman for «پیشنهاد ما».
  * also   = read as «دانشجوی {also} هستید؟», so end it with «یا …».
+ * sources = [name, url] of the makers' own system-requirement pages, linked
+ *           under «برای هر کار…» (checked 2026-12-19; Android Studio's page is
+ *           closed to Iranian visitors, so it is left out).
  * name   = shown on the tile, H1, title and crumb alike; kw = Yoast focus keyword.
  *
  * @package StockSystem
@@ -78,6 +81,10 @@ function stocksystem_majors() {
 				array( __( 'VMware، VirtualBox، Docker', 'stocksystem' ), __( 'رم ۱۶ گیگ یا بیشتر و پردازندهٔ حداقل ۴ هسته‌ای.', 'stocksystem' ) ),
 				array( __( 'یادگیری هوش مصنوعی (Jupyter، TensorFlow)', 'stocksystem' ), __( 'همین مشخصات کافی است. مدل‌های بزرگ را روی Google Colab یا سرور آموزش می‌دهند، نه روی لپ‌تاپ.', 'stocksystem' ) ),
 			),
+			'sources'  => array(
+				array( 'VS Code', 'https://code.visualstudio.com/docs/supporting/requirements' ),
+				array( 'Docker Desktop', 'https://docs.docker.com/desktop/setup/install/windows-install/' ),
+			),
 			'tiers'    => array(
 				__( 'تا ۸۰ میلیون: Core i5 نسل ۸ تا ۱۰ با SSD. برای شروع برنامه‌نویسی خوب است و رمش را بعداً می‌شود ارتقا داد.', 'stocksystem' ),
 				__( 'تا ۱۲۰ میلیون: نسل ۱۱ به بعد، سریع‌تر و کم‌مصرف‌تر. تا آخر دانشگاه و سال‌های اول کار جواب می‌دهد.', 'stocksystem' ),
@@ -111,6 +118,10 @@ function stocksystem_majors() {
 				array( __( 'DIgSILENT، PSCAD، ETAP', 'stocksystem' ), __( 'برای شبکه‌های بزرگ، Core i7 و رم ۱۶ گیگ.', 'stocksystem' ) ),
 				array( __( 'Aspen HYSYS، COMSOL، Minitab', 'stocksystem' ), __( 'Core i7 و رم ۱۶ گیگ. COMSOL هرچه رم بیشتری داشته باشد، بهتر کار می‌کند.', 'stocksystem' ) ),
 			),
+			'sources'  => array(
+				array( 'MATLAB', 'https://www.mathworks.com/support/requirements/matlab-system-requirements.html' ),
+				array( 'COMSOL', 'https://www.comsol.com/system-requirements' ),
+			),
 			'tiers'    => array(
 				__( 'تا ۸۰ میلیون: Core i5 با SSD، که برای درس‌ها و پروژه‌های کارشناسی کافی است.', 'stocksystem' ),
 				__( 'تا ۱۲۰ میلیون: Core i7 یا i5 نسل ۱۱ به بعد. شبیه‌سازی‌ها به‌وضوح سریع‌تر اجرا می‌شوند.', 'stocksystem' ),
@@ -143,6 +154,13 @@ function stocksystem_majors() {
 				array( __( 'Revit، SketchUp، 3ds Max', 'stocksystem' ), __( 'کارت گرافیک مجزا با حافظهٔ ۴ گیگ یا بیشتر، و رم ۱۶ گیگ.', 'stocksystem' ) ),
 				array( __( 'Lumion و V-Ray (رندر)', 'stocksystem' ), __( 'کارت گرافیک قوی (Quadro یا RTX) و رم ۱۶ تا ۳۲ گیگ.', 'stocksystem' ) ),
 				array( __( 'SolidWorks و CATIA (مکانیک)', 'stocksystem' ), __( 'کارت گرافیک ورک‌استیشن (Quadro) و رم ۱۶ گیگ.', 'stocksystem' ) ),
+			),
+			'sources'  => array(
+				array( 'AutoCAD', 'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-AutoCAD-2026-including-Specialized-Toolsets.html' ),
+				array( 'Revit', 'https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/System-requirements-for-Revit-2026-products.html' ),
+				array( 'ETABS', 'https://www.csiamerica.com/products/etabs/system-requirements' ),
+				array( 'SolidWorks', 'https://www.solidworks.com/support/system-requirements' ),
+				array( 'Lumion', 'https://lumion.com/product/system-requirements' ),
 			),
 			'tiers'    => array(
 				__( 'تا ۱۲۰ میلیون: معمولاً برای اتوکد دوبعدی و ایتبس کافی است، ولی برای رندر کم می‌آورد.', 'stocksystem' ),
@@ -237,6 +255,11 @@ function stocksystem_majors() {
 				array( __( 'ایلاستریتور، کورل، فیگما', 'stocksystem' ), __( 'Core i5 با رم ۸ تا ۱۶ گیگ.', 'stocksystem' ) ),
 				array( __( 'CLO 3D، Optitex، Gerber (طراحی لباس)', 'stocksystem' ), __( 'کارت گرافیک مجزا و رم ۱۶ گیگ.', 'stocksystem' ) ),
 				array( __( 'پریمیر و افترافکت', 'stocksystem' ), __( 'Core i7، کارت گرافیک مجزا و رم ۱۶ گیگ.', 'stocksystem' ) ),
+			),
+			'sources'  => array(
+				array( 'Photoshop', 'https://helpx.adobe.com/photoshop/desktop/get-started/technical-requirements-installation/adobe-photoshop-on-desktop-technical-requirements.html' ),
+				array( 'Illustrator', 'https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/technical-requirements.html' ),
+				array( 'Premiere Pro', 'https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html' ),
 			),
 			'tiers'    => array(
 				__( 'تا ۸۰ میلیون: برای ایلاستریتور و کارهای دوبعدی سبک. فقط حتماً صفحه Full HD باشد.', 'stocksystem' ),

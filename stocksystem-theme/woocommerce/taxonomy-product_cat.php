@@ -55,6 +55,20 @@ if ( is_wp_error( $chip_terms ) || empty( $chip_terms ) ) {
 				<?php endforeach; ?>
 			</div>
 		<?php endif; ?>
+
+		<?php
+		// Laptop category (or one under it): point students to the by-major pages.
+		$up   = get_ancestors( $term->term_id, 'product_cat', 'taxonomy' );
+		$root = $up ? get_term( (int) end( $up ), 'product_cat' ) : $term;
+		$hub  = function_exists( 'stocksystem_majors_url' ) ? stocksystem_majors_url() : '';
+		if ( $hub && $root && ! is_wp_error( $root ) && preg_match( '/لپ[\s\x{200C}]?تاپ/u', $root->name ) ) :
+			?>
+			<a class="archive-student" href="<?php echo esc_url( $hub ); ?>" data-track="archive_majors">
+				<span class="archive-student__icon" aria-hidden="true"><?php echo stocksystem_majors_icon( 'grad' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
+				<span><strong><?php esc_html_e( 'دانشجو هستید؟', 'stocksystem' ); ?></strong> <?php esc_html_e( 'لپ‌تاپ مناسب رشته‌تان را با قیمت امروز ببینید', 'stocksystem' ); ?></span>
+				<span class="archive-student__go" aria-hidden="true">←</span>
+			</a>
+		<?php endif; ?>
 	</div>
 </div>
 

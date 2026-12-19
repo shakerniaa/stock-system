@@ -23,6 +23,7 @@ $stocksystem_home_parts = array(
 	'trust'      => 'template-parts/home/trust-band',
 	'blog'       => 'template-parts/home/blog-teaser',
 	'banner'     => 'template-parts/home/banner',
+	'majors'     => 'template-parts/home/majors',
 	'testimonials' => 'template-parts/home/testimonials',
 	'brands'     => 'template-parts/home/brands-logos',
 	'counters'   => 'template-parts/home/counters',

@@ -936,3 +936,49 @@
 		height: 44px;
 	}
 }
+
+/* «دانشجو هستید؟» strip on laptop categories (links to /student-laptop/). */
+.archive-student {
+	display: flex;
+	align-items: center;
+	gap: var(--sp-12);
+	margin-top: var(--sp-16);
+	padding: var(--sp-10) var(--sp-14);
+	border: var(--border-default) solid var(--c-teal-300);
+	border-radius: var(--radius-card);
+	background: var(--c-teal-050);
+	color: var(--c-text);
+	font-size: var(--fs-14);
+	line-height: 1.7;
+	transition: background-color .2s;
+}
+
+.archive-student:hover {
+	background: var(--c-teal-025);
+}
+
+.archive-student strong {
+	color: var(--c-teal-600);
+}
+
+.archive-student__icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: var(--c-paper);
+	color: var(--c-teal-600);
+}
+
+.archive-student__icon svg {
+	width: 20px;
+	height: 20px;
+}
+
+.archive-student__go {
+	margin-inline-start: auto;
+	color: var(--c-teal-600);
+	font-weight: 700;
+}

@@ -294,7 +294,7 @@ function stocksystem_majors_picks_html( array $res ) {
 		$label = isset( $p['label'] ) ? $p['label'] : '';
 		$specs = '' === $p['spec'] ? array() : explode( ' · ', $p['spec'] );
 		?>
-		<a class="majors-pick<?php echo $label ? ' majors-pick--top' : ''; ?><?php echo 0 === $n && $label ? ' majors-pick--first' : ''; ?>" href="<?php echo esc_url( $p['url'] ); ?>" style="--i:<?php echo (int) $n; ?>">
+		<a data-track="majors_pick" class="majors-pick<?php echo $label ? ' majors-pick--top' : ''; ?><?php echo 0 === $n && $label ? ' majors-pick--first' : ''; ?>" href="<?php echo esc_url( $p['url'] ); ?>" style="--i:<?php echo (int) $n; ?>">
 			<span class="majors-pick__media"><img src="<?php echo esc_url( $p['image'] ); ?>" alt="<?php echo esc_attr( $p['name'] ); ?>" loading="lazy" width="120" height="120"></span>
 			<span class="majors-pick__body">
 				<?php if ( $label ) : ?>

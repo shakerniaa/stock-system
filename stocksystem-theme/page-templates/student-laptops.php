@@ -95,7 +95,7 @@ get_header();
 			<?php foreach ( $majors as $k => $major ) : ?>
 				<?php $url = stocksystem_majors_url( $k ); ?>
 				<?php if ( $url ) : ?>
-					<a class="majors-tile" href="<?php echo esc_url( $url ); ?>" style="<?php echo esc_attr( '--i:' . $i++ ); ?>">
+					<a class="majors-tile" data-track="majors_tile" href="<?php echo esc_url( $url ); ?>" style="<?php echo esc_attr( '--i:' . $i++ ); ?>">
 						<span class="majors-tile__icon"><?php echo stocksystem_majors_icon( $major['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 						<span class="majors-tile__label"><?php echo esc_html( $major['label'] ); ?></span>
 						<span class="majors-tile__from"><?php echo esc_html( stocksystem_majors_from_price( $k ) ); ?></span>
@@ -199,7 +199,7 @@ get_header();
 		<h2 class="majors__step-title"><?php esc_html_e( 'بودجه‌تان حدوداً چقدر است؟', 'stocksystem' ); ?></h2>
 		<div class="majors-budget" data-majors-budget role="group" aria-label="<?php esc_attr_e( 'بودجه', 'stocksystem' ); ?>">
 			<?php foreach ( stocksystem_majors_budgets() as $value => $label ) : ?>
-				<button type="button" data-budget="<?php echo esc_attr( $value ); ?>" aria-pressed="<?php echo $value === $budget ? 'true' : 'false'; ?>">
+				<button type="button" data-track="majors_budget" data-budget="<?php echo esc_attr( $value ); ?>" aria-pressed="<?php echo $value === $budget ? 'true' : 'false'; ?>">
 					<span class="majors-budget__radio" aria-hidden="true"></span>
 					<span class="majors-budget__text">
 						<span class="majors-budget__label"><?php echo esc_html( $label ); ?></span>
@@ -215,7 +215,7 @@ get_header();
 		</div>
 
 		<div class="majors__actions">
-			<button type="button" class="majors-action" data-majors-share data-title="<?php echo esc_attr( $h1 ); ?>">
+			<button type="button" class="majors-action" data-track="majors_share" data-majors-share data-title="<?php echo esc_attr( $h1 ); ?>">
 				<span class="majors-action__icon"><?php echo stocksystem_majors_icon( 'share' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 				<span data-majors-share-text><?php esc_html_e( 'فرستادن برای هم‌کلاسی‌ها', 'stocksystem' ); ?></span>
 			</button>
@@ -247,6 +247,18 @@ get_header();
 				<div><dt><?php echo esc_html( $app[0] ); ?></dt><dd><?php echo esc_html( $app[1] ); ?></dd></div>
 			<?php endforeach; ?>
 		</dl>
+		<?php if ( ! empty( $major['sources'] ) ) : ?>
+			<p class="majors__sources">
+				<?php esc_html_e( 'حداقل‌های رسمی هر نرم‌افزار در سایت سازنده‌اش:', 'stocksystem' ); ?>
+				<?php
+				$links = array();
+				foreach ( $major['sources'] as $source ) {
+					$links[] = '<a href="' . esc_url( $source[1] ) . '" target="_blank" rel="noopener" data-track="majors_source" lang="en" dir="ltr">' . esc_html( $source[0] ) . '</a>';
+				}
+				echo implode( '، ', $links ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above.
+				?>
+			</p>
+		<?php endif; ?>
 
 		<h2><?php esc_html_e( 'با هر بودجه چه لپ‌تاپی می‌شود خرید؟', 'stocksystem' ); ?></h2>
 		<ol class="majors__tiers">
@@ -262,7 +274,7 @@ get_header();
 								<span class="majors__live" aria-hidden="true"></span>
 								<?php echo esc_html( sprintf( /* translators: 1: number of models, 2: price */ __( 'الان %1$s مدل در این بازه موجود است، از %2$s', 'stocksystem' ), stocksystem_to_persian_digits( $tier['count'] ), stocksystem_guide_money_short( $tier['from'] ) ) ); ?>
 								<?php if ( $tier['budget'] ) : ?>
-									<a href="<?php echo esc_url( add_query_arg( 'budget', $tier['budget'], get_permalink() ) . '#majors-picks' ); ?>"><?php esc_html_e( 'دیدن پیشنهادها', 'stocksystem' ); ?></a>
+									<a data-track="majors_tier" href="<?php echo esc_url( add_query_arg( 'budget', $tier['budget'], get_permalink() ) . '#majors-picks' ); ?>"><?php esc_html_e( 'دیدن پیشنهادها', 'stocksystem' ); ?></a>
 								<?php endif; ?>
 							<?php else : ?>
 								<?php esc_html_e( 'فعلاً در این بازه لپ‌تاپ مناسبی موجود نداریم.', 'stocksystem' ); ?>

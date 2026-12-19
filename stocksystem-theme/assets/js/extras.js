@@ -6,6 +6,27 @@
 ( function () {
 	'use strict';
 
+	// Clicks on [data-track="name"] become a Clarity event (filter recordings
+	// by it) and, when GA4 is set up, a gtag event. Nothing is sent otherwise.
+	// data-track-tag="key:value" also tags the whole session.
+	document.addEventListener( 'click', function ( e ) {
+		var el = e.target.closest && e.target.closest( '[data-track]' );
+		if ( ! el ) {
+			return;
+		}
+		var name = el.getAttribute( 'data-track' );
+		var tag = ( el.getAttribute( 'data-track-tag' ) || '' ).split( ':' );
+		if ( 'function' === typeof window.clarity ) {
+			window.clarity( 'event', name );
+			if ( 2 === tag.length ) {
+				window.clarity( 'set', tag[ 0 ], tag[ 1 ] );
+			}
+		}
+		if ( 'function' === typeof window.gtag ) {
+			window.gtag( 'event', name, { link_text: ( el.textContent || '' ).trim().slice( 0, 80 ) } );
+		}
+	}, true );
+
 	// Close with motion.js's exit animation when it is loaded (plain .hidden otherwise).
 	function setHidden( el, hidden ) {
 		if ( window.stocksystemMotion ) {
