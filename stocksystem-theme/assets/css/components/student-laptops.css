@@ -1278,3 +1278,168 @@
 		height: 36px;
 	}
 }
+
+/* ---------- Budget lines: what is in stock now ---------- */
+.majors__tier-live {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--sp-4) var(--sp-8);
+	margin-top: 2px;
+	color: var(--c-status-success);
+	font-size: var(--fs-13);
+	font-weight: 600;
+}
+
+.majors__content .majors__tier-live a {
+	font-weight: 700;
+}
+
+/* ---------- «این پیشنهادها چطور انتخاب می‌شوند؟» ---------- */
+.majors-how {
+	margin-top: var(--sp-32);
+}
+
+.majors-how h2 {
+	margin: 0 0 var(--sp-14);
+	font-size: var(--fs-18, 18px);
+}
+
+.majors-how__list {
+	display: grid;
+	gap: var(--sp-10);
+}
+
+.majors-how__item {
+	padding: var(--sp-16);
+	border: 1px solid var(--c-line);
+	border-radius: var(--radius-card);
+	background: var(--c-paper);
+}
+
+.majors-how__icon {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	margin-bottom: var(--sp-8);
+	border-radius: 12px;
+	background: var(--c-teal-050);
+	color: var(--c-teal-600);
+}
+
+.majors-how__item h3 {
+	margin: 0 0 var(--sp-4);
+	font-size: var(--fs-15);
+}
+
+.majors-how__item p {
+	margin: 0;
+	color: var(--c-text-2);
+	font-size: var(--fs-13-5);
+	line-height: 1.9;
+}
+
+.majors-how__item a {
+	display: inline-block;
+	margin-top: var(--sp-6);
+	color: var(--c-teal-600);
+	font-size: var(--fs-13);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.majors-how__date {
+	margin: var(--sp-10) 0 0;
+	color: var(--c-text-3);
+	font-size: var(--fs-12-5);
+}
+
+/* ---------- Comparison table under the picks ---------- */
+.majors-compare {
+	grid-column: 1 / -1;
+	margin-top: var(--sp-8);
+}
+
+.majors-compare__title {
+	margin: 0 0 var(--sp-8);
+	font-size: var(--fs-15);
+}
+
+.majors-compare__scroll {
+	overflow-x: auto;
+	border: 1px solid var(--c-line);
+	border-radius: var(--radius-card);
+	-webkit-overflow-scrolling: touch;
+}
+
+.majors-compare table {
+	width: 100%;
+	min-width: 520px;
+	border-collapse: collapse;
+	font-size: var(--fs-13);
+	line-height: 1.7;
+}
+
+.majors-compare th,
+.majors-compare td {
+	padding: var(--sp-8) var(--sp-12);
+	border-bottom: 1px solid var(--c-line-soft);
+	text-align: start;
+	vertical-align: top;
+}
+
+.majors-compare tbody tr:last-child > * {
+	border-bottom: 0;
+}
+
+.majors-compare thead th {
+	background: var(--c-paper-alt);
+	font-weight: 700;
+}
+
+.majors-compare thead a {
+	color: var(--c-text);
+	text-decoration: none;
+}
+
+.majors-compare thead a:hover {
+	color: var(--c-teal-600);
+}
+
+.majors-compare tbody th {
+	position: sticky;
+	inset-inline-start: 0;
+	background: var(--c-paper);
+	color: var(--c-text-3);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.majors-compare thead td {
+	position: sticky;
+	inset-inline-start: 0;
+	background: var(--c-paper-alt);
+}
+
+.majors-compare__price td {
+	color: var(--c-orange-700);
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.majors-how__icon .majors-svg {
+	width: 22px;
+	height: 22px;
+}
+
+@media (min-width: 768px) {
+	.majors-how__list {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--sp-14);
+	}
+
+	.majors-how__item {
+		padding: var(--sp-20);
+	}
+}

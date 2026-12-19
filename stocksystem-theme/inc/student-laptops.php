@@ -73,11 +73,27 @@ function stocksystem_majors_richness( array $row, $usage ) {
 
 	$light = $row['size'] > 0 && $row['size'] <= 13.5 ? 1.5 : ( $row['size'] > 0 && $row['size'] <= 14 ? 1 : 0 );
 	// Tags aren't always filled in: the model line tells a workstation too.
-	$work  = in_array( 'ورک‌استیشن', $row['tags'], true ) || 2 === $gpu || preg_match( '/precision|zbook|thinkpad\s*p\d/i', $row['name'] );
+	$work  = stocksystem_majors_is_workstation( $row );
 	// Past a 10th–11th gen i5 more CPU doesn't help office work; a heavy
 	// workstation is the wrong way to spend more on it.
 	return min( $row['power'], 15 ) + min( $row['ram'], 16 ) / 4 + $big + $sharp + $light
 		+ ( $row['touch'] ? 1.5 : 0 ) - ( $work ? 20 : 0 ); // Workstations only if nothing else fits.
+}
+
+/** Workstation class (tag, pro graphics or the model line). */
+function stocksystem_majors_is_workstation( array $row ) {
+	return in_array( 'ورک‌استیشن', $row['tags'], true ) || 2 === stocksystem_majors_gpu_tier( $row ) || preg_match( '/precision|zbook|thinkpad\s*p\d/i', $row['name'] );
+}
+
+/**
+ * Does this configuration suit a major's use? The guide's own bar, and for
+ * office majors not a workstation (more machine than the job, more weight).
+ */
+function stocksystem_majors_fits( array $row, $usage ) {
+	if ( null === stocksystem_guide_score( $row, $usage, 'laptop' ) ) {
+		return false;
+	}
+	return 'office' !== $usage || ! stocksystem_majors_is_workstation( $row );
 }
 
 /** What a machine has beyond what the use needs, in plain words (max 3). */
@@ -309,6 +325,7 @@ function stocksystem_majors_picks_html( array $res ) {
 		</a>
 		<?php
 	}
+	echo stocksystem_majors_compare_html( $res['products'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside.
 	if ( empty( $res['products'] ) ) {
 		echo '<p class="majors__note">' . esc_html__( 'الان لپ‌تاپ مناسبی برای این رشته موجود نداریم. به مشاور خرید پیام بدهید تا وقتی رسید خبرتان کنیم.', 'stocksystem' ) . '</p>';
 	}
@@ -540,10 +557,247 @@ function stocksystem_majors_icon( $name ) {
 		'pen'        => '<path d="M12 19.5l7-7 2.5 2.5-7 7z"></path><path d="M18 13.5L16.5 6 3 2.5 6.5 16l7.5 1.5z"></path><path d="M3 2.5l6.6 6.6"></path><circle cx="11" cy="11" r="1.8"></circle>',
 		'chat'       => '<path d="M20.5 11.5a8 8 0 0 1-11.6 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.9z"></path><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"></path>',
 		'share'      => '<circle cx="17.5" cy="5.5" r="2.5"></circle><circle cx="6.5" cy="12" r="2.5"></circle><circle cx="17.5" cy="18.5" r="2.5"></circle><path d="M8.7 13.3l6.6 3.9M15.3 6.8l-6.6 3.9"></path>',
+		'box'        => '<path d="M21 8l-9-5-9 5 9 5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path>',
+		'cpu'        => '<rect x="6" y="6" width="12" height="12" rx="2"></rect><rect x="9.5" y="9.5" width="5" height="5" rx=".5"></rect><path d="M9.5 2.5V6M14.5 2.5V6M9.5 18v3.5M14.5 18v3.5M2.5 9.5H6M2.5 14.5H6M18 9.5h3.5M18 14.5h3.5"></path>',
+		'shield'     => '<path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"></path><path d="M9 12l2.2 2.2L15.5 10"></path>',
+		'grad'       => '<path d="M2.5 9L12 4.5 21.5 9 12 13.5z"></path><path d="M6.5 11v4.5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3V11"></path><path d="M21.5 9v5"></path>',
 		'bulb'       => '<path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"></path>',
 	);
 	if ( empty( $paths[ $name ] ) ) {
 		return '';
 	}
 	return '<svg class="majors-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
+}
+
+/* -------------------------------------------------------------------------
+ * Live facts for the text: tier lines, the «how we pick» box, the
+ * comparison table and the product page's «مناسب رشتهٔ …» links.
+ * ---------------------------------------------------------------------- */
+
+/** The catalogue row behind a pick card (same product, same price). */
+function stocksystem_majors_row_of( array $card ) {
+	$first = null;
+	foreach ( stocksystem_guide_catalog( 'laptop' ) as $row ) {
+		if ( (int) $row['id'] !== (int) $card['id'] ) {
+			continue;
+		}
+		if ( abs( $row['price'] - $card['amount'] ) < 1 ) {
+			return $row;
+		}
+		$first = $first ? $first : $row;
+	}
+	return $first;
+}
+
+/** Models in stock that suit a use, priced in (min, max] million toman: [count, cheapest]. */
+function stocksystem_majors_stock_in( $usage, $min, $max ) {
+	$cheapest = array();
+	foreach ( stocksystem_guide_catalog( 'laptop' ) as $row ) {
+		$m = $row['price'] / 1000000;
+		if ( $m <= $min || ( $max && $m > $max ) || ! stocksystem_majors_fits( $row, $usage ) ) {
+			continue;
+		}
+		$cheapest[ $row['id'] ] = isset( $cheapest[ $row['id'] ] ) ? min( $cheapest[ $row['id'] ], $row['price'] ) : $row['price'];
+	}
+	return array( count( $cheapest ), $cheapest ? min( $cheapest ) : 0 );
+}
+
+/**
+ * A major's budget lines with what is in stock for each right now. The
+ * range comes from the line itself: «تا ۸۰ میلیون: …» is (previous, 80],
+ * «بیشتر از ۱۲۰ میلیون: …» is above 120, «تا ۲۰۰ و بیشتر» above the previous.
+ *
+ * @return array[] { head, text, count, from, budget }
+ */
+function stocksystem_majors_tiers( $key ) {
+	$majors = stocksystem_majors();
+	if ( ! isset( $majors[ $key ] ) ) {
+		return array();
+	}
+	$usage   = $majors[ $key ]['usage'];
+	$budgets = array_keys( stocksystem_majors_budgets() );
+	$prev    = 0;
+	$out     = array();
+	foreach ( $majors[ $key ]['tiers'] as $line ) {
+		$parts = explode( ': ', $line, 2 );
+		$head  = 2 === count( $parts ) ? $parts[0] : '';
+		$tier  = array( 'head' => $head, 'text' => 2 === count( $parts ) ? $parts[1] : $line, 'count' => null, 'from' => 0, 'budget' => 0 );
+		$n     = (int) stocksystem_guide_number( $head );
+		if ( $n ) {
+			$open = false !== mb_strpos( $head, 'بیشتر' );
+			// «بیشتر از ۱۲۰» = above 120; «تا ۲۰۰ و بیشتر» = above the previous line.
+			$low = 0 === mb_strpos( $head, 'بیشتر' ) ? $n : $prev;
+			list( $tier['count'], $tier['from'] ) = $open ? stocksystem_majors_stock_in( $usage, $low, 0 ) : stocksystem_majors_stock_in( $usage, $prev, $n );
+			$tier['budget'] = $open ? -1 : ( in_array( $n, $budgets, true ) ? $n : 0 );
+			$prev           = $n;
+		}
+		$out[] = $tier;
+	}
+	return $out;
+}
+
+/** Laptop models in stock now (distinct products). */
+function stocksystem_majors_stock_count() {
+	return count( array_unique( wp_list_pluck( stocksystem_guide_catalog( 'laptop' ), 'id' ) ) );
+}
+
+/** «این پیشنهادها چطور انتخاب می‌شوند؟» — the method, with live numbers. */
+function stocksystem_majors_how_html() {
+	$count   = stocksystem_majors_stock_count();
+	$changed = (int) get_option( 'stocksystem_majors_changed' );
+	$test    = function_exists( 'stocksystem_page_url_by_template' ) ? stocksystem_page_url_by_template( 'page-templates/stock-condition.php', '' ) : '';
+	$items   = array(
+		array(
+			'icon' => 'box',
+			'head' => __( 'فقط از موجودی همین الان', 'stocksystem' ),
+			'text' => $count
+				? sprintf( /* translators: %s: number */ __( 'از بین %s مدل لپ‌تاپی که الان در انبار داریم انتخاب می‌کنیم. هر دستگاهی فروش برود از این صفحه حذف می‌شود و هر دستگاه تازه‌ای برسد خودش اضافه می‌شود.', 'stocksystem' ), stocksystem_to_persian_digits( $count ) )
+				: __( 'فقط از لپ‌تاپ‌هایی که الان در انبار داریم انتخاب می‌کنیم. هر دستگاهی فروش برود از این صفحه حذف می‌شود.', 'stocksystem' ),
+		),
+		array(
+			'icon' => 'cpu',
+			'head' => __( 'سنجیده با نرم‌افزارهای هر رشته', 'stocksystem' ),
+			'text' => __( 'پردازنده، رم، کارت گرافیک و حافظهٔ هر دستگاه را با نیاز نرم‌افزارهای همان رشته می‌سنجیم. دستگاهی که برای کارهای رشته کم بیاورد، پیشنهاد نمی‌شود.', 'stocksystem' ),
+		),
+		array(
+			'icon' => 'shield',
+			'head' => __( 'تست‌شده، با برگهٔ تست و گارانتی', 'stocksystem' ),
+			'text' => __( 'هر لپ‌تاپ پیش از ارسال تست فنی کامل می‌شود و برگهٔ تست آن داخل جعبه است. درجهٔ ظاهری و سلامت باتری هم روی صفحهٔ هر محصول نوشته شده.', 'stocksystem' ),
+			'link' => $test,
+		),
+	);
+	ob_start();
+	?>
+	<section class="container majors-how" data-reveal>
+		<h2><?php esc_html_e( 'این پیشنهادها چطور انتخاب می‌شوند؟', 'stocksystem' ); ?></h2>
+		<div class="majors-how__list">
+			<?php foreach ( $items as $item ) : ?>
+				<div class="majors-how__item">
+					<span class="majors-how__icon"><?php echo stocksystem_majors_icon( $item['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
+					<h3><?php echo esc_html( $item['head'] ); ?></h3>
+					<p><?php echo esc_html( $item['text'] ); ?></p>
+					<?php if ( ! empty( $item['link'] ) ) : ?>
+						<a href="<?php echo esc_url( $item['link'] ); ?>"><?php esc_html_e( 'درجه‌بندی و تست دستگاه‌ها', 'stocksystem' ); ?> <span aria-hidden="true">←</span></a>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php if ( $changed ) : ?>
+			<p class="majors-how__date"><?php echo esc_html( sprintf( /* translators: %s: date */ __( 'آخرین تغییر موجودی: %s', 'stocksystem' ), stocksystem_jdate( 'j F Y', $changed ) ) ); ?></p>
+		<?php endif; ?>
+	</section>
+	<?php
+	return ob_get_clean();
+}
+
+/** Side-by-side table of the picks (2 or more), refreshed with them. */
+function stocksystem_majors_compare_html( array $products ) {
+	$cols = array();
+	foreach ( $products as $p ) {
+		$row = stocksystem_majors_row_of( $p );
+		if ( $row ) {
+			$cols[] = array( 'card' => $p, 'row' => $row );
+		}
+	}
+	if ( count( $cols ) < 2 ) {
+		return '';
+	}
+
+	$fa   = 'stocksystem_to_persian_digits';
+	$rows = array(
+		__( 'پردازنده', 'stocksystem' )    => function ( $r ) {
+			$cpu = preg_replace( '/^(Intel|AMD)\s+/i', '', (string) $r['cpu'] );
+			return $cpu . ( $r['gen'] && false === stripos( $cpu, 'ryzen' ) && ! preg_match( '/\d{4}|نسل/u', $cpu ) ? ' ' . $r['gen'] : '' );
+		},
+		__( 'رم', 'stocksystem' )          => function ( $r ) use ( $fa ) {
+			if ( ! $r['ram'] ) {
+				return '';
+			}
+			$text = sprintf( /* translators: %s: GB */ __( '%s گیگ', 'stocksystem' ), $fa( (int) $r['ram'] ) );
+			return $r['upgrade'] > $r['ram'] ? $text . ' ' . sprintf( /* translators: %s: GB */ __( '(تا %s قابل ارتقا)', 'stocksystem' ), $fa( (int) $r['upgrade'] ) ) : $text;
+		},
+		__( 'حافظه', 'stocksystem' )       => function ( $r ) {
+			return (string) $r['storage'];
+		},
+		__( 'کارت گرافیک', 'stocksystem' ) => function ( $r ) {
+			return $r['dedicated'] && $r['gpu'] ? preg_replace( '/^NVIDIA\s+(GeForce\s+)?/i', '', $r['gpu'] ) : __( 'داخلی', 'stocksystem' );
+		},
+		__( 'صفحه‌نمایش', 'stocksystem' )  => function ( $r ) use ( $fa ) {
+			$size = $r['size'] ? sprintf( /* translators: %s: inches */ __( '%s اینچ', 'stocksystem' ), $fa( str_replace( '.', '٫', (string) (float) $r['size'] ) ) ) : '';
+			return trim( $size . ' ' . $r['res'] );
+		},
+	);
+	if ( array_filter( wp_list_pluck( wp_list_pluck( $cols, 'row' ), 'touch' ) ) ) {
+		$rows[ __( 'صفحهٔ لمسی', 'stocksystem' ) ] = function ( $r ) {
+			return $r['touch'] ? __( 'دارد', 'stocksystem' ) : __( 'ندارد', 'stocksystem' );
+		};
+	}
+
+	ob_start();
+	?>
+	<div class="majors-compare">
+		<h3 class="majors-compare__title"><?php esc_html_e( 'مقایسهٔ این پیشنهادها', 'stocksystem' ); ?></h3>
+		<div class="majors-compare__scroll" tabindex="0" role="region" aria-label="<?php esc_attr_e( 'جدول مقایسه', 'stocksystem' ); ?>">
+			<table>
+				<thead>
+					<tr>
+						<td></td>
+						<?php foreach ( $cols as $col ) : ?>
+							<th scope="col"><a href="<?php echo esc_url( $col['card']['url'] ); ?>"><?php echo esc_html( preg_replace( '/^لپ\s?تاپ استوک\s+/u', '', $col['card']['name'] ) ); ?></a></th>
+						<?php endforeach; ?>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $rows as $label => $cell ) : ?>
+						<tr>
+							<th scope="row"><?php echo esc_html( $label ); ?></th>
+							<?php foreach ( $cols as $col ) : ?>
+								<td><bdi><?php echo esc_html( $cell( $col['row'] ) ?: '—' ); ?></bdi></td>
+							<?php endforeach; ?>
+						</tr>
+					<?php endforeach; ?>
+					<tr class="majors-compare__price">
+						<th scope="row"><?php esc_html_e( 'قیمت', 'stocksystem' ); ?></th>
+						<?php foreach ( $cols as $col ) : ?>
+							<td><?php echo esc_html( $col['card']['price'] ); ?></td>
+						<?php endforeach; ?>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * Majors a laptop suits, for the product page: any in-stock configuration
+ * that passes stocksystem_majors_fits().
+ *
+ * @return array[] { key, label, url, icon }
+ */
+function stocksystem_majors_for_product( $product_id ) {
+	$rows = array_filter(
+		stocksystem_guide_catalog( 'laptop' ),
+		function ( $row ) use ( $product_id ) {
+			return (int) $row['id'] === (int) $product_id;
+		}
+	);
+	if ( ! $rows ) {
+		return array();
+	}
+	$out = array();
+	foreach ( stocksystem_majors() as $key => $major ) {
+		$url = stocksystem_majors_url( $key );
+		if ( ! $url ) {
+			continue;
+		}
+		foreach ( $rows as $row ) {
+			if ( stocksystem_majors_fits( $row, $major['usage'] ) ) {
+				$out[] = array( 'key' => $key, 'label' => $major['label'], 'url' => $url, 'icon' => $major['icon'] );
+				break;
+			}
+		}
+	}
+	return $out;
 }

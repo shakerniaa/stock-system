@@ -79,6 +79,8 @@ do_action( 'woocommerce_before_single_product' );
 
 			<?php get_template_part( 'template-parts/product/key-specs', null, array( 'product' => $product ) ); ?>
 
+			<?php get_template_part( 'template-parts/product/majors-fit', null, array( 'product' => $product ) ); ?>
+
 			<?php get_template_part( 'template-parts/product/compare-toggle', null, array( 'product' => $product, 'style' => 'inline' ) ); ?>
 
 			<div class="buy-box__trust">

@@ -112,6 +112,8 @@ get_header();
 		</div>
 	</section>
 
+	<?php echo stocksystem_majors_how_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
+
 	<section class="container majors__content" data-reveal>
 		<h2><?php esc_html_e( 'لپ‌تاپ دانشجویی خوب چه ویژگی‌هایی دارد؟', 'stocksystem' ); ?></h2>
 		<ul class="majors__need">
@@ -208,7 +210,7 @@ get_header();
 		</div>
 		<p class="majors__updated"><span class="majors__live" aria-hidden="true"></span><?php echo esc_html( sprintf( /* translators: %s: month */ __( 'فقط لپ‌تاپ‌های موجود · %s', 'stocksystem' ), stocksystem_majors_month() ) ); ?></p>
 
-		<div class="majors__picks" data-majors-picks aria-live="polite">
+		<div class="majors__picks" id="majors-picks" data-majors-picks aria-live="polite">
 			<?php echo stocksystem_majors_picks_html( $res ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 		</div>
 
@@ -223,6 +225,8 @@ get_header();
 			</a>
 		</div>
 	</section>
+
+	<?php echo stocksystem_majors_how_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped inside. ?>
 
 	<section class="container majors__content" data-reveal>
 		<p class="majors__lead"><?php echo esc_html( $major['intro'] ); ?></p>
@@ -246,14 +250,24 @@ get_header();
 
 		<h2><?php esc_html_e( 'با هر بودجه چه لپ‌تاپی می‌شود خرید؟', 'stocksystem' ); ?></h2>
 		<ol class="majors__tiers">
-			<?php foreach ( $major['tiers'] as $line ) : ?>
-				<?php $parts = explode( ': ', $line, 2 ); ?>
+			<?php foreach ( stocksystem_majors_tiers( $key ) as $tier ) : ?>
 				<li>
-					<?php if ( 2 === count( $parts ) ) : ?>
-						<strong><?php echo esc_html( $parts[0] ); ?></strong>
-						<span><?php echo esc_html( $parts[1] ); ?></span>
-					<?php else : ?>
-						<span><?php echo esc_html( $line ); ?></span>
+					<?php if ( $tier['head'] ) : ?>
+						<strong><?php echo esc_html( $tier['head'] ); ?></strong>
+					<?php endif; ?>
+					<span><?php echo esc_html( $tier['text'] ); ?></span>
+					<?php if ( null !== $tier['count'] ) : ?>
+						<span class="majors__tier-live">
+							<?php if ( $tier['count'] ) : ?>
+								<span class="majors__live" aria-hidden="true"></span>
+								<?php echo esc_html( sprintf( /* translators: 1: number of models, 2: price */ __( 'الان %1$s مدل در این بازه موجود است، از %2$s', 'stocksystem' ), stocksystem_to_persian_digits( $tier['count'] ), stocksystem_guide_money_short( $tier['from'] ) ) ); ?>
+								<?php if ( $tier['budget'] ) : ?>
+									<a href="<?php echo esc_url( add_query_arg( 'budget', $tier['budget'], get_permalink() ) . '#majors-picks' ); ?>"><?php esc_html_e( 'دیدن پیشنهادها', 'stocksystem' ); ?></a>
+								<?php endif; ?>
+							<?php else : ?>
+								<?php esc_html_e( 'فعلاً در این بازه لپ‌تاپ مناسبی موجود نداریم.', 'stocksystem' ); ?>
+							<?php endif; ?>
+						</span>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
