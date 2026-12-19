@@ -65,4 +65,7 @@ if ( ! $report ) {
 			</div>
 		<?php endif; ?>
 	</div>
+	<?php if ( $report['pixels'] && function_exists( 'stocksystem_display_policy_short' ) ) : ?>
+		<p class="test-report__note"><?php echo esc_html( stocksystem_display_policy_short() ); ?></p>
+	<?php endif; ?>
 </div>

@@ -27,12 +27,87 @@ if ( ! defined( 'ABSPATH' ) ) {
  * installments section is deliberately not numbered in here per
  * decision #6 — nothing to explain about a feature that doesn't exist.
  */
+/**
+ * Screen halo / backlight bleed is not a fault; lines, dead pixels or
+ * stains that show on every colour are (owner, 2026-12-19). One wording,
+ * used by the terms, the FAQ, the test sheet and the product test report.
+ */
+function stocksystem_display_policy() {
+	return __( 'هالهٔ نور یا نشت نور بک‌لایت (روشنایی کم در لبه‌ها یا گوشه‌های صفحه که فقط روی زمینهٔ مشکی دیده می‌شود) در نمایشگرهای LCD طبیعی است و ایراد یا خرابی محسوب نمی‌شود. خرابی صفحه‌نمایش یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود.', 'stocksystem' );
+}
+
+/** Short form for the test sheet and the product page. */
+function stocksystem_display_policy_short() {
+	return __( 'هاله یا نشت نوری که فقط روی زمینهٔ مشکی دیده شود، ایراد نیست؛ ایراد صفحه یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها دیده شود.', 'stocksystem' );
+}
+
+function stocksystem_display_policy_faq() {
+	return array(
+		'category' => 'warranty',
+		'question' => __( 'هاله یا نشت نور روی صفحه ایراد حساب می‌شود؟', 'stocksystem' ),
+		'answer'   => __( 'نه. کمی هاله یا نشت نور از لبه‌های صفحه که فقط روی زمینهٔ مشکی یا در اتاق تاریک دیده می‌شود، در بیشتر نمایشگرهای LCD، حتی دستگاه نو، طبیعی است و خرابی محسوب نمی‌شود. خرابی صفحه یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود. این موارد پیش از ارسال تست و در برگهٔ تست ثبت می‌شوند و اگر در دورهٔ گارانتی پیش بیایند، مشمول گارانتی‌اند.', 'stocksystem' ),
+	);
+}
+
+/**
+ * Once: add the display rule to terms and FAQ text already saved in the
+ * admin (defaults only cover sites that never saved), and bump the terms
+ * page's «آخرین بازنگری».
+ */
+function stocksystem_display_policy_migrate() {
+	if ( 1 <= (int) get_option( 'stocksystem_display_policy_ver' ) ) {
+		return;
+	}
+
+	$terms = get_option( 'stocksystem_terms' );
+	if ( is_array( $terms ) && ! empty( $terms['sections'] ) && is_array( $terms['sections'] ) && false === strpos( wp_json_encode( $terms['sections'], JSON_UNESCAPED_UNICODE ), 'هاله' ) ) {
+		$at = 0;
+		foreach ( $terms['sections'] as $i => $row ) {
+			if ( isset( $row['title'] ) && false !== strpos( $row['title'], 'تعریف' ) ) {
+				$at = $i;
+				break;
+			}
+		}
+		$terms['sections'][ $at ]['body'] = trim( $terms['sections'][ $at ]['body'] ) . ' ' . stocksystem_display_policy();
+		update_option( 'stocksystem_terms', $terms );
+	}
+
+	$faq = get_option( 'stocksystem_faq' );
+	if ( is_array( $faq ) && ! empty( $faq['items'] ) && is_array( $faq['items'] ) && false === strpos( wp_json_encode( $faq['items'], JSON_UNESCAPED_UNICODE ), 'هاله' ) ) {
+		$at = count( $faq['items'] );
+		foreach ( $faq['items'] as $i => $row ) {
+			if ( isset( $row['question'] ) && false !== strpos( $row['question'], 'باتری' ) ) {
+				$at = $i + 1;
+				break;
+			}
+		}
+		array_splice( $faq['items'], $at, 0, array( stocksystem_display_policy_faq() ) );
+		update_option( 'stocksystem_faq', $faq );
+	}
+
+	$page = function_exists( 'stocksystem_page_url_by_template' ) ? get_pages( array( 'meta_key' => '_wp_page_template', 'meta_value' => 'page-templates/terms.php', 'number' => 1 ) ) : array();
+	if ( $page ) {
+		wp_update_post( array( 'ID' => $page[0]->ID ) ); // Touch: «آخرین بازنگری» = today.
+	}
+	if ( function_exists( 'wpsc_delete_post_cache' ) ) {
+		foreach ( array( '/terms/', '/faq/' ) as $path ) {
+			$id = url_to_postid( home_url( $path ) );
+			if ( $id ) {
+				wpsc_delete_post_cache( $id );
+			}
+		}
+	}
+
+	update_option( 'stocksystem_display_policy_ver', 1, false );
+}
+add_action( 'admin_init', 'stocksystem_display_policy_migrate' );
+
 function stocksystem_terms_sections_default() {
 	$sections = array(
 		array(
 			'id'    => 'definition',
 			'title' => __( '۱. تعریف کالای استوک', 'stocksystem' ),
-			'body'  => __( 'کالای استوک، دستگاه کارکردهٔ دست‌دوم است که در کارگاه ما تست سخت‌افزاری کامل شده و بر اساس جدول درجه‌بندی (A تا C) قیمت‌گذاری می‌شود. خش، رنگ‌پریدگی بدنه و کاهش ظرفیت باتری در محدودهٔ اعلام‌شدهٔ هر درجه، ایراد محسوب نمی‌شود. درجهٔ هر دستگاه و درصد سلامت باتری، هم در صفحهٔ محصول و هم روی برگهٔ تست داخل جعبه درج می‌شود.', 'stocksystem' ),
+			'body'  => __( 'کالای استوک، دستگاه کارکردهٔ دست‌دوم است که در کارگاه ما تست سخت‌افزاری کامل شده و بر اساس جدول درجه‌بندی (A تا C) قیمت‌گذاری می‌شود. خش، رنگ‌پریدگی بدنه و کاهش ظرفیت باتری در محدودهٔ اعلام‌شدهٔ هر درجه، ایراد محسوب نمی‌شود. درجهٔ هر دستگاه و درصد سلامت باتری، هم در صفحهٔ محصول و هم روی برگهٔ تست داخل جعبه درج می‌شود.', 'stocksystem' ) . ' ' . stocksystem_display_policy(),
 		),
 		array(
 			'id'    => 'order-price',
@@ -116,6 +191,7 @@ function stocksystem_general_faq_items_default() {
 			'question' => __( 'اگر باتری زود خالی شد چه؟', 'stocksystem' ),
 			'answer'   => __( 'درصد سلامت باتری هر دستگاه پیش از فروش اعلام می‌شود. افت غیرعادی باتری نسبت به عدد اعلام‌شده، در بازهٔ گارانتی مشمول تعویض است.', 'stocksystem' ),
 		),
+		stocksystem_display_policy_faq(),
 		array(
 			'category' => 'quality',
 			'question' => __( 'امکان تست حضوری پیش از خرید هست؟', 'stocksystem' ),

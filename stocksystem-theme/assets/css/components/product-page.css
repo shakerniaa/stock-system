@@ -1813,3 +1813,11 @@
 .upgrade-owner__price {
 	font-weight: 700;
 }
+
+/* Display rule under the test report (inc/support-pages.php). */
+.test-report__note {
+	margin: var(--sp-10) 0 0;
+	color: var(--c-text-3);
+	font-size: var(--fs-12-5);
+	line-height: 1.8;
+}
