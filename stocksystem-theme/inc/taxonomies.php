@@ -68,7 +68,7 @@ function stocksystem_seed_grading_terms() {
 		'A' => array(
 			'title'       => __( 'در حد نو', 'stocksystem' ),
 			'note'        => __( 'بدنه در حد نو', 'stocksystem' ),
-			'description' => __( 'بدون خط و خش قابل مشاهده در فاصلهٔ ۳۰ سانتی‌متر. باتری بالای ۸۵٪. صفحه بدون پیکسل سوخته یا لکه.', 'stocksystem' ),
+			'description' => __( 'بدون خط و خش قابل مشاهده در فاصلهٔ ۳۰ سانتی‌متر. باتری بالای ۸۵٪. صفحه بدون خط و پیکسل سوخته.', 'stocksystem' ),
 			'color'       => '#13A05C',
 		),
 		'B' => array(

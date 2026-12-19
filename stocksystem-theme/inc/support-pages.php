@@ -56,7 +56,17 @@ function stocksystem_display_policy_faq() {
  */
 function stocksystem_display_policy_migrate() {
 	$ver = (int) get_option( 'stocksystem_display_policy_ver' );
-	if ( 2 <= $ver ) {
+	if ( 3 <= $ver ) {
+		return;
+	}
+	// v3: grade A's promise matches the rule too (term description is live
+	// data, seeded only on theme switch).
+	$grade_a = get_term_by( 'slug', 'a', 'product_grading' );
+	if ( $grade_a && false !== strpos( $grade_a->description, 'لکه' ) ) {
+		wp_update_term( $grade_a->term_id, 'product_grading', array( 'description' => str_replace( 'صفحه بدون پیکسل سوخته یا لکه', 'صفحه بدون خط و پیکسل سوخته', $grade_a->description ) ) );
+	}
+	if ( 2 === $ver ) {
+		update_option( 'stocksystem_display_policy_ver', 3, false );
 		return;
 	}
 	if ( 1 === $ver ) {
@@ -75,7 +85,7 @@ function stocksystem_display_policy_migrate() {
 				}
 			}
 		}
-		update_option( 'stocksystem_display_policy_ver', 2, false );
+		update_option( 'stocksystem_display_policy_ver', 3, false );
 		return;
 	}
 
@@ -118,7 +128,7 @@ function stocksystem_display_policy_migrate() {
 		}
 	}
 
-	update_option( 'stocksystem_display_policy_ver', 2, false );
+	update_option( 'stocksystem_display_policy_ver', 3, false );
 }
 add_action( 'admin_init', 'stocksystem_display_policy_migrate' );
 
