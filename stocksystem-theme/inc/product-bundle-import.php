@@ -230,6 +230,9 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 			}
 		}
 
+		if ( isset( $item['also_at'] ) ) {
+			update_post_meta( $found->get_id(), '_ss_also_at', sanitize_text_field( $item['also_at'] ) );
+		}
 		$row = stocksystem_bundle_apply_price( $found->get_id(), $item, $row, __( 'قیمت به‌روز شد', 'stocksystem' ) );
 
 		// A new supplier quote can ride along with a price update.
@@ -371,6 +374,10 @@ function stocksystem_bundle_import_product( array $item, ZipArchive $zip ) {
 		if ( $supplier_id ) {
 			stocksystem_record_supplier_quote_if_changed( $product_id, $supplier_id, (int) $item['supplier']['price'], 'bundle' );
 		}
+	}
+
+	if ( isset( $item['also_at'] ) ) {
+		update_post_meta( $product_id, '_ss_also_at', sanitize_text_field( $item['also_at'] ) );
 	}
 
 	clean_post_cache( $product_id );

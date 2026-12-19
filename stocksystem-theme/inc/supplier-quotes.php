@@ -265,17 +265,23 @@ function stocksystem_supplier_column_value( $column, $post_id ) {
 		return;
 	}
 	$choice = stocksystem_choose_supplier_quote( $post_id );
-	if ( ! $choice ) {
+	$also   = (string) get_post_meta( $post_id, '_ss_also_at', true );
+	if ( ! $choice && '' === $also ) {
 		echo '<span style="color:#999">—</span>';
 		return;
 	}
-	$q = $choice['quote'];
-	printf(
-		'<strong>%s</strong><br><span style="color:#666">%s — %s</span>',
-		esc_html( get_the_title( $q->supplier_id ) ),
-		esc_html( number_format_i18n( $q->price ) ),
-		esc_html( mysql2date( 'Y/m/d', $q->quoted_at ) )
-	);
+	if ( $choice ) {
+		$q = $choice['quote'];
+		printf(
+			'<strong>%s</strong><br><span style="color:#666">%s — %s</span>',
+			esc_html( get_the_title( $q->supplier_id ) ),
+			esc_html( number_format_i18n( $q->price ) ),
+			esc_html( mysql2date( 'Y/m/d', $q->quoted_at ) )
+		);
+	}
+	if ( '' !== $also ) {
+		printf( '<br><span style="color:#2271b1">%s %s</span>', esc_html__( 'استعلام هم بگیرید از:', 'stocksystem' ), esc_html( $also ) );
+	}
 }
 add_action( 'manage_product_posts_custom_column', 'stocksystem_supplier_column_value', 10, 2 );
 
@@ -327,6 +333,11 @@ function stocksystem_supplier_quotes_product_panel() {
 				<p><?php esc_html_e( 'هنوز قیمتی از هیچ تامین‌کننده‌ای برای این کالا ثبت نشده.', 'stocksystem' ); ?></p>
 			<?php endif; ?>
 
+			<p class="form-field">
+				<label><?php esc_html_e( 'جاهای دیگر که این کالا را دارند (بدون قیمت)', 'stocksystem' ); ?></label>
+				<input type="text" class="widefat" name="stocksystem_also_at" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, '_ss_also_at', true ) ); ?>" placeholder="<?php esc_attr_e( 'مثلاً: کانال کامپیوتر کارا جنوب', 'stocksystem' ); ?>">
+			</p>
+
 			<?php if ( $suppliers ) : ?>
 				<p style="font-weight:600"><?php esc_html_e( 'ثبت قیمت جدید', 'stocksystem' ); ?></p>
 				<p class="form-field">
@@ -355,6 +366,13 @@ function stocksystem_supplier_quotes_product_panel() {
 	<?php
 }
 add_action( 'woocommerce_product_data_panels', 'stocksystem_supplier_quotes_product_panel' );
+
+function stocksystem_save_also_at( $post_id ) {
+	if ( isset( $_POST['stocksystem_also_at'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+		update_post_meta( $post_id, '_ss_also_at', sanitize_text_field( wp_unslash( $_POST['stocksystem_also_at'] ) ) ); // phpcs:ignore
+	}
+}
+add_action( 'woocommerce_process_product_meta', 'stocksystem_save_also_at' );
 
 function stocksystem_save_new_supplier_quote( $post_id ) {
 	if ( empty( $_POST['stocksystem_new_quote'] ) || ! is_array( $_POST['stocksystem_new_quote'] ) ) {
