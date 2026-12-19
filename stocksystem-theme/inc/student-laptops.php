@@ -124,7 +124,8 @@ function stocksystem_majors_has_numpad( array $row ) {
 
 /**
  * Supplier order for the picks (owner, 2026-12-19): ECG first, then
- * ستارگان, then the rest. 0, 1 or 2, from the supplier quotes on record.
+ * ستارگان («LAPTAP SETAREGAN»), then the rest. 0, 1 or 2, from the
+ * supplier quotes on record.
  */
 function stocksystem_majors_supplier_rank( $product_id ) {
 	static $rank = null;
@@ -135,7 +136,7 @@ function stocksystem_majors_supplier_rank( $product_id ) {
 			$table = stocksystem_supplier_quotes_table();
 			$rows  = $wpdb->get_results( "SELECT DISTINCT q.product_id, p.post_title FROM {$table} q INNER JOIN {$wpdb->posts} p ON p.ID = q.supplier_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 			foreach ( (array) $rows as $r ) {
-				$r_rank = preg_match( '/ecg|ابراهیم\s*زاده|ابراهیم‌زاده/iu', $r->post_title ) ? 0 : ( false !== mb_strpos( $r->post_title, 'ستارگان' ) ? 1 : 2 );
+				$r_rank = preg_match( '/ecg|ابراهیم\s*زاده|ابراهیم‌زاده/iu', $r->post_title ) ? 0 : ( preg_match( '/setaregan|ستارگان/iu', $r->post_title ) ? 1 : 2 );
 				$id     = (int) $r->product_id;
 				$rank[ $id ] = isset( $rank[ $id ] ) ? min( $rank[ $id ], $r_rank ) : $r_rank;
 			}
