@@ -29,23 +29,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 /**
  * Screen halo / backlight bleed is not a fault; lines, dead pixels or
- * stains that show on every colour are (owner, 2026-12-19). One wording,
+ * dead pixels that show on every colour are (owner, 2026-12-19; «لکه» dropped as easy to misread). One wording,
  * used by the terms, the FAQ, the test sheet and the product test report.
  */
 function stocksystem_display_policy() {
-	return __( 'هالهٔ نور یا نشت نور بک‌لایت (روشنایی کم در لبه‌ها یا گوشه‌های صفحه که فقط روی زمینهٔ مشکی دیده می‌شود) در نمایشگرهای LCD طبیعی است و ایراد یا خرابی محسوب نمی‌شود. خرابی صفحه‌نمایش یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود.', 'stocksystem' );
+	return __( 'هالهٔ نور یا نشت نور بک‌لایت (روشنایی کم در لبه‌ها یا گوشه‌های صفحه که فقط روی زمینهٔ مشکی دیده می‌شود) در نمایشگرهای LCD طبیعی است و ایراد یا خرابی محسوب نمی‌شود. خرابی صفحه‌نمایش یعنی خط یا پیکسل سوخته‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود.', 'stocksystem' );
 }
 
 /** Short form for the test sheet and the product page. */
 function stocksystem_display_policy_short() {
-	return __( 'هاله یا نشت نوری که فقط روی زمینهٔ مشکی دیده شود، ایراد نیست؛ ایراد صفحه یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها دیده شود.', 'stocksystem' );
+	return __( 'هاله یا نشت نوری که فقط روی زمینهٔ مشکی دیده شود، ایراد نیست؛ ایراد صفحه یعنی خط یا پیکسل سوخته‌ای که روی همهٔ رنگ‌ها دیده شود.', 'stocksystem' );
 }
 
 function stocksystem_display_policy_faq() {
 	return array(
 		'category' => 'warranty',
 		'question' => __( 'هاله یا نشت نور روی صفحه ایراد حساب می‌شود؟', 'stocksystem' ),
-		'answer'   => __( 'نه. کمی هاله یا نشت نور از لبه‌های صفحه که فقط روی زمینهٔ مشکی یا در اتاق تاریک دیده می‌شود، در بیشتر نمایشگرهای LCD، حتی دستگاه نو، طبیعی است و خرابی محسوب نمی‌شود. خرابی صفحه یعنی خط، پیکسل سوخته یا لکه‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود. این موارد پیش از ارسال تست و در برگهٔ تست ثبت می‌شوند و اگر در دورهٔ گارانتی پیش بیایند، مشمول گارانتی‌اند.', 'stocksystem' ),
+		'answer'   => __( 'نه. کمی هاله یا نشت نور از لبه‌های صفحه که فقط روی زمینهٔ مشکی یا در اتاق تاریک دیده می‌شود، در بیشتر نمایشگرهای LCD، حتی دستگاه نو، طبیعی است و خرابی محسوب نمی‌شود. خرابی صفحه یعنی خط یا پیکسل سوخته‌ای که روی همهٔ رنگ‌ها به‌وضوح دیده شود. این موارد پیش از ارسال تست و در برگهٔ تست ثبت می‌شوند و اگر در دورهٔ گارانتی پیش بیایند، مشمول گارانتی‌اند.', 'stocksystem' ),
 	);
 }
 
@@ -55,7 +55,27 @@ function stocksystem_display_policy_faq() {
  * page's «آخرین بازنگری».
  */
 function stocksystem_display_policy_migrate() {
-	if ( 1 <= (int) get_option( 'stocksystem_display_policy_ver' ) ) {
+	$ver = (int) get_option( 'stocksystem_display_policy_ver' );
+	if ( 2 <= $ver ) {
+		return;
+	}
+	if ( 1 === $ver ) {
+		// v2: «لکه» could be misread — the rule is lines and dead pixels only.
+		$swap = array(
+			'خرابی صفحه‌نمایش یعنی خط، پیکسل سوخته یا لکه‌ای که' => 'خرابی صفحه‌نمایش یعنی خط یا پیکسل سوخته‌ای که',
+			'خرابی صفحه یعنی خط، پیکسل سوخته یا لکه‌ای که'       => 'خرابی صفحه یعنی خط یا پیکسل سوخته‌ای که',
+		);
+		foreach ( array( 'stocksystem_terms', 'stocksystem_faq' ) as $name ) {
+			$value = get_option( $name );
+			if ( is_array( $value ) ) {
+				$json  = wp_json_encode( $value, JSON_UNESCAPED_UNICODE );
+				$fixed = strtr( $json, $swap );
+				if ( $fixed !== $json ) {
+					update_option( $name, json_decode( $fixed, true ) );
+				}
+			}
+		}
+		update_option( 'stocksystem_display_policy_ver', 2, false );
 		return;
 	}
 
@@ -98,7 +118,7 @@ function stocksystem_display_policy_migrate() {
 		}
 	}
 
-	update_option( 'stocksystem_display_policy_ver', 1, false );
+	update_option( 'stocksystem_display_policy_ver', 2, false );
 }
 add_action( 'admin_init', 'stocksystem_display_policy_migrate' );
 

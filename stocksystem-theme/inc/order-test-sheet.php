@@ -32,7 +32,7 @@ function stocksystem_test_checks() {
 		array(
 			'cpu'      => __( 'پردازنده و رم (تست فشار)', 'stocksystem' ),
 			'storage'  => __( 'هارد / SSD', 'stocksystem' ),
-			'display'  => __( 'نمایشگر (خط، پیکسل سوخته، لکه)', 'stocksystem' ),
+			'display'  => __( 'نمایشگر (خط، پیکسل سوخته)', 'stocksystem' ),
 			'keyboard' => __( 'کیبورد', 'stocksystem' ),
 			'touchpad' => __( 'تاچ‌پد / ماوس', 'stocksystem' ),
 			'ports'    => __( 'پورت‌ها (USB، تصویر، شارژ)', 'stocksystem' ),
