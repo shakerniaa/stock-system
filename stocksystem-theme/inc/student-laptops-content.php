@@ -15,6 +15,7 @@
  * sources = [name, url] of the makers' own system-requirement pages, linked
  *           under «برای هر کار…» (checked 2026-12-19; Android Studio's page is
  *           closed to Iranian visitors, so it is left out).
+ * require = hard needs on top of the use's bar: min_size (inch), numpad.
  * name   = shown on the tile, H1, title and crumb alike; kw = Yoast focus keyword.
  *
  * @package StockSystem
@@ -34,6 +35,8 @@ function stocksystem_majors() {
 			'also'     => __( 'اقتصاد، بازرگانی، بانکداری، مدیریت مالی یا مدیریت صنعتی و دولتی', 'stocksystem' ),
 			'usage'    => 'office',
 			'budget'   => 100,
+			// Owner (2026-12-19): for accounting a 15 inch with a number pad comes first.
+			'require'  => array( 'min_size' => 15, 'numpad' => true ),
 			'metadesc' => __( 'لپ تاپ مناسب رشته حسابداری چه مشخصاتی دارد؟ برای اکسل، سپیدار و هلو چه پردازنده و رمی کافی است. پیشنهاد از لپ‌تاپ‌های موجود با قیمت روز، بر اساس بودجهٔ شما.', 'stocksystem' ),
 			'intro'    => __( 'بیشتر وقت دانشجوی حسابداری با اکسل، نرم‌افزار حسابداری و کلاس آنلاین می‌گذرد و هیچ‌کدام لپ‌تاپ گران نمی‌خواهد. آنچه در عمل فرق ایجاد می‌کند سه چیز است: حافظهٔ SSD که همه‌چیز را سریع باز می‌کند، کیبوردی که ساعت‌ها عددنویسی با آن راحت باشد، و بدنه‌ای که چهار سال رفت‌وآمد را تحمل کند. کارت گرافیک قوی در این رشته فقط هزینهٔ اضافه است.', 'stocksystem' ),
 			'need'     => array(

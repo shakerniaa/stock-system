@@ -89,11 +89,59 @@ function stocksystem_majors_is_workstation( array $row ) {
  * Does this configuration suit a major's use? The guide's own bar, and for
  * office majors not a workstation (more machine than the job, more weight).
  */
-function stocksystem_majors_fits( array $row, $usage ) {
+function stocksystem_majors_fits( array $row, $usage, $key = '' ) {
 	if ( null === stocksystem_guide_score( $row, $usage, 'laptop' ) ) {
 		return false;
 	}
-	return 'office' !== $usage || ! stocksystem_majors_is_workstation( $row );
+	if ( 'office' === $usage && stocksystem_majors_is_workstation( $row ) ) {
+		return false;
+	}
+	$majors = $key ? stocksystem_majors() : array();
+	$need   = isset( $majors[ $key ]['require'] ) ? $majors[ $key ]['require'] : array();
+	if ( ! empty( $need['min_size'] ) && $row['size'] < $need['min_size'] ) {
+		return false;
+	}
+	return empty( $need['numpad'] ) || stocksystem_majors_has_numpad( $row );
+}
+
+/**
+ * Number pad on the keyboard. Not a product attribute, so it comes from the
+ * model line: 15–17 inch business and home lines that have one (ProBook
+ * 450/455/470/650, HP 250/255, ThinkPad E15/L15/E5xx/L5xx, Latitude 35xx/55xx,
+ * Vostro/Inspiron 15, Precision 35xx/75xx/77xx, ZBook Power). Thin lines
+ * (EliteBook 850, Latitude 7520, XPS, Precision 55xx, ZBook Firefly/Fury)
+ * don't. A product tagged «کیبورد عددی» counts too.
+ */
+function stocksystem_majors_has_numpad( array $row ) {
+	if ( in_array( 'کیبورد عددی', $row['tags'], true ) ) {
+		return true;
+	}
+	if ( $row['size'] && $row['size'] < 15 ) {
+		return false;
+	}
+	return (bool) preg_match( '/probook\s*(4[57]\d|6[57]\d)\b|\bhp\s*2[45]\d\b|thinkpad\s*[el](1[56]|5\d\d)\b|latitude\s*[35]5\d\d|vostro\s*[35]5\d\d|vostro\s*15|inspiron\s*(15|35\d\d)|precision\s*(35|75|77)\d\d|zbook\s*power/i', $row['name'] );
+}
+
+/**
+ * Supplier order for the picks (owner, 2026-12-19): ECG first, then
+ * ستارگان, then the rest. 0, 1 or 2, from the supplier quotes on record.
+ */
+function stocksystem_majors_supplier_rank( $product_id ) {
+	static $rank = null;
+	if ( null === $rank ) {
+		$rank = array();
+		if ( function_exists( 'stocksystem_supplier_quotes_table' ) ) {
+			global $wpdb;
+			$table = stocksystem_supplier_quotes_table();
+			$rows  = $wpdb->get_results( "SELECT DISTINCT q.product_id, p.post_title FROM {$table} q INNER JOIN {$wpdb->posts} p ON p.ID = q.supplier_id" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			foreach ( (array) $rows as $r ) {
+				$r_rank = preg_match( '/ecg|ابراهیم\s*زاده|ابراهیم‌زاده/iu', $r->post_title ) ? 0 : ( false !== mb_strpos( $r->post_title, 'ستارگان' ) ? 1 : 2 );
+				$id     = (int) $r->product_id;
+				$rank[ $id ] = isset( $rank[ $id ] ) ? min( $rank[ $id ], $r_rank ) : $r_rank;
+			}
+		}
+	}
+	return isset( $rank[ (int) $product_id ] ) ? $rank[ (int) $product_id ] : 2;
 }
 
 /** What a machine has beyond what the use needs, in plain words (max 3). */
@@ -101,6 +149,9 @@ function stocksystem_majors_extras( array $row, $usage ) {
 	$out  = array();
 	$gen  = (int) stocksystem_guide_number( $row['gen'] );
 	$easy = in_array( $usage, array( 'office' ), true );
+	if ( $easy && stocksystem_majors_has_numpad( $row ) ) {
+		$out[] = __( 'صفحهٔ ۱۵٫۶ اینچی و کیبورد عددی، برای عددنویسی سریع', 'stocksystem' );
+	}
 
 	if ( $row['ram'] >= 32 ) {
 		$out[] = __( 'رم ۳۲ گیگ برای پروژه‌های سنگین', 'stocksystem' );
@@ -135,13 +186,14 @@ function stocksystem_majors_extras( array $row, $usage ) {
  * richest machines that fit — a bigger budget buys more, and we say what —
  * plus a cheaper one that still does the job, when there is one.
  */
-function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
+function stocksystem_majors_pick_budget( $usage, $budget, $value_budget, $key = '' ) {
 	$best  = array(); // id => richest config within budget.
 	$cheap = array(); // id => cheapest qualifying config, any price.
 	foreach ( stocksystem_guide_catalog( 'laptop' ) as $row ) {
-		if ( null === stocksystem_guide_score( $row, $usage, 'laptop' ) ) {
+		if ( ! stocksystem_majors_fits( $row, $usage, $key ) ) {
 			continue;
 		}
+		$row['supplier_rank'] = stocksystem_majors_supplier_rank( $row['id'] );
 		// A little credit for using the budget: someone ready to spend more
 		// gets the nicer machine, not the cheapest of equals.
 		$row['rich'] = stocksystem_majors_richness( $row, $usage ) + ( is_finite( $budget ) ? 2 * $row['price'] / $budget : 0 ) - $row['price'] / 1e10;
@@ -175,10 +227,11 @@ function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
 		);
 	}
 
+	// ECG first, then ستارگان, then the rest; the richest within each.
 	uasort(
 		$best,
 		function ( $a, $b ) {
-			return $b['rich'] <=> $a['rich'];
+			return array( $a['supplier_rank'], $b['rich'] ) <=> array( $b['supplier_rank'], $a['rich'] );
 		}
 	);
 	$ranked = array_values( $best );
@@ -195,7 +248,7 @@ function stocksystem_majors_pick_budget( $usage, $budget, $value_budget ) {
 
 	// A cheaper machine that still does the job: our usual pick, when it
 	// saves real money; otherwise the next richest.
-	if ( $value && $value['amount'] <= 0.8 * $rows[0]['price'] && ! in_array( (int) $value['id'], array_map( 'intval', wp_list_pluck( $rows, 'id' ) ), true ) ) {
+	if ( $value && isset( $cheap[ (int) $value['id'] ] ) && $value['amount'] <= 0.8 * $rows[0]['price'] && ! in_array( (int) $value['id'], array_map( 'intval', wp_list_pluck( $rows, 'id' ) ), true ) ) {
 		$value['label']  = __( 'اقتصادی‌تر، ولی کافی', 'stocksystem' );
 		$value['extras'] = array();
 		$value['why']    = __( 'برای کارهای این رشته کافی است و هزینهٔ کمتری دارد.', 'stocksystem' );
@@ -227,17 +280,22 @@ function stocksystem_majors_pick( $key, $budget = 0 ) {
 	$major = $majors[ $key ];
 	$usual = $major['budget'] * 1000000;
 
+	// «پیشنهاد ما» = the same picking within the major's usual ceiling, so the
+	// major's own needs (accounting: 15 inch with a number pad) and the
+	// supplier order apply to it too.
 	if ( 0 === (int) $budget ) {
-		$res = stocksystem_guide_recommend( array( 'device' => 'laptop', 'usage' => $major['usage'], 'budget' => $usual ) );
+		$res = stocksystem_majors_pick_budget( $major['usage'], $usual, $usual, $key );
 		foreach ( $res['products'] as $i => $p ) {
 			$res['products'][ $i ]['label'] = 0 === $i && empty( $res['note'] ) ? __( 'پیشنهاد ما', 'stocksystem' ) : '';
 		}
-		$res['note'] = ! empty( $res['note'] ) && $res['products'] ? __( 'در محدودهٔ قیمت معمول این رشته فعلاً لپ‌تاپی موجود نداریم. نزدیک‌ترین گزینه‌ها:', 'stocksystem' ) : ( isset( $res['note'] ) ? $res['note'] : '' );
+		if ( ! empty( $res['note'] ) && $res['products'] ) {
+			$res['note'] = __( 'در محدودهٔ قیمت معمول این رشته فعلاً لپ‌تاپی موجود نداریم. نزدیک‌ترین گزینه‌ها:', 'stocksystem' );
+		}
 		return $res;
 	}
 
 	$limit = $budget < 0 ? INF : $budget * 1000000;
-	$res   = stocksystem_majors_pick_budget( $major['usage'], $limit, $usual );
+	$res   = stocksystem_majors_pick_budget( $major['usage'], $limit, $usual, $key );
 	// Far more than the job needs: say what's enough, and what the extra buys.
 	$first = ! empty( $res['products'] ) ? $res['products'][0] : null;
 	$last  = ! empty( $res['products'] ) ? end( $res['products'] ) : null;
@@ -506,7 +564,7 @@ add_action( 'woocommerce_update_product', 'stocksystem_majors_stock_changed' );
 add_action( 'woocommerce_product_set_stock_status', 'stocksystem_majors_stock_changed' );
 add_action( 'woocommerce_variation_set_stock_status', 'stocksystem_majors_stock_changed' );
 
-/** Short link: /student → hub, /student/civil → that major (query string kept). */
+/** Short link: /student → hub, /student/civil → that major (query string kept; none = the Instagram DM tag). */
 function stocksystem_majors_short_link() {
 	if ( ! is_404() ) {
 		return;
@@ -518,6 +576,11 @@ function stocksystem_majors_short_link() {
 	$target = stocksystem_majors_url( isset( $m[1] ) ? $m[1] : '' ) ?: stocksystem_majors_url();
 	if ( $target ) {
 		$query = (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_QUERY ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		// The bare short link is what goes into Instagram DMs (an underscore
+		// in a typed URL turns into italics there), so it carries their tag.
+		if ( '' === $query ) {
+			$query = 'utm_source=instagram&utm_medium=dm&utm_campaign=student-majors';
+		}
 		wp_safe_redirect( $target . ( '' !== $query ? '?' . $query : '' ), 301 );
 		exit;
 	}
@@ -590,11 +653,11 @@ function stocksystem_majors_row_of( array $card ) {
 }
 
 /** Models in stock that suit a use, priced in (min, max] million toman: [count, cheapest]. */
-function stocksystem_majors_stock_in( $usage, $min, $max ) {
+function stocksystem_majors_stock_in( $usage, $min, $max, $key = '' ) {
 	$cheapest = array();
 	foreach ( stocksystem_guide_catalog( 'laptop' ) as $row ) {
 		$m = $row['price'] / 1000000;
-		if ( $m <= $min || ( $max && $m > $max ) || ! stocksystem_majors_fits( $row, $usage ) ) {
+		if ( $m <= $min || ( $max && $m > $max ) || ! stocksystem_majors_fits( $row, $usage, $key ) ) {
 			continue;
 		}
 		$cheapest[ $row['id'] ] = isset( $cheapest[ $row['id'] ] ) ? min( $cheapest[ $row['id'] ], $row['price'] ) : $row['price'];
@@ -627,7 +690,7 @@ function stocksystem_majors_tiers( $key ) {
 			$open = false !== mb_strpos( $head, 'بیشتر' );
 			// «بیشتر از ۱۲۰» = above 120; «تا ۲۰۰ و بیشتر» = above the previous line.
 			$low = 0 === mb_strpos( $head, 'بیشتر' ) ? $n : $prev;
-			list( $tier['count'], $tier['from'] ) = $open ? stocksystem_majors_stock_in( $usage, $low, 0 ) : stocksystem_majors_stock_in( $usage, $prev, $n );
+			list( $tier['count'], $tier['from'] ) = $open ? stocksystem_majors_stock_in( $usage, $low, 0, $key ) : stocksystem_majors_stock_in( $usage, $prev, $n, $key );
 			$tier['budget'] = $open ? -1 : ( in_array( $n, $budgets, true ) ? $n : 0 );
 			$prev           = $n;
 		}
@@ -793,7 +856,7 @@ function stocksystem_majors_for_product( $product_id ) {
 			continue;
 		}
 		foreach ( $rows as $row ) {
-			if ( stocksystem_majors_fits( $row, $major['usage'] ) ) {
+			if ( stocksystem_majors_fits( $row, $major['usage'], $key ) ) {
 				$out[] = array( 'key' => $key, 'label' => $major['label'], 'url' => $url, 'icon' => $major['icon'] );
 				break;
 			}
