@@ -66,9 +66,6 @@ $read_more = function () use ( $reading ) {
 	echo '</div></section>';
 };
 
-$tone = function ( array $major ) {
-	return '--tint:' . $major['tint'] . ';--ink:' . $major['ink'];
-};
 
 get_header();
 ?>
@@ -98,16 +95,16 @@ get_header();
 			<?php foreach ( $majors as $k => $major ) : ?>
 				<?php $url = stocksystem_majors_url( $k ); ?>
 				<?php if ( $url ) : ?>
-					<a class="majors-tile" href="<?php echo esc_url( $url ); ?>" style="<?php echo esc_attr( $tone( $major ) . ';--i:' . $i++ ); ?>">
-						<span class="majors-tile__icon" aria-hidden="true"><?php echo esc_html( $major['icon'] ); ?></span>
+					<a class="majors-tile" href="<?php echo esc_url( $url ); ?>" style="<?php echo esc_attr( '--i:' . $i++ ); ?>">
+						<span class="majors-tile__icon"><?php echo stocksystem_majors_icon( $major['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 						<span class="majors-tile__label"><?php echo esc_html( $major['label'] ); ?></span>
 						<span class="majors-tile__from"><?php echo esc_html( stocksystem_majors_from_price( $k ) ); ?></span>
 						<span class="majors-tile__go" aria-hidden="true">←</span>
 					</a>
 				<?php endif; ?>
 			<?php endforeach; ?>
-			<a class="majors-tile majors-tile--other" href="<?php echo esc_url( home_url( '/guide/' ) ); ?>" data-ss-assist-open="" style="<?php echo esc_attr( '--tint:#E6F7F5;--ink:#077A73;--i:' . $i ); ?>">
-				<span class="majors-tile__icon" aria-hidden="true">💬</span>
+			<a class="majors-tile majors-tile--other" href="<?php echo esc_url( home_url( '/guide/' ) ); ?>" data-ss-assist-open="" style="<?php echo esc_attr( '--i:' . $i ); ?>">
+				<span class="majors-tile__icon"><?php echo stocksystem_majors_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 				<span class="majors-tile__label"><?php esc_html_e( 'رشتهٔ دیگری دارید؟', 'stocksystem' ); ?></span>
 				<span class="majors-tile__from"><?php esc_html_e( 'از مشاور بپرسید', 'stocksystem' ); ?></span>
 				<span class="majors-tile__go" aria-hidden="true">←</span>
@@ -176,7 +173,7 @@ get_header();
 		return 2 === count( $parts ) ? '<strong>' . esc_html( $parts[0] ) . ':</strong> ' . esc_html( $parts[1] ) : esc_html( $line );
 	};
 	?>
-	<header class="majors-hero majors-hero--major" style="<?php echo esc_attr( $tone( $major ) ); ?>">
+	<header class="majors-hero majors-hero--major">
 		<div class="container">
 			<nav class="page-crumb majors-hero__crumb" aria-label="<?php esc_attr_e( 'مسیر', 'stocksystem' ); ?>">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'خانه', 'stocksystem' ); ?></a>
@@ -186,7 +183,7 @@ get_header();
 				<span><?php echo esc_html( $major['name'] ); ?></span>
 			</nav>
 			<div class="majors-hero__head">
-				<span class="majors-hero__icon" aria-hidden="true"><?php echo esc_html( $major['icon'] ); ?></span>
+				<span class="majors-hero__icon"><?php echo stocksystem_majors_icon( $major['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 				<div>
 					<h1><?php echo esc_html( $h1 ); ?></h1>
 					<p class="majors-hero__lead"><?php echo esc_html( sprintf( /* translators: %s: related majors */ __( 'دانشجوی %s هستید؟ همین پیشنهادها برای شما هم مناسب است.', 'stocksystem' ), $major['also'] ) ); ?></p>
@@ -217,11 +214,11 @@ get_header();
 
 		<div class="majors__actions">
 			<button type="button" class="majors-action" data-majors-share data-title="<?php echo esc_attr( $h1 ); ?>">
-				<span class="majors-action__icon" aria-hidden="true">↗</span>
+				<span class="majors-action__icon"><?php echo stocksystem_majors_icon( 'share' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 				<span data-majors-share-text><?php esc_html_e( 'فرستادن برای هم‌کلاسی‌ها', 'stocksystem' ); ?></span>
 			</button>
 			<a class="majors-action" href="<?php echo esc_url( home_url( '/guide/' ) ); ?>" data-ss-assist-open="">
-				<span class="majors-action__icon" aria-hidden="true">💬</span>
+				<span class="majors-action__icon"><?php echo stocksystem_majors_icon( 'chat' ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span>
 				<span><?php esc_html_e( 'سؤال دارید؟ از مشاور بپرسید', 'stocksystem' ); ?></span>
 			</a>
 		</div>
@@ -285,7 +282,7 @@ get_header();
 			<?php foreach ( $majors as $k => $other ) : ?>
 				<?php $url = $k !== $key ? stocksystem_majors_url( $k ) : ''; ?>
 				<?php if ( $url ) : ?>
-					<a href="<?php echo esc_url( $url ); ?>" style="<?php echo esc_attr( $tone( $other ) ); ?>"><span class="majors__others-icon" aria-hidden="true"><?php echo esc_html( $other['icon'] ); ?></span><?php echo esc_html( $other['label'] ); ?></a>
+					<a href="<?php echo esc_url( $url ); ?>"><span class="majors__others-icon"><?php echo stocksystem_majors_icon( $other['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- fixed SVG. ?></span><?php echo esc_html( $other['label'] ); ?></a>
 				<?php endif; ?>
 			<?php endforeach; ?>
 		</div>

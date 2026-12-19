@@ -1,10 +1,12 @@
 /* «لپ‌تاپ دانشجویی» — page-templates/student-laptops.php. Mobile first.
-   Each major carries --tint / --ink (inc/student-laptops-content.php) for its
-   icon bubble; everything else stays in the site's teal. Motion only runs
+   One palette for every major: the site's teal (--tint / --ink below) with
+   line icons from stocksystem_majors_icon(), no emoji colours. Motion only runs
    with prefers-reduced-motion: no-preference (bottom of the file). */
 
 .majors {
 	--ease-out: cubic-bezier(.22, 1, .36, 1);
+	--tint: var(--c-teal-050);
+	--ink: var(--c-teal-600);
 	padding-bottom: var(--sp-40);
 }
 
@@ -84,9 +86,9 @@
 	width: 56px;
 	height: 56px;
 	border-radius: 16px;
-	background: var(--tint, var(--c-teal-050));
-	font-size: 28px;
-	box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5);
+	border: 1px solid rgba(95, 217, 208, .32);
+	background: rgba(14, 186, 175, .14);
+	color: var(--c-teal-300);
 }
 
 /* Steps: رشته → بودجه → پیشنهاد */
@@ -257,9 +259,8 @@
 	margin-bottom: var(--sp-4);
 	border-radius: 12px;
 	background: var(--tint);
-	font-size: 22px;
-	line-height: 1;
-	transition: transform .35s var(--ease-out);
+	color: var(--ink);
+	transition: transform .35s var(--ease-out), background .25s, color .25s;
 }
 
 .majors-tile__label {
@@ -445,9 +446,20 @@
 }
 
 .majors__hint {
-	background: var(--c-amber-050);
+	display: flex;
+	gap: var(--sp-8);
+	align-items: flex-start;
+	background: var(--c-teal-025);
 	color: var(--c-text);
-	border-inline-start: 3px solid var(--c-amber-500);
+	border-inline-start: 3px solid var(--c-teal-500);
+}
+
+.majors__hint .majors-svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin-top: 3px;
+	color: var(--c-teal-600);
 }
 
 .majors-pick {
@@ -959,7 +971,7 @@
 	height: 28px;
 	border-radius: 50%;
 	background: var(--tint);
-	font-size: 15px;
+	color: var(--ink);
 }
 
 .majors__others-list a:hover {
@@ -985,7 +997,6 @@
 		width: 72px;
 		height: 72px;
 		border-radius: 20px;
-		font-size: 36px;
 	}
 
 	.majors-panel {
@@ -1016,7 +1027,6 @@
 	.majors-tile__icon {
 		width: 50px;
 		height: 50px;
-		font-size: 26px;
 	}
 
 	.majors-budget {
@@ -1227,4 +1237,44 @@
 @keyframes majors-pulse {
 	0%, 100% { box-shadow: 0 0 0 4px rgba(14, 186, 175, .22); }
 	50% { box-shadow: 0 0 0 7px rgba(14, 186, 175, .08); }
+}
+
+/* ---------- Line icons (stocksystem_majors_icon) ---------- */
+.majors-svg {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+
+.majors-hero__icon .majors-svg {
+	width: 28px;
+	height: 28px;
+}
+
+.majors__others-icon .majors-svg,
+.majors-action__icon .majors-svg {
+	width: 17px;
+	height: 17px;
+}
+
+.majors-action__icon {
+	color: var(--c-teal-600);
+}
+
+.majors-tile:hover .majors-tile__icon,
+.majors-tile:focus-visible .majors-tile__icon {
+	background: var(--c-teal-500);
+	color: #fff;
+}
+
+@media (min-width: 768px) {
+	.majors-tile__icon .majors-svg {
+		width: 26px;
+		height: 26px;
+	}
+
+	.majors-hero__icon .majors-svg {
+		width: 36px;
+		height: 36px;
+	}
 }

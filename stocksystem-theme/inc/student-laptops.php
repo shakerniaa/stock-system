@@ -269,7 +269,7 @@ function stocksystem_majors_from_price( $key ) {
 function stocksystem_majors_picks_html( array $res ) {
 	ob_start();
 	if ( ! empty( $res['hint'] ) ) {
-		echo '<p class="majors__hint"><span aria-hidden="true">💡</span> ' . esc_html( $res['hint'] ) . '</p>';
+		echo '<p class="majors__hint">' . stocksystem_majors_icon( 'bulb' ) . '<span>' . esc_html( $res['hint'] ) . '</span>' . '</p>';
 	}
 	if ( ! empty( $res['note'] ) ) {
 		echo '<p class="majors__note">' . esc_html( $res['note'] ) . '</p>';
@@ -524,3 +524,26 @@ function stocksystem_majors_enqueue() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'stocksystem_majors_enqueue', 41 );
+
+/**
+ * Line icons for the student pages (24×24, stroke = currentColor), drawn in
+ * the same style as the trust band — one colour, the site's teal.
+ */
+function stocksystem_majors_icon( $name ) {
+	$paths = array(
+		'calculator' => '<rect x="5" y="2.5" width="14" height="19" rx="2.5"></rect><rect x="8" y="5.5" width="8" height="4" rx="1"></rect><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"></path>',
+		'code'       => '<rect x="2.5" y="4" width="19" height="13" rx="2"></rect><path d="M9 8.5L6.5 10.5 9 12.5M15 8.5l2.5 2 -2.5 2M13 8l-2 5"></path><path d="M8 20.5h8"></path>',
+		'bolt'       => '<path d="M13.5 2.5L5 13.5h6.5L10.5 21.5 19 10.5h-6.5z"></path>',
+		'building'   => '<path d="M3 21h18"></path><path d="M5 21V8l7-4.5L19 8v13"></path><path d="M9.5 21v-5h5v5"></path><path d="M9 11h.01M12 11h.01M15 11h.01"></path>',
+		'medical'    => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect><path d="M12 8v8M8 12h8"></path>',
+		'book'       => '<path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2 1.5-1.5 4-2 9-2v-14c-5 0-7.5.5-9 2z"></path><path d="M12 6.5v14"></path>',
+		'pen'        => '<path d="M12 19.5l7-7 2.5 2.5-7 7z"></path><path d="M18 13.5L16.5 6 3 2.5 6.5 16l7.5 1.5z"></path><path d="M3 2.5l6.6 6.6"></path><circle cx="11" cy="11" r="1.8"></circle>',
+		'chat'       => '<path d="M20.5 11.5a8 8 0 0 1-11.6 7.1L3.5 20l1.4-4.6a8 8 0 1 1 15.6-3.9z"></path><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"></path>',
+		'share'      => '<circle cx="17.5" cy="5.5" r="2.5"></circle><circle cx="6.5" cy="12" r="2.5"></circle><circle cx="17.5" cy="18.5" r="2.5"></circle><path d="M8.7 13.3l6.6 3.9M15.3 6.8l-6.6 3.9"></path>',
+		'bulb'       => '<path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.1V16h5v-.1c0-.8.4-1.6 1.1-2.1A6 6 0 0 0 12 3z"></path>',
+	);
+	if ( empty( $paths[ $name ] ) ) {
+		return '';
+	}
+	return '<svg class="majors-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $paths[ $name ] . '</svg>';
+}
