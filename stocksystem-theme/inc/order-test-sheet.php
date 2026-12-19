@@ -317,7 +317,6 @@ function stocksystem_render_test_card( WC_Order $order ) {
 		<?php if ( '' !== $s['notes'] ) : ?>
 			<p><?php echo esc_html( $s['notes'] ); ?></p>
 		<?php endif; ?>
-		<p class="account-order-detail__muted"><?php echo esc_html( stocksystem_display_policy_short() ); ?></p>
 		<div class="test-card__actions">
 			<a class="btn btn--outline" href="<?php echo esc_url( stocksystem_test_sheet_url( $order ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'مشاهده و چاپ برگهٔ تست', 'stocksystem' ); ?></a>
 			<?php if ( '' !== $s['video'] ) : ?>
@@ -460,7 +459,6 @@ td small { color: #4d6260; }
 	</div>
 
 	<div class="foot">
-		<?php echo esc_html( stocksystem_display_policy_short() ); ?><br>
 		<?php
 		echo esc_html(
 			sprintf(
